@@ -455,9 +455,6 @@ Public MustInherit Class PixelGameEngine
   Private Const XK_KP_Subtract As Integer = &HFFAD '&H1008FFAD
   Private Const XK_KP_Decimal As Integer = &HFFAE '&H1008FFAE
 
-  Private Const GLX_RGBA As Integer = 4
-  Private Const GLX_DEPTH_SIZE As Integer = 12
-  Private Const GLX_DOUBLEBUFFER As Integer = 5
 
   Private Const AllocNone As Integer = 0
   Private Const None As Integer = 0
@@ -1503,35 +1500,6 @@ Public MustInherit Class PixelGameEngine
 
 #End Region
 
-#Region "OpenGL"
-
-    Friend Declare Function glXChooseVisual Lib "libGL.so.1" (display As IntPtr,
-                                                             screen As Integer,
-                                                             ByRef attribList() As Integer) As IntPtr
-    Friend Declare Function glXCreateContext Lib "libGL.so.1" (display As IntPtr, vi As IntPtr, shareList As IntPtr, direct As Boolean) As IntPtr
-#Disable Warning CA2101 ' Specify marshaling for P/Invoke string arguments
-    Friend Declare Function glXGetProcAddress Lib "libGL.so.1" (<MarshalAs(UnmanagedType.LPStr)> procname As String) As IntPtr
-#Enable Warning CA2101 ' Specify marshaling for P/Invoke string arguments
-    Friend Declare Function glXMakeCurrent Lib "libGL.so.1" (display As IntPtr, draw As IntPtr, context As IntPtr) As Integer
-    Friend Declare Sub glViewport Lib "libGL.so.1" (x As Integer, y As Integer, width As Integer, height As Integer)
-
-    Friend Declare Sub glEnable Lib "libGL.so.1" (cap As UInteger)
-    Friend Declare Sub glGenTextures Lib "libGL.so.1" (n As Integer, ByRef textures As UInteger)
-    Friend Declare Sub glBindTexture Lib "libGL.so.1" (target As UInteger, texture As UInteger)
-    Friend Declare Sub glTexParameteri Lib "libGL.so.1" (target As UInteger, pname As UInteger, param As Integer)
-    Friend Declare Sub glTexEnvf Lib "libGL.so.1" (target As UInteger, pname As UInteger, param As Single)
-    Friend Declare Sub glTexImage2D Lib "libGL.so.1" (target As UInteger, level As Integer, internalformat As Integer, width As Integer, height As Integer, border As Integer, format As UInteger, type As UInteger, data As IntPtr)
-    Friend Declare Sub glVertex3f Lib "libGL.so.1" (x As Single, y As Single, z As Single)
-    Friend Declare Sub glBegin Lib "libGL.so.1" (mode As UInteger)
-    Friend Declare Sub glTexCoord2f Lib "libGL.so.1" (s As Single, t As Single)
-    Friend Declare Sub glEnd Lib "libGL.so.1" ()
-    Friend Declare Sub glClear Lib "libGL.so.1" (mask As UInteger)
-    Friend Declare Sub glXSwapBuffers Lib "libGL.so.1" (display As IntPtr, drawable As IntPtr)
-    Friend Declare Sub glTexSubImage2D Lib "libGL.so.1" (target As UInteger, level As Integer, xoffset As Integer, yoffset As Integer, width As Integer, height As Integer, format As UInteger, type As UInteger, pixels As IntPtr)
-    Friend Declare Function glXDestroyContext Lib "libGL.so.1" (display As IntPtr, ctx As IntPtr) As Integer
-
-#End Region
-
 #Region "Linux P/Invoke - X11"
 
     Friend Declare Sub XCloseDisplay Lib "libX11.so.6" (display As IntPtr)
@@ -1553,6 +1521,8 @@ Public MustInherit Class PixelGameEngine
                                                              ByRef attributes As XSetWindowAttributes ' XSetWindowAttributes*
                                                              ) As IntPtr ' Window
     Friend Declare Function XDefaultRootWindow Lib "libX11.so.6" (display As IntPtr) As IntPtr
+    Friend Const TrueColor As Integer = 4
+    Friend Declare Function XMatchVisualInfo Lib "libX11.so.6" (display As IntPtr, screen As Integer, depth As Integer, visualClass As Integer, ByRef vinfo As XVisualInfo) As Integer
     Friend Declare Function XDefaultScreen Lib "libX11.so.6" (display As IntPtr) As Integer
     Friend Declare Function XDefaultVisual Lib "libX11.so.6" (display As IntPtr, screen As Integer) As IntPtr
     Friend Declare Function XDefaultDepth Lib "libX11.so.6" (display As IntPtr, screen As Integer) As Integer
@@ -1651,7 +1621,6 @@ Public MustInherit Class PixelGameEngine
   Private pge_Display As IntPtr
   Private pge_WindowRoot As IntPtr
   Private pge_Window As IntPtr
-  Private pge_VisualInfo As IntPtr
   Private pge_ColorMap As IntPtr
   Private pge_SetWindowAttribs As X11.XSetWindowAttributes
   Private pge_Visual As IntPtr
@@ -2250,10 +2219,6 @@ Public MustInherit Class PixelGameEngine
       Win32.glClear(GL_COLOR_BUFFER_BIT)
       Win32.SwapBuffers(m_glDeviceContext)
       Win32.glClear(GL_COLOR_BUFFER_BIT)
-    Else
-      X11.glClear(GL_COLOR_BUFFER_BIT)
-      X11.glXSwapBuffers(pge_Display, pge_Window)
-      X11.glClear(GL_COLOR_BUFFER_BIT)
     End If
 
     Pge_UpdateViewport()
@@ -3483,47 +3448,19 @@ next4:
       Win32.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST)
       Win32.glTexEnvf(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_DECAL)
     ElseIf IsOSPlatform(Linux) Then
-      ' Start OpenGL, the context is owned by the game thread
+      ' Linux renders with XRender, there is no OpenGL context
       Pge_XRenderInit_Linux()
-      ' Create Screen Texture - disable filtering
-      X11.glEnable(GL_TEXTURE_2D)
-      X11.glGenTextures(1, m_glBuffer)
-      X11.glBindTexture(GL_TEXTURE_2D, m_glBuffer)
-      X11.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST)
-      X11.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST)
-      X11.glTexEnvf(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_DECAL)
     End If
 
-    'If True Then
-
-    Dim pixels = GCHandle.Alloc(m_defaultDrawTarget.GetData, GCHandleType.Pinned)
-    Try
-      If IsOSPlatform(Linux) Then
-        X11.glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, m_screenWidth, m_screenHeight, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.AddrOfPinnedObject)
-      Else
+    Dim pixels As GCHandle
+    If IsOSPlatform(OSPlatform.Windows) Then
+      pixels = GCHandle.Alloc(m_defaultDrawTarget.GetData, GCHandleType.Pinned)
+      Try
         Win32.glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, m_screenWidth, m_screenHeight, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.AddrOfPinnedObject)
-      End If
-    Finally
-      pixels.Free()
-    End Try
-
-    'Dim data = m_defaultDrawTarget.GetData
-    'Dim sz = Marshal.SizeOf(GetType(Pixel))
-    'Dim ts As Integer = sz * data.Length
-    'Dim b(ts - 1) As Byte
-    'Dim handle As GCHandle = GCHandle.Alloc(data, GCHandleType.Pinned)
-    'Try
-    '  Marshal.Copy(handle.AddrOfPinnedObject(), b, 0, ts)
-    'Finally
-    '  handle.Free()
-    'End Try
-    'Dim ptr = Marshal.AllocHGlobal(b.Length)
-    'Marshal.Copy(b, 0, ptr, b.Length)
-    'If IsOSPlatform(Linux) Then
-    '  X11.glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, m_screenWidth, m_screenHeight, 0, GL_RGBA, GL_UNSIGNED_BYTE, ptr)
-    'Else
-    '  Win32.glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, m_screenWidth, m_screenHeight, 0, GL_RGBA, GL_UNSIGNED_BYTE, ptr)
-    'End If
+      Finally
+        pixels.Free()
+      End Try
+    End If
     'Marshal.FreeHGlobal(ptr)
     'End If
 
@@ -3568,7 +3505,6 @@ next4:
                   m_windowWidth = gwa.Width
                   m_windowHeight = gwa.Height
                   Pge_UpdateViewport()
-                  X11.glClear(GL_COLOR_BUFFER_BIT) ' Thanks Benedani!
                 Case X11.XEventType.ConfigureNotify
                   Dim xce = CType(Marshal.PtrToStructure(xe, GetType(X11.XConfigureEvent)), X11.XConfigureEvent)
                   m_windowWidth = xce.Width
@@ -3790,59 +3726,6 @@ next4:
             Thread.Sleep(16)  ' ~60 FPS
           End If
 
-          'Else
-
-          '  ' Display Graphics
-          '  If IsOSPlatform(Windows) Then
-          '    Win32.glViewport(m_viewX, m_viewY, m_viewW, m_viewH)
-          '  Else
-          '    X11.glViewport(m_viewX, m_viewY, m_viewW, m_viewH)
-          '  End If
-
-          '  ' Copy pixel array into texture
-          '  Dim data = m_defaultDrawTarget.GetData
-          '  Dim sz = Marshal.SizeOf(GetType(Pixel))
-          '  Dim ts As Integer = sz * data.Length
-          '  Dim b(ts - 1) As Byte
-          '  Dim handle As GCHandle = GCHandle.Alloc(data, GCHandleType.Pinned)
-          '  Try
-          '    Marshal.Copy(handle.AddrOfPinnedObject(), b, 0, ts)
-          '  Finally
-          '    handle.Free()
-          '  End Try
-          '  Dim ptr = Marshal.AllocHGlobal(b.Length)
-          '  Marshal.Copy(b, 0, ptr, b.Length)
-          '  If IsOSPlatform(Windows) Then
-          '    Win32.glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, m_screenWidth, m_screenHeight, GL_RGBA, GL_UNSIGNED_BYTE, ptr)
-          '  Else
-          '    X11.glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, m_screenWidth, m_screenHeight, GL_RGBA, GL_UNSIGNED_BYTE, ptr)
-          '  End If
-          '  Marshal.FreeHGlobal(ptr)
-
-          '  If IsOSPlatform(Windows) Then
-          '    ' Display texture on screen
-          '    Win32.glBegin(GL_QUADS)
-          '    Win32.glTexCoord2f(0.0, 1.0) : Win32.glVertex3f(-1.0F + m_subPixelOffsetX, -1.0F + m_subPixelOffsetY, 0.0F)
-          '    Win32.glTexCoord2f(0.0, 0.0) : Win32.glVertex3f(-1.0F + m_subPixelOffsetX, 1.0F + m_subPixelOffsetY, 0.0F)
-          '    Win32.glTexCoord2f(1.0, 0.0) : Win32.glVertex3f(1.0F + m_subPixelOffsetX, 1.0F + m_subPixelOffsetY, 0.0F)
-          '    Win32.glTexCoord2f(1.0, 1.0) : Win32.glVertex3f(1.0F + m_subPixelOffsetX, -1.0F + m_subPixelOffsetY, 0.0F)
-          '    Win32.glEnd()
-          '    ' Preset Graphics to screen
-          '    Win32.SwapBuffers(m_glDeviceContext)
-          '  ElseIf IsOSPlatform(Linux) Then
-          '    ' Display texture on screen
-          '    X11.glBegin(GL_QUADS)
-          '    X11.glTexCoord2f(0.0, 1.0) : X11.glVertex3f(-1.0F + m_subPixelOffsetX, -1.0F + m_subPixelOffsetY, 0.0F)
-          '    X11.glTexCoord2f(0.0, 0.0) : X11.glVertex3f(-1.0F + m_subPixelOffsetX, 1.0F + m_subPixelOffsetY, 0.0F)
-          '    X11.glTexCoord2f(1.0, 0.0) : X11.glVertex3f(1.0F + m_subPixelOffsetX, 1.0F + m_subPixelOffsetY, 0.0F)
-          '    X11.glTexCoord2f(1.0, 1.0) : X11.glVertex3f(1.0F + m_subPixelOffsetX, -1.0F + m_subPixelOffsetY, 0.0F)
-          '    X11.glEnd()
-          '    ' Preset Graphics to screen
-          '    X11.glXSwapBuffers(pge_Display, pge_Window)
-          '  End If
-
-          'End If
-
           ' Update Title Bar
           m_frameTimer += elapsedTime
           m_frameCount += 1
@@ -3895,9 +3778,7 @@ next4:
       Win32.wglDeleteContext(m_glRenderContext)
       Win32.PostMessage(m_hWnd, WM_DESTROY, IntPtr.Zero, IntPtr.Zero)
     ElseIf IsOSPlatform(Linux) Then
-      Dim hrslt = X11.glXMakeCurrent(pge_Display, IntPtr.Zero, Nothing)
-      If m_glDeviceContext <> IntPtr.Zero Then hrslt = X11.glXDestroyContext(pge_Display, m_glDeviceContext)
-      hrslt = X11.XDestroyWindow(pge_Display, pge_Window)
+      Dim hrslt = X11.XDestroyWindow(pge_Display, pge_Window)
       X11.XCloseDisplay(pge_Display)
     End If
 
@@ -4267,14 +4148,14 @@ next4:
     End If
     pge_WindowRoot = X11.XDefaultRootWindow(pge_Display)
 
-    ' Choose a visual suitable for OpenGL/XRender (reuse GLX selection)
-    Dim pge_GLAttribs() = {GLX_RGBA, GLX_DEPTH_SIZE, 32, GLX_DOUBLEBUFFER, None}
-    pge_VisualInfo = X11.glXChooseVisual(pge_Display, 0, pge_GLAttribs)
-    If pge_VisualInfo = IntPtr.Zero Then
+    ' Choose a TrueColor visual for XRender
+    Dim vi As X11.XVisualInfo
+    Dim screen = X11.XDefaultScreen(pge_Display)
+    If X11.XMatchVisualInfo(pge_Display, screen, 24, X11.TrueColor, vi) = 0 AndAlso
+       X11.XMatchVisualInfo(pge_Display, screen, 32, X11.TrueColor, vi) = 0 Then
       Console.WriteLine("ERROR: No suitable visual found.")
       Return IntPtr.Zero
     End If
-    Dim vi = Marshal.PtrToStructure(Of X11.XVisualInfo)(pge_VisualInfo)
     pge_Visual = vi.Visual
     pge_Depth = vi.Depth
     pge_ColorMap = X11.XCreateColormap(pge_Display, pge_WindowRoot, vi.Visual, AllocNone)
