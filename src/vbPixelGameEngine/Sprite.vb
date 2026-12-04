@@ -42,40 +42,44 @@ Public Class Sprite
     End If
   End Sub
 
+  ''' <summary>Loads a sprite saved by <see cref="SaveToPGESprFile"/>: two Int32 values (width, height) followed by the packed pixels. Returns NoFile if the file is missing and Fail if its contents are not a valid sprite.</summary>
   Public Function LoadFromPGESprFile(imageFile As String, Optional pack As ResourcePack = Nothing) As PixelGameEngine.RCode
 
-    If m_pixelColData IsNot Nothing Then
-      Erase m_pixelColData
-    End If
+    Dim ReadData As Func(Of Stream, PixelGameEngine.RCode) =
+      Function(iis As Stream) As PixelGameEngine.RCode
+        Dim header = New Byte(7) {}
+        iis.ReadExactly(header, 0, 8)
+        Dim w = BitConverter.ToInt32(header, 0)
+        Dim h = BitConverter.ToInt32(header, 4)
+        If w < 0 OrElse h < 0 OrElse CLng(w) * h > Integer.MaxValue \ 4 Then Return PixelGameEngine.RCode.Fail
+        Dim bytes = New Byte(w * h * 4 - 1) {}
+        iis.ReadExactly(bytes, 0, bytes.Length)
+        Dim data = New Pixel(w * h - 1) {}
+        For i = 0 To data.Length - 1
+          data(i).N = BitConverter.ToUInt32(bytes, i * 4)
+        Next
+        Width = w
+        Height = h
+        m_pixelColData = data
+        Return PixelGameEngine.RCode.Ok
+      End Function
 
-    Dim ReadData As Action(Of Stream) = Sub(iis As Stream)
-                                          Dim bytes = New Byte(3) {}
-                                          iis.ReadExactly(bytes, 0, 4)
-                                          Width = BitConverter.ToInt32(bytes, 0)
-                                          iis.ReadExactly(bytes, 0, 4)
-                                          Height = BitConverter.ToInt32(bytes, 0)
-                                          m_pixelColData = New Pixel(Width * Height - 1) {}
-                                          bytes = New Byte(Width * Height * 4 - 1) {}
-                                          iis.ReadExactly(bytes, 0, Width * Height * 4)
-                                          Buffer.BlockCopy(bytes, 0, m_pixelColData, 0, Width * Height * 4)
-                                        End Sub
-
-    If pack Is Nothing Then
-      Using ifs = New FileStream(imageFile, FileMode.Open, FileAccess.Read)
-        If ifs IsNot Nothing Then
-          ReadData(ifs)
-          Return PixelGameEngine.RCode.Ok
-        Else
-          Return PixelGameEngine.RCode.Fail
-        End If
-      End Using
-    Else
-      Dim rb = pack.GetFileBuffer(imageFile)
-      Dim iss = New MemoryStream(rb.Data)
-      ReadData(iss)
-    End If
-
-    Return PixelGameEngine.RCode.Fail
+    Try
+      If pack Is Nothing Then
+        Using ifs = New FileStream(imageFile, FileMode.Open, FileAccess.Read)
+          Return ReadData(ifs)
+        End Using
+      Else
+        Dim rb = pack.GetFileBuffer(imageFile)
+        Using iss = New MemoryStream(rb.Data)
+          Return ReadData(iss)
+        End Using
+      End If
+    Catch ex As Exception When TypeOf ex Is FileNotFoundException OrElse TypeOf ex Is DirectoryNotFoundException
+      Return PixelGameEngine.RCode.NoFile
+    Catch ex As Exception When TypeOf ex Is IOException OrElse TypeOf ex Is UnauthorizedAccessException OrElse TypeOf ex Is ArgumentException OrElse TypeOf ex Is KeyNotFoundException
+      Return PixelGameEngine.RCode.Fail
+    End Try
 
   End Function
 
@@ -85,13 +89,17 @@ Public Class Sprite
       Return PixelGameEngine.RCode.Fail
     End If
 
-    Using ofs = New FileStream(imageFile, FileMode.Create, FileAccess.Write)
-      ofs.Write(BitConverter.GetBytes(Width), 0, 4)
-      ofs.Write(BitConverter.GetBytes(Height), 0, 4)
-      Dim bytes = New Byte(Width * Height * 4 - 1) {}
-      Buffer.BlockCopy(m_pixelColData, 0, bytes, 0, Width * Height * 4)
-      ofs.Write(bytes, 0, Width * Height * 4)
-    End Using
+    Try
+      Dim bytes = New Byte(8 + Width * Height * 4 - 1) {}
+      BitConverter.TryWriteBytes(bytes.AsSpan(0, 4), Width)
+      BitConverter.TryWriteBytes(bytes.AsSpan(4, 4), Height)
+      For i = 0 To Width * Height - 1
+        BitConverter.TryWriteBytes(bytes.AsSpan(8 + i * 4, 4), m_pixelColData(i).N)
+      Next
+      File.WriteAllBytes(imageFile, bytes)
+    Catch ex As Exception When TypeOf ex Is IOException OrElse TypeOf ex Is UnauthorizedAccessException OrElse TypeOf ex Is ArgumentException OrElse TypeOf ex Is NotSupportedException
+      Return PixelGameEngine.RCode.Fail
+    End Try
 
     Return PixelGameEngine.RCode.Ok
 
@@ -104,16 +112,20 @@ Public Class Sprite
     Dim bmp As Bitmap = Nothing
 
     If OperatingSystem.IsWindowsVersionAtLeast(7) Then ' IsOSPlatform(Windows) Then
-      If pack IsNot Nothing Then
-        ' Load sprite from input stream
-        Dim rb = pack.GetFileBuffer(imageFile)
-        Dim ms = New MemoryStream(rb.vMemory.ToArray())
-        'bmp = DirectCast(Bitmap.FromStream(ms), Bitmap)
-        bmp = DirectCast(Bitmap.FromStream(ms), Bitmap)
-      Else
-        ' Load sprite from file
-        bmp = DirectCast(Bitmap.FromFile(imageFile), Bitmap)
-      End If
+      Try
+        If pack IsNot Nothing Then
+          ' Load sprite from input stream
+          Dim rb = pack.GetFileBuffer(imageFile)
+          Dim ms = New MemoryStream(rb.vMemory.ToArray())
+          'bmp = DirectCast(Bitmap.FromStream(ms), Bitmap)
+          bmp = DirectCast(Bitmap.FromStream(ms), Bitmap)
+        Else
+          ' Load sprite from file
+          bmp = DirectCast(Bitmap.FromFile(imageFile), Bitmap)
+        End If
+      Catch ex As Exception When TypeOf ex Is IOException OrElse TypeOf ex Is OutOfMemoryException OrElse TypeOf ex Is ArgumentException OrElse TypeOf ex Is KeyNotFoundException OrElse TypeOf ex Is InvalidOperationException
+        Return PixelGameEngine.RCode.NoFile
+      End Try
     End If
 
     If bmp Is Nothing Then Return PixelGameEngine.RCode.NoFile
@@ -181,8 +193,8 @@ Public Class Sprite
 
     u = u * Width - 0.5F
     v = v * Height - 0.5F
-    Dim x = CInt(Fix(u))
-    Dim y = CInt(Fix(v))
+    Dim x = CInt(Math.Floor(u))
+    Dim y = CInt(Math.Floor(v))
     Dim uRatio = u - x
     Dim vRatio = v - y
     Dim uOpposite = 1.0F - uRatio
@@ -193,9 +205,9 @@ Public Class Sprite
     Dim p3 = GetPixel(Math.Max(x, 0), Math.Min(y + 1, Height - 1))
     Dim p4 = GetPixel(Math.Min(x + 1, Width - 1), Math.Min(y + 1, Height - 1))
 
-    Return New Pixel(CByte((p1.R * uOpposite + p2.R * uRatio) * vOpposite + (p3.R * uOpposite + p4.R * uRatio) * vRatio),
-                     CByte((p1.G * uOpposite + p2.G * uRatio) * vOpposite + (p3.G * uOpposite + p4.G * uRatio) * vRatio),
-                     CByte((p1.B * uOpposite + p2.B * uRatio) * vOpposite + (p3.B * uOpposite + p4.B * uRatio) * vRatio))
+    Return New Pixel(CByte(Fix((p1.R * uOpposite + p2.R * uRatio) * vOpposite + (p3.R * uOpposite + p4.R * uRatio) * vRatio)),
+                     CByte(Fix((p1.G * uOpposite + p2.G * uRatio) * vOpposite + (p3.G * uOpposite + p4.G * uRatio) * vRatio)),
+                     CByte(Fix((p1.B * uOpposite + p2.B * uRatio) * vOpposite + (p3.B * uOpposite + p4.B * uRatio) * vRatio)))
 
   End Function
 
