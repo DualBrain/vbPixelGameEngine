@@ -1,7 +1,7 @@
 ﻿Imports VbPixelGameEngine.PixelGameEngine
 
-' NOTE: Original version of this was based on v0.1
-'       Recently updated to bring in line with v0.3
+' NOTE: Original version of this was based on v0.1; it has since been brought in line with
+'       olcPGEX_Graphics3D v0.4 ("C++17 Fixes"), which is what it matches today.
 
 ' Container class for Advanced 3D Drawing functions
 Public Class Gfx3D
@@ -362,9 +362,10 @@ Public Class Gfx3D
     Public Sub New(v1 As Vec3d,
                    v2 As Vec3d,
                    v3 As Vec3d)
-      P(0) = v1
-      P(1) = v2
-      P(2) = v3
+      ' Copy the vertices: a C++ triangle holds them by value, so triangles never share vertex objects
+      P(0) = New Vec3d(v1)
+      P(1) = New Vec3d(v2)
+      P(2) = New Vec3d(v3)
       T(0) = New Vec2d
       T(1) = New Vec2d
       T(2) = New Vec2d
@@ -398,12 +399,13 @@ Public Class Gfx3D
                    t2 As Vec2d,
                    t3 As Vec2d,
                    col1 As Pixel, col2 As Pixel, col3 As Pixel)
-      P(0) = v1
-      P(1) = v2
-      P(2) = v3
-      T(0) = t1
-      T(1) = t2
-      T(2) = t3
+      ' Copy the vertices: a C++ triangle holds them by value, so triangles never share vertex objects
+      P(0) = New Vec3d(v1)
+      P(1) = New Vec3d(v2)
+      P(2) = New Vec3d(v3)
+      T(0) = New Vec2d(t1)
+      T(1) = New Vec2d(t2)
+      T(2) = New Vec2d(t3)
       Col(0) = col1
       Col(1) = col2
       Col(2) = col3
@@ -434,9 +436,10 @@ Public Class Gfx3D
                    x3 As Single, y3 As Single, z3 As Single,
                    col1 As Pixel, col2 As Pixel, col3 As Pixel)
 
-      P(0) = v1
-      P(1) = v2
-      P(2) = v3
+      ' Copy the vertices: a C++ triangle holds them by value, so triangles never share vertex objects
+      P(0) = New Vec3d(v1)
+      P(1) = New Vec3d(v2)
+      P(2) = New Vec3d(v3)
       T(0) = New Vec2d(x1, y1, z1)
       T(1) = New Vec2d(x2, y2, z2)
       T(2) = New Vec2d(x3, y3, z3)
@@ -753,7 +756,7 @@ Public Class Gfx3D
       Return v
     End Function
 
-    Public Shared Function Vec_IntersectPlane(ByRef plane_p As Vec3d, ByRef plane_n As Vec3d, ByRef lineStart As Vec3d, ByRef lineEnd As Vec3d, ByRef t As Single) As Vec3d
+    Public Shared Function Vec_IntersectPlane(plane_p As Vec3d, plane_n As Vec3d, lineStart As Vec3d, lineEnd As Vec3d, ByRef t As Single) As Vec3d
       plane_n = Vec_Normalise(plane_n)
       Dim plane_d = -Vec_DotProduct(plane_n, plane_p)
       Dim ad = Vec_DotProduct(lineStart, plane_n)
@@ -769,7 +772,7 @@ Public Class Gfx3D
       Return (plane_n.X * p.X + plane_n.Y * p.Y + plane_n.Z * p.Z - Vec_DotProduct(plane_n, plane_p))
     End Function
 
-    Public Shared Function Triangle_ClipAgainstPlane(ByRef planeP As Vec3d, ByRef planeN As Vec3d, ByRef inTri As Triangle, ByRef outTri1 As Triangle, ByRef outTri2 As Triangle) As Integer
+    Public Shared Function Triangle_ClipAgainstPlane(planeP As Vec3d, planeN As Vec3d, inTri As Triangle, outTri1 As Triangle, outTri2 As Triangle) As Integer
 
       ' Make sure plane normal is indeed normal
       planeN = Vec_Normalise(planeN)
@@ -1001,6 +1004,13 @@ Public Class Gfx3D
       Return Render(triangles, flags, 0, triangles.Count)
     End Function
 
+    Private Const NearPlane As Single = 0.1F
+
+    Public Function RenderLine(p1 As Vec3d, p2 As Vec3d) As UInteger
+      Return RenderLine(p1, p2, Presets.White)
+    End Function
+
+    ''' <summary>Draws a line between two world space points. The part of the line behind the near plane is clipped away (the original divides by a zero or negative w there).</summary>
     Public Function RenderLine(p1 As Vec3d, p2 As Vec3d, col As Pixel) As UInteger
 
       'Coordinates are assumed to be in world space
@@ -1009,6 +1019,14 @@ Public Class Gfx3D
       'Transform into view
       t1 = Math.Mat_MultiplyVector(m_matView, p1)
       t2 = Math.Mat_MultiplyVector(m_matView, p2)
+
+      ' Clip against the near plane, so nothing at or behind the camera is projected
+      If t1.Z < NearPlane AndAlso t2.Z < NearPlane Then Return 0
+      If t1.Z < NearPlane Then
+        t1 = Math.Vec_Add(t1, Math.Vec_Mul(Math.Vec_Sub(t2, t1), (NearPlane - t1.Z) / (t2.Z - t1.Z)))
+      ElseIf t2.Z < NearPlane Then
+        t2 = Math.Vec_Add(t2, Math.Vec_Mul(Math.Vec_Sub(t1, t2), (NearPlane - t2.Z) / (t1.Z - t2.Z)))
+      End If
 
       'Project onto screen
       t1 = Math.Mat_MultiplyVector(m_matProj, t1)
@@ -1051,6 +1069,11 @@ Public Class Gfx3D
 
     End Function
 
+    Public Function RenderCircleXZ(p1 As Vec3d, r As Single) As UInteger
+      Return RenderCircleXZ(p1, r, Presets.White)
+    End Function
+
+    ''' <summary>Draws a circle (a filled disc) at a world space point. Nothing is drawn if the circle is at or behind the near plane.</summary>
     Public Function RenderCircleXZ(p1 As Vec3d, r As Single, col As Pixel) As UInteger
 
       ' Coordinates are assumed to be in world space
@@ -1059,6 +1082,8 @@ Public Class Gfx3D
       ' Transform into view
       Dim t1 = Math.Mat_MultiplyVector(m_matView, p1)
       t2 = Math.Mat_MultiplyVector(m_matView, t2)
+
+      If t1.Z < NearPlane OrElse t2.Z < NearPlane Then Return 0
 
       ' Project onto screen
       t1 = Math.Mat_MultiplyVector(m_matProj, t1)
