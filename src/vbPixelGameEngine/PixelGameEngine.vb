@@ -3909,7 +3909,6 @@ next4:
     Dim width = rWndRect.Right - rWndRect.Left
     Dim height = rWndRect.Bottom - rWndRect.Top
 
-    'Singleton.Pge = Me
     m_hWnd = Win32.CreateWindowEx(dwExStyle, atom, "", dwStyle,
                                   nCosmeticOffset, nCosmeticOffset, width, height, Nothing, Nothing,
                                   Win32.GetModuleHandle(Nothing), IntPtr.Zero)
@@ -4421,9 +4420,15 @@ next4:
 
 End Class
 
+''' <summary>Base class for engine extensions, like PGEX in olcPixelGameEngine 1.24. An extension reaches the running engine through <see cref="Pge"/>.</summary>
 Public MustInherit Class PgeX
 
-  'Public Shared Property Pge As PixelGameEngine
+  ''' <summary>The engine instance, set when the <see cref="PixelGameEngine"/> is constructed (1.24: the protected static <c>pge</c>).</summary>
+  Protected Shared ReadOnly Property Pge As PixelGameEngine
+    Get
+      Return Singleton.Pge
+    End Get
+  End Property
 
 End Class
 
