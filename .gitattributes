@@ -1,0 +1,24 @@
+# Normalize all text files to LF in the repository and in working trees on every OS.
+* text=auto eol=lf
+
+# Source and project files
+*.vb      text eol=lf
+*.vbproj  text eol=lf
+*.sln     text eol=lf
+*.json    text eol=lf
+*.md      text eol=lf
+*.sh      text eol=lf
+*.lua     text eol=lf
+
+# Binary assets
+*.png   binary
+*.jpg   binary
+*.mp3   binary
+*.nes   binary
+*.ch8   binary
+*.blend binary
+*.blend1 binary
+*.DAT   binary
+*.FNT   binary
+*.TDP   binary
+*.IMG   binary
