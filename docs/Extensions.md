@@ -35,6 +35,17 @@ QB64.LINE(0, 0, 100, 100)
 - Collision detection (point, line, circle, triangle)
 - Geometric utilities
 
+### PopUpMenu
+Keyboard-driven pop-up menus with nested, scrollable tables (port of olcPGEX_PopUpMenu).
+
+**Import:** `Imports VbPixelGameEngine.PopUp`
+
+**Key Types:**
+- `Menu` - a menu item; give it children (and `SetTable`) to make a submenu
+- `Manager` - tracks the open panels and handles `OnUp`, `OnDown`, `OnLeft`, `OnRight`, `OnBack` and `OnConfirm`
+
+Menus are drawn from a 9-patch sprite sheet of 8x8 patches; the `PopUpMenuDemo` sample includes one.
+
 ### Wireframe
 Hierarchical 2D wireframe models (port of olcPGEX_Wireframe v1.0).
 
