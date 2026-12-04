@@ -157,6 +157,8 @@ Public Class Gfx2D
 
     transform.Forward(0.0F, 0.0F, sx, sy)
     px = sx : py = sy
+    ' The original leaves ex and ey uninitialized here (undefined behavior); start the box at the first corner
+    ex = px : ey = py
     sx = MathF.Min(sx, px) : sy = MathF.Min(sy, py)
     ex = MathF.Max(ex, px) : ey = MathF.Max(ey, py)
 
@@ -177,13 +179,18 @@ Public Class Gfx2D
     If ex < sx Then Swap(ex, sx)
     If ey < sy Then Swap(ey, sy)
 
-    For i = sx To ex
-      For j = sy To ey
+    ' The end of the box is exclusive, as in the original (a VB For loop would include it)
+    Dim i As Single = sx
+    While i < ex
+      Dim j As Single = sy
+      While j < ey
         Dim ox, oy As Single
         transform.Backward(i, j, ox, oy)
         Singleton.Pge.Draw(CInt(Fix(i)), CInt(Fix(j)), sprite.GetPixel(CInt(Fix(ox + 0.5F)), CInt(Fix(oy + 0.5F))))
-      Next
-    Next
+        j += 1.0F
+      End While
+      i += 1.0F
+    End While
 
   End Sub
 
