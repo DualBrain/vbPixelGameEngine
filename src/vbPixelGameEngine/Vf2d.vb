@@ -60,15 +60,15 @@
     End Function
 
     Public Function Lerp(v1 As Vf2d, t As Double) As Vf2d
-        Return Me * CSng(Fix(1.0F - t)) + (v1 * CSng(Fix(t)))
+        Return Me * CSng(1.0 - t) + (v1 * CSng(t))
     End Function
 
-    Public Function Dot(rhs As Vf2d) As Integer
-        Return CInt(Fix(x * rhs.x + y * rhs.y))
+    Public Function Dot(rhs As Vf2d) As Single
+        Return x * rhs.x + y * rhs.y
     End Function
 
-    Public Function Cross(rhs As Vf2d) As Integer
-        Return CInt(Fix(x * rhs.y - y * rhs.x))
+    Public Function Cross(rhs As Vf2d) As Single
+        Return x * rhs.y - y * rhs.x
     End Function
 
     Public Shared Operator +(lhs As Vf2d, rhs As Vf2d) As Vf2d

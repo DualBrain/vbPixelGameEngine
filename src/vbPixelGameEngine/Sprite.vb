@@ -8,7 +8,7 @@ Public Class Sprite
 #End If
 
     Private m_pixelColData As Pixel()
-    Private ReadOnly m_modeSample As Mode
+    Private m_modeSample As Mode = Mode.Normal
 
     Public Enum Mode
         Normal
@@ -144,6 +144,10 @@ Public Class Sprite
         Return PixelGameEngine.RCode.Ok
 
     End Function
+
+    Public Sub SetSampleMode(Optional mode As Mode = Mode.Normal)
+        m_modeSample = mode
+    End Sub
 
     Public Function SetPixel(x As Integer, y As Integer, p As Pixel) As Boolean
         If x >= 0 AndAlso x < Width AndAlso y >= 0 AndAlso y < Height Then

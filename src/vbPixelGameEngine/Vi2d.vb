@@ -63,7 +63,7 @@
     End Function
 
     Public Function Lerp(v1 As Vi2d, t As Double) As Vi2d ' Turned on project-wide Option Strict; had to add CInt()?
-        Return Me * CInt(Fix(1.0F - t)) + (v1 * CInt(Fix(t)))
+        Return New Vi2d(CInt(Fix(x * (1.0 - t) + v1.x * t)), CInt(Fix(y * (1.0 - t) + v1.y * t)))
     End Function
 
     Public Function Dot(rhs As Vi2d) As Integer
