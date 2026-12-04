@@ -10,10 +10,11 @@ Provides QBASIC/QB64 compatible graphics commands.
 **Import:** `Imports VbPixelGameEngine.QB64`
 
 **Key Functions:**
-- `PSET(x, y)` - Plot a pixel
-- `LINE(x1, y1, x2, y2)` - Draw a line
-- `CIRCLE(x, y, radius)` - Draw a circle
-- `COLOR(c)` - Set drawing color
+- `PSET(x, y)` - Plot a pixel in the current color
+- `LINE(x1, y1, x2, y2)` / `LINE(x2, y2)` - Draw a line (the short form starts at the last point drawn)
+- `COLOR(c)` - Set the drawing color to a palette index, 0 to 255 (anything else throws `ArgumentOutOfRangeException`)
+- `ABS`, `SIN`, `COS`, `SQR`, `_D2R`, `_PI([multiplier])` - Math helpers
+- `QB64.Palette` - The default QB64 (VGA SCREEN 13) palette: 0-15 EGA colors, 16-31 greys, 32-247 hue ramps, 248-255 black
 
 **Example:**
 ```vb

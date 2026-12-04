@@ -3,283 +3,70 @@ Public Class QB64
   Inherits PgeX
 
   Private Shared m_fg As New Pixel(128, 128, 128)
-  Private Shared m_bg As New Pixel(0, 0, 0)
 
   Private Shared m_px As Integer
   Private Shared m_py As Integer
 
-  'TODO: Need to determine actual (default) color palette for QB64 - the below is currently based on SpecBAS.
-  Public Shared ReadOnly Palette As New List(Of Pixel) From {New Pixel(&H0, &H0, &H0, &HFF), ' Black
-                                                             New Pixel(&H0, &H0, &HB0, &HFF), ' Blue
-                                                             New Pixel(&HB0, &H0, &H0, &HFF), ' Red
-                                                             New Pixel(&HB0, &H0, &HB0, &HFF), ' Magenta
-                                                             New Pixel(&HB0, &HB0, &H0, &HFF), ' Green
-                                                             New Pixel(&H0, &HB0, &HB0, &HFF), ' Cyan
-                                                             New Pixel(&HB0, &HB0, &H0, &HFF), ' Yellow
-                                                             New Pixel(&HC0, &HC0, &HC0, &HFF), ' White
-                                                             New Pixel(&H80, &H80, &H80, &HFF),
-                                                             Presets.Blue,
-                                                             Presets.Red,
-                                                             Presets.Magenta,
-                                                             Presets.Green,
-                                                             Presets.Cyan,
-                                                             Presets.Yellow,
-                                                             Presets.White,
-                                                             New Pixel() With {.B = &H33, .G = &H0, .R = &H0, .A = &HFF},
-                                                             New Pixel() With {.B = &H66, .G = &H0, .R = &H0, .A = &HFF},
-                                                             New Pixel() With {.B = &H99, .G = &H0, .R = &H0, .A = &HFF},
-                                                             New Pixel() With {.B = &HCC, .G = &H0, .R = &H0, .A = &HFF},
-                                                             New Pixel() With {.B = &H0, .G = &H33, .R = &H0, .A = &HFF},
-                                                             New Pixel() With {.B = &H33, .G = &H33, .R = &H0, .A = &HFF},
-                                                             New Pixel() With {.B = &H66, .G = &H33, .R = &H0, .A = &HFF},
-                                                             New Pixel() With {.B = &H99, .G = &H33, .R = &H0, .A = &HFF},
-                                                             New Pixel() With {.B = &HCC, .G = &H33, .R = &H0, .A = &HFF},
-                                                             New Pixel() With {.B = &HFF, .G = &H33, .R = &H0, .A = &HFF},
-                                                             New Pixel() With {.B = &H0, .G = &H66, .R = &H0, .A = &HFF},
-                                                             New Pixel() With {.B = &H33, .G = &H66, .R = &H0, .A = &HFF},
-                                                             New Pixel() With {.B = &H66, .G = &H66, .R = &H0, .A = &HFF},
-                                                             New Pixel() With {.B = &H99, .G = &H66, .R = &H0, .A = &HFF},
-                                                             New Pixel() With {.B = &HCC, .G = &H66, .R = &H0, .A = &HFF},
-                                                             New Pixel() With {.B = &HFF, .G = &H66, .R = &H0, .A = &HFF},
-                                                             New Pixel() With {.B = &H0, .G = &H99, .R = &H0, .A = &HFF},
-                                                             New Pixel() With {.B = &H33, .G = &H99, .R = &H0, .A = &HFF},
-                                                             New Pixel() With {.B = &H66, .G = &H99, .R = &H0, .A = &HFF},
-                                                             New Pixel() With {.B = &H99, .G = &H99, .R = &H0, .A = &HFF},
-                                                             New Pixel() With {.B = &HCC, .G = &H99, .R = &H0, .A = &HFF},
-                                                             New Pixel() With {.B = &HFF, .G = &H99, .R = &H0, .A = &HFF},
-                                                             New Pixel() With {.B = &H0, .G = &HCC, .R = &H0, .A = &HFF},
-                                                             New Pixel() With {.B = &H33, .G = &HCC, .R = &H0, .A = &HFF},
-                                                             New Pixel() With {.B = &H66, .G = &HCC, .R = &H0, .A = &HFF},
-                                                             New Pixel() With {.B = &H99, .G = &HCC, .R = &H0, .A = &HFF},
-                                                             New Pixel() With {.B = &HCC, .G = &HCC, .R = &H0, .A = &HFF},
-                                                             New Pixel() With {.B = &HFF, .G = &HCC, .R = &H0, .A = &HFF},
-                                                             New Pixel() With {.B = &H33, .G = &HFF, .R = &H0, .A = &HFF},
-                                                             New Pixel() With {.B = &H66, .G = &HFF, .R = &H0, .A = &HFF},
-                                                             New Pixel() With {.B = &H99, .G = &HFF, .R = &H0, .A = &HFF},
-                                                             New Pixel() With {.B = &HCC, .G = &HFF, .R = &H0, .A = &HFF},
-                                                             New Pixel() With {.B = &H0, .G = &H0, .R = &H33, .A = &HFF},
-                                                             New Pixel() With {.B = &H33, .G = &H0, .R = &H33, .A = &HFF},
-                                                             New Pixel() With {.B = &H66, .G = &H0, .R = &H33, .A = &HFF},
-                                                             New Pixel() With {.B = &H99, .G = &H0, .R = &H33, .A = &HFF},
-                                                             New Pixel() With {.B = &HCC, .G = &H0, .R = &H33, .A = &HFF},
-                                                             New Pixel() With {.B = &HFF, .G = &H0, .R = &H33, .A = &HFF},
-                                                             New Pixel() With {.B = &H0, .G = &H33, .R = &H33, .A = &HFF},
-                                                             New Pixel() With {.B = &H33, .G = &H33, .R = &H33, .A = &HFF},
-                                                             New Pixel() With {.B = &H66, .G = &H33, .R = &H33, .A = &HFF},
-                                                             New Pixel() With {.B = &H99, .G = &H33, .R = &H33, .A = &HFF},
-                                                             New Pixel() With {.B = &HCC, .G = &H33, .R = &H33, .A = &HFF},
-                                                             New Pixel() With {.B = &HFF, .G = &H33, .R = &H33, .A = &HFF},
-                                                             New Pixel() With {.B = &H0, .G = &H66, .R = &H33, .A = &HFF},
-                                                             New Pixel() With {.B = &H33, .G = &H66, .R = &H33, .A = &HFF},
-                                                             New Pixel() With {.B = &H66, .G = &H66, .R = &H33, .A = &HFF},
-                                                             New Pixel() With {.B = &H99, .G = &H66, .R = &H33, .A = &HFF},
-                                                             New Pixel() With {.B = &HCC, .G = &H66, .R = &H33, .A = &HFF},
-                                                             New Pixel() With {.B = &HFF, .G = &H66, .R = &H33, .A = &HFF},
-                                                             New Pixel() With {.B = &H0, .G = &H99, .R = &H33, .A = &HFF},
-                                                             New Pixel() With {.B = &H33, .G = &H99, .R = &H33, .A = &HFF},
-                                                             New Pixel() With {.B = &H66, .G = &H99, .R = &H33, .A = &HFF},
-                                                             New Pixel() With {.B = &H99, .G = &H99, .R = &H33, .A = &HFF},
-                                                             New Pixel() With {.B = &HCC, .G = &H99, .R = &H33, .A = &HFF},
-                                                             New Pixel() With {.B = &HFF, .G = &H99, .R = &H33, .A = &HFF},
-                                                             New Pixel() With {.B = &H0, .G = &HCC, .R = &H33, .A = &HFF},
-                                                             New Pixel() With {.B = &H33, .G = &HCC, .R = &H33, .A = &HFF},
-                                                             New Pixel() With {.B = &H66, .G = &HCC, .R = &H33, .A = &HFF},
-                                                             New Pixel() With {.B = &H99, .G = &HCC, .R = &H33, .A = &HFF},
-                                                             New Pixel() With {.B = &HCC, .G = &HCC, .R = &H33, .A = &HFF},
-                                                             New Pixel() With {.B = &HFF, .G = &HCC, .R = &H33, .A = &HFF},
-                                                             New Pixel() With {.B = &H0, .G = &HFF, .R = &H33, .A = &HFF},
-                                                             New Pixel() With {.B = &H33, .G = &HFF, .R = &H33, .A = &HFF},
-                                                             New Pixel() With {.B = &H66, .G = &HFF, .R = &H33, .A = &HFF},
-                                                             New Pixel() With {.B = &H99, .G = &HFF, .R = &H33, .A = &HFF},
-                                                             New Pixel() With {.B = &HCC, .G = &HFF, .R = &H33, .A = &HFF},
-                                                             New Pixel() With {.B = &HFF, .G = &HFF, .R = &H33, .A = &HFF},
-                                                             New Pixel() With {.B = &H0, .G = &H0, .R = &H66, .A = &HFF},
-                                                             New Pixel() With {.B = &H33, .G = &H0, .R = &H66, .A = &HFF},
-                                                             New Pixel() With {.B = &H66, .G = &H0, .R = &H66, .A = &HFF},
-                                                             New Pixel() With {.B = &H99, .G = &H0, .R = &H66, .A = &HFF},
-                                                             New Pixel() With {.B = &HCC, .G = &H0, .R = &H66, .A = &HFF},
-                                                             New Pixel() With {.B = &HFF, .G = &H0, .R = &H66, .A = &HFF},
-                                                             New Pixel() With {.B = &H0, .G = &H33, .R = &H66, .A = &HFF},
-                                                             New Pixel() With {.B = &H33, .G = &H33, .R = &H66, .A = &HFF},
-                                                             New Pixel() With {.B = &H66, .G = &H33, .R = &H66, .A = &HFF},
-                                                             New Pixel() With {.B = &H99, .G = &H33, .R = &H66, .A = &HFF},
-                                                             New Pixel() With {.B = &HCC, .G = &H33, .R = &H66, .A = &HFF},
-                                                             New Pixel() With {.B = &HFF, .G = &H33, .R = &H66, .A = &HFF},
-                                                             New Pixel() With {.B = &H0, .G = &H66, .R = &H66, .A = &HFF},
-                                                             New Pixel() With {.B = &H33, .G = &H66, .R = &H66, .A = &HFF},
-                                                             New Pixel() With {.B = &H66, .G = &H66, .R = &H66, .A = &HFF},
-                                                             New Pixel() With {.B = &H99, .G = &H66, .R = &H66, .A = &HFF},
-                                                             New Pixel() With {.B = &HCC, .G = &H66, .R = &H66, .A = &HFF},
-                                                             New Pixel() With {.B = &HFF, .G = &H66, .R = &H66, .A = &HFF},
-                                                             New Pixel() With {.B = &H0, .G = &H99, .R = &H66, .A = &HFF},
-                                                             New Pixel() With {.B = &H33, .G = &H99, .R = &H66, .A = &HFF},
-                                                             New Pixel() With {.B = &H66, .G = &H99, .R = &H66, .A = &HFF},
-                                                             New Pixel() With {.B = &H99, .G = &H99, .R = &H66, .A = &HFF},
-                                                             New Pixel() With {.B = &HCC, .G = &H99, .R = &H66, .A = &HFF},
-                                                             New Pixel() With {.B = &HFF, .G = &H99, .R = &H66, .A = &HFF},
-                                                             New Pixel() With {.B = &H0, .G = &HCC, .R = &H66, .A = &HFF},
-                                                             New Pixel() With {.B = &H33, .G = &HCC, .R = &H66, .A = &HFF},
-                                                             New Pixel() With {.B = &H66, .G = &HCC, .R = &H66, .A = &HFF},
-                                                             New Pixel() With {.B = &H99, .G = &HCC, .R = &H66, .A = &HFF},
-                                                             New Pixel() With {.B = &HCC, .G = &HCC, .R = &H66, .A = &HFF},
-                                                             New Pixel() With {.B = &HFF, .G = &HCC, .R = &H66, .A = &HFF},
-                                                             New Pixel() With {.B = &H0, .G = &HFF, .R = &H66, .A = &HFF},
-                                                             New Pixel() With {.B = &H33, .G = &HFF, .R = &H66, .A = &HFF},
-                                                             New Pixel() With {.B = &H66, .G = &HFF, .R = &H66, .A = &HFF},
-                                                             New Pixel() With {.B = &H99, .G = &HFF, .R = &H66, .A = &HFF},
-                                                             New Pixel() With {.B = &HCC, .G = &HFF, .R = &H66, .A = &HFF},
-                                                             New Pixel() With {.B = &HFF, .G = &HFF, .R = &H66, .A = &HFF},
-                                                             New Pixel() With {.B = &H0, .G = &H0, .R = &H99, .A = &HFF},
-                                                             New Pixel() With {.B = &H33, .G = &H0, .R = &H99, .A = &HFF},
-                                                             New Pixel() With {.B = &H66, .G = &H0, .R = &H99, .A = &HFF},
-                                                             New Pixel() With {.B = &H99, .G = &H0, .R = &H99, .A = &HFF},
-                                                             New Pixel() With {.B = &HCC, .G = &H0, .R = &H99, .A = &HFF},
-                                                             New Pixel() With {.B = &HFF, .G = &H0, .R = &H99, .A = &HFF},
-                                                             New Pixel() With {.B = &H0, .G = &H33, .R = &H99, .A = &HFF},
-                                                             New Pixel() With {.B = &H33, .G = &H33, .R = &H99, .A = &HFF},
-                                                             New Pixel() With {.B = &H66, .G = &H33, .R = &H99, .A = &HFF},
-                                                             New Pixel() With {.B = &H99, .G = &H33, .R = &H99, .A = &HFF},
-                                                             New Pixel() With {.B = &HCC, .G = &H33, .R = &H99, .A = &HFF},
-                                                             New Pixel() With {.B = &HFF, .G = &H33, .R = &H99, .A = &HFF},
-                                                             New Pixel() With {.B = &H0, .G = &H66, .R = &H99, .A = &HFF},
-                                                             New Pixel() With {.B = &H33, .G = &H66, .R = &H99, .A = &HFF},
-                                                             New Pixel() With {.B = &H66, .G = &H66, .R = &H99, .A = &HFF},
-                                                             New Pixel() With {.B = &H99, .G = &H66, .R = &H99, .A = &HFF},
-                                                             New Pixel() With {.B = &HCC, .G = &H66, .R = &H99, .A = &HFF},
-                                                             New Pixel() With {.B = &HFF, .G = &H66, .R = &H99, .A = &HFF},
-                                                             New Pixel() With {.B = &H0, .G = &H99, .R = &H99, .A = &HFF},
-                                                             New Pixel() With {.B = &H33, .G = &H99, .R = &H99, .A = &HFF},
-                                                             New Pixel() With {.B = &H66, .G = &H99, .R = &H99, .A = &HFF},
-                                                             New Pixel() With {.B = &H99, .G = &H99, .R = &H99, .A = &HFF},
-                                                             New Pixel() With {.B = &HCC, .G = &H99, .R = &H99, .A = &HFF},
-                                                             New Pixel() With {.B = &HFF, .G = &H99, .R = &H99, .A = &HFF},
-                                                             New Pixel() With {.B = &H0, .G = &HCC, .R = &H99, .A = &HFF},
-                                                             New Pixel() With {.B = &H33, .G = &HCC, .R = &H99, .A = &HFF},
-                                                             New Pixel() With {.B = &H66, .G = &HCC, .R = &H99, .A = &HFF},
-                                                             New Pixel() With {.B = &H99, .G = &HCC, .R = &H99, .A = &HFF},
-                                                             New Pixel() With {.B = &HCC, .G = &HCC, .R = &H99, .A = &HFF},
-                                                             New Pixel() With {.B = &HFF, .G = &HCC, .R = &H99, .A = &HFF},
-                                                             New Pixel() With {.B = &H0, .G = &HFF, .R = &H99, .A = &HFF},
-                                                             New Pixel() With {.B = &H33, .G = &HFF, .R = &H99, .A = &HFF},
-                                                             New Pixel() With {.B = &H66, .G = &HFF, .R = &H99, .A = &HFF},
-                                                             New Pixel() With {.B = &H99, .G = &HFF, .R = &H99, .A = &HFF},
-                                                             New Pixel() With {.B = &HCC, .G = &HFF, .R = &H99, .A = &HFF},
-                                                             New Pixel() With {.B = &HFF, .G = &HFF, .R = &H99, .A = &HFF},
-                                                             New Pixel() With {.B = &H0, .G = &H0, .R = &HCC, .A = &HFF},
-                                                             New Pixel() With {.B = &H33, .G = &H0, .R = &HCC, .A = &HFF},
-                                                             New Pixel() With {.B = &H66, .G = &H0, .R = &HCC, .A = &HFF},
-                                                             New Pixel() With {.B = &H99, .G = &H0, .R = &HCC, .A = &HFF},
-                                                             New Pixel() With {.B = &HCC, .G = &H0, .R = &HCC, .A = &HFF},
-                                                             New Pixel() With {.B = &HFF, .G = &H0, .R = &HCC, .A = &HFF},
-                                                             New Pixel() With {.B = &H0, .G = &H33, .R = &HCC, .A = &HFF},
-                                                             New Pixel() With {.B = &H33, .G = &H33, .R = &HCC, .A = &HFF},
-                                                             New Pixel() With {.B = &H66, .G = &H33, .R = &HCC, .A = &HFF},
-                                                             New Pixel() With {.B = &H99, .G = &H33, .R = &HCC, .A = &HFF},
-                                                             New Pixel() With {.B = &HCC, .G = &H33, .R = &HCC, .A = &HFF},
-                                                             New Pixel() With {.B = &HFF, .G = &H33, .R = &HCC, .A = &HFF},
-                                                             New Pixel() With {.B = &H0, .G = &H66, .R = &HCC, .A = &HFF},
-                                                             New Pixel() With {.B = &H33, .G = &H66, .R = &HCC, .A = &HFF},
-                                                             New Pixel() With {.B = &H66, .G = &H66, .R = &HCC, .A = &HFF},
-                                                             New Pixel() With {.B = &H99, .G = &H66, .R = &HCC, .A = &HFF},
-                                                             New Pixel() With {.B = &HCC, .G = &H66, .R = &HCC, .A = &HFF},
-                                                             New Pixel() With {.B = &HFF, .G = &H66, .R = &HCC, .A = &HFF},
-                                                             New Pixel() With {.B = &H0, .G = &H99, .R = &HCC, .A = &HFF},
-                                                             New Pixel() With {.B = &H33, .G = &H99, .R = &HCC, .A = &HFF},
-                                                             New Pixel() With {.B = &H66, .G = &H99, .R = &HCC, .A = &HFF},
-                                                             New Pixel() With {.B = &H99, .G = &H99, .R = &HCC, .A = &HFF},
-                                                             New Pixel() With {.B = &HCC, .G = &H99, .R = &HCC, .A = &HFF},
-                                                             New Pixel() With {.B = &HFF, .G = &H99, .R = &HCC, .A = &HFF},
-                                                             New Pixel() With {.B = &H0, .G = &HCC, .R = &HCC, .A = &HFF},
-                                                             New Pixel() With {.B = &H33, .G = &HCC, .R = &HCC, .A = &HFF},
-                                                             New Pixel() With {.B = &H66, .G = &HCC, .R = &HCC, .A = &HFF},
-                                                             New Pixel() With {.B = &H99, .G = &HCC, .R = &HCC, .A = &HFF},
-                                                             New Pixel() With {.B = &HCC, .G = &HCC, .R = &HCC, .A = &HFF},
-                                                             New Pixel() With {.B = &HFF, .G = &HCC, .R = &HCC, .A = &HFF},
-                                                             New Pixel() With {.B = &H0, .G = &HFF, .R = &HCC, .A = &HFF},
-                                                             New Pixel() With {.B = &H33, .G = &HFF, .R = &HCC, .A = &HFF},
-                                                             New Pixel() With {.B = &H66, .G = &HFF, .R = &HCC, .A = &HFF},
-                                                             New Pixel() With {.B = &H99, .G = &HFF, .R = &HCC, .A = &HFF},
-                                                             New Pixel() With {.B = &HCC, .G = &HFF, .R = &HCC, .A = &HFF},
-                                                             New Pixel() With {.B = &HFF, .G = &HFF, .R = &HCC, .A = &HFF},
-                                                             New Pixel() With {.B = &H33, .G = &H0, .R = &HFF, .A = &HFF},
-                                                             New Pixel() With {.B = &H66, .G = &H0, .R = &HFF, .A = &HFF},
-                                                             New Pixel() With {.B = &H99, .G = &H0, .R = &HFF, .A = &HFF},
-                                                             New Pixel() With {.B = &HCC, .G = &H0, .R = &HFF, .A = &HFF},
-                                                             New Pixel() With {.B = &H0, .G = &H33, .R = &HFF, .A = &HFF},
-                                                             New Pixel() With {.B = &H33, .G = &H33, .R = &HFF, .A = &HFF},
-                                                             New Pixel() With {.B = &H66, .G = &H33, .R = &HFF, .A = &HFF},
-                                                             New Pixel() With {.B = &H99, .G = &H33, .R = &HFF, .A = &HFF},
-                                                             New Pixel() With {.B = &HCC, .G = &H33, .R = &HFF, .A = &HFF},
-                                                             New Pixel() With {.B = &HFF, .G = &H33, .R = &HFF, .A = &HFF},
-                                                             New Pixel() With {.B = &H0, .G = &H66, .R = &HFF, .A = &HFF},
-                                                             New Pixel() With {.B = &H33, .G = &H66, .R = &HFF, .A = &HFF},
-                                                             New Pixel() With {.B = &H66, .G = &H66, .R = &HFF, .A = &HFF},
-                                                             New Pixel() With {.B = &H99, .G = &H66, .R = &HFF, .A = &HFF},
-                                                             New Pixel() With {.B = &HCC, .G = &H66, .R = &HFF, .A = &HFF},
-                                                             New Pixel() With {.B = &HFF, .G = &H66, .R = &HFF, .A = &HFF},
-                                                             New Pixel() With {.B = &H0, .G = &H99, .R = &HFF, .A = &HFF},
-                                                             New Pixel() With {.B = &H33, .G = &H99, .R = &HFF, .A = &HFF},
-                                                             New Pixel() With {.B = &H66, .G = &H99, .R = &HFF, .A = &HFF},
-                                                             New Pixel() With {.B = &H99, .G = &H99, .R = &HFF, .A = &HFF},
-                                                             New Pixel() With {.B = &HCC, .G = &H99, .R = &HFF, .A = &HFF},
-                                                             New Pixel() With {.B = &HFF, .G = &H99, .R = &HFF, .A = &HFF},
-                                                             New Pixel() With {.B = &H0, .G = &HCC, .R = &HFF, .A = &HFF},
-                                                             New Pixel() With {.B = &H33, .G = &HCC, .R = &HFF, .A = &HFF},
-                                                             New Pixel() With {.B = &H66, .G = &HCC, .R = &HFF, .A = &HFF},
-                                                             New Pixel() With {.B = &H99, .G = &HCC, .R = &HFF, .A = &HFF},
-                                                             New Pixel() With {.B = &HCC, .G = &HCC, .R = &HFF, .A = &HFF},
-                                                             New Pixel() With {.B = &HFF, .G = &HCC, .R = &HFF, .A = &HFF},
-                                                             New Pixel() With {.B = &H33, .G = &HFF, .R = &HFF, .A = &HFF},
-                                                             New Pixel() With {.B = &H66, .G = &HFF, .R = &HFF, .A = &HFF},
-                                                             New Pixel() With {.B = &H99, .G = &HFF, .R = &HFF, .A = &HFF},
-                                                             New Pixel() With {.B = &HCC, .G = &HFF, .R = &HFF, .A = &HFF},
-                                                             New Pixel() With {.B = &H0, .G = &H0, .R = &H0, .A = &HFE},
-                                                             New Pixel() With {.B = &H8, .G = &H8, .R = &H8, .A = &HFF},
-                                                             New Pixel() With {.B = &H10, .G = &H10, .R = &H10, .A = &HFF},
-                                                             New Pixel() With {.B = &H18, .G = &H18, .R = &H18, .A = &HFF},
-                                                             New Pixel() With {.B = &H20, .G = &H20, .R = &H20, .A = &HFF},
-                                                             New Pixel() With {.B = &H28, .G = &H28, .R = &H28, .A = &HFF},
-                                                             New Pixel() With {.B = &H30, .G = &H30, .R = &H30, .A = &HFF},
-                                                             New Pixel() With {.B = &H38, .G = &H38, .R = &H38, .A = &HFF},
-                                                             New Pixel() With {.B = &H40, .G = &H40, .R = &H40, .A = &HFF},
-                                                             New Pixel() With {.B = &H48, .G = &H48, .R = &H48, .A = &HFF},
-                                                             New Pixel() With {.B = &H50, .G = &H50, .R = &H50, .A = &HFF},
-                                                             New Pixel() With {.B = &H58, .G = &H58, .R = &H58, .A = &HFF},
-                                                             New Pixel() With {.B = &H60, .G = &H60, .R = &H60, .A = &HFF},
-                                                             New Pixel() With {.B = &H68, .G = &H68, .R = &H68, .A = &HFF},
-                                                             New Pixel() With {.B = &H70, .G = &H70, .R = &H70, .A = &HFF},
-                                                             New Pixel() With {.B = &H78, .G = &H78, .R = &H78, .A = &HFF},
-                                                             New Pixel() With {.B = &H80, .G = &H80, .R = &H80, .A = &HFE},
-                                                             New Pixel() With {.B = &H88, .G = &H88, .R = &H88, .A = &HFF},
-                                                             New Pixel() With {.B = &H90, .G = &H90, .R = &H90, .A = &HFF},
-                                                             New Pixel() With {.B = &H98, .G = &H98, .R = &H98, .A = &HFF},
-                                                             New Pixel() With {.B = &HA0, .G = &HA0, .R = &HA0, .A = &HFF},
-                                                             New Pixel() With {.B = &HA8, .G = &HA8, .R = &HA8, .A = &HFF},
-                                                             New Pixel() With {.B = &HB0, .G = &HB0, .R = &HB0, .A = &HFF},
-                                                             New Pixel() With {.B = &HB8, .G = &HB8, .R = &HB8, .A = &HFF},
-                                                             New Pixel() With {.B = &HC0, .G = &HC0, .R = &HC0, .A = &HFF},
-                                                             New Pixel() With {.B = &HC8, .G = &HC8, .R = &HC8, .A = &HFF},
-                                                             New Pixel() With {.B = &HD0, .G = &HD0, .R = &HD0, .A = &HFF},
-                                                             New Pixel() With {.B = &HD8, .G = &HD8, .R = &HD8, .A = &HFF},
-                                                             New Pixel() With {.B = &HE0, .G = &HE0, .R = &HE0, .A = &HFF},
-                                                             New Pixel() With {.B = &HE8, .G = &HE8, .R = &HE8, .A = &HFF},
-                                                             New Pixel() With {.B = &HF0, .G = &HF0, .R = &HF0, .A = &HFF},
-                                                             New Pixel() With {.B = &HF8, .G = &HF8, .R = &HF8, .A = &HFF}}
+  ' The default QB64 (VGA SCREEN 13) palette: 0-15 are the EGA colors, 16-31 a grey ramp, 32-247 three
+  ' brightness groups of three saturations of 24 hues, and 248-255 are black.
+  Public Shared ReadOnly Palette As List(Of Pixel) = BuildPalette()
 
+  Private Shared Function BuildPalette() As List(Of Pixel)
+
+    Dim list As New List(Of Pixel)(256)
+
+    ' 0-15: EGA colors
+    Dim ega() As Integer = {&H0, &HAA, &HAA00, &HAAAA, &HAA0000, &HAA00AA, &HAA5500, &HAAAAAA,
+                            &H555555, &H5555FF, &H55FF55, &H55FFFF, &HFF5555, &HFF55FF, &HFFFF55, &HFFFFFF}
+    For Each c In ega
+      list.Add(New Pixel((c >> 16) And &HFF, (c >> 8) And &HFF, c And &HFF, &HFF))
+    Next
+
+    ' 16-31: grey ramp (6-bit VGA values)
+    For Each g In {0, 5, 8, 11, 14, 17, 20, 24, 28, 32, 36, 40, 45, 50, 56, 63}
+      list.Add(Vga(g, g, g))
+    Next
+
+    ' 32-247: hues from blue round through red, green and cyan; the 5 levels run from the minimum to the maximum
+    Dim levels()() As Integer = {New Integer() {0, 16, 31, 47, 63}, New Integer() {31, 39, 47, 55, 63}, New Integer() {45, 49, 54, 58, 63},
+                                 New Integer() {0, 7, 14, 21, 28}, New Integer() {14, 17, 21, 24, 28}, New Integer() {20, 22, 24, 26, 28},
+                                 New Integer() {0, 4, 8, 12, 16}, New Integer() {8, 10, 12, 14, 16}, New Integer() {11, 12, 13, 15, 16}}
+    For Each lv In levels
+      Dim lo = lv(0), hi = lv(4)
+      For p = 0 To 23
+        Dim k = p Mod 4
+        Select Case p \ 4
+          Case 0 : list.Add(Vga(lv(k), lo, hi))
+          Case 1 : list.Add(Vga(hi, lo, lv(4 - k)))
+          Case 2 : list.Add(Vga(hi, lv(k), lo))
+          Case 3 : list.Add(Vga(lv(4 - k), hi, lo))
+          Case 4 : list.Add(Vga(lo, hi, lv(k)))
+          Case Else : list.Add(Vga(lo, lv(4 - k), hi))
+        End Select
+      Next
+    Next
+
+    ' 248-255: black
+    For i = 1 To 8
+      list.Add(Vga(0, 0, 0))
+    Next
+
+    Return list
+
+  End Function
+
+  Private Shared Function Vga(r As Integer, g As Integer, b As Integer) As Pixel
+    Return New Pixel(CInt(Math.Round(r * 255 / 63.0)), CInt(Math.Round(g * 255 / 63.0)), CInt(Math.Round(b * 255 / 63.0)), &HFF)
+  End Function
+
+  ''' <summary>Sets the drawing color to a palette index (0-255); any other value throws.</summary>
   Public Shared Sub COLOR(value As Double)
-    If value > -1 AndAlso value < Palette.Count Then
-      m_fg = Palette(CInt(Fix(value)))
-    Else
-      Stop
-    End If
+    COLOR(CInt(Fix(value)))
   End Sub
 
   Public Shared Sub COLOR(value As Integer)
-    If value > -1 AndAlso value < Palette.Count Then
-      m_fg = Palette(value)
-    Else
-      Stop
-    End If
+    If value < 0 OrElse value >= Palette.Count Then Throw New ArgumentOutOfRangeException(NameOf(value), "COLOR must be 0 to 255")
+    m_fg = Palette(value)
   End Sub
 
   Public Shared Sub PSET(x As Double, y As Double)
@@ -338,8 +125,8 @@ Public Class QB64
     Return n * Math.PI / 180
   End Function
 
-  Public Shared Function _PI(muliplier As Single) As Single
-    Return MathF.PI * muliplier
+  Public Shared Function _PI(Optional multiplier As Double = 1) As Double
+    Return Math.PI * multiplier
   End Function
 
   Public Shared Function SIN(n As Single) As Single
