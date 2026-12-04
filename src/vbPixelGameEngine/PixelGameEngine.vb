@@ -3296,7 +3296,7 @@ next4:
   Private m_textEntryEnable As Boolean
   Private m_textEntryString As String
 
-  Sub UpdateTextEntry()
+  Private Sub UpdateTextEntry()
 
     ' Check for typed characters
     For Each key In m_KeyboardMap
@@ -3630,6 +3630,9 @@ next4:
             ToggleFullScreen()
           End If
           m_f11WasHeld = f11Held
+
+          ' Collect typed characters while text entry is enabled
+          If m_textEntryEnable Then UpdateTextEntry()
 
           ' Handle Frame Update
           m_lastElapsed = elapsedTime
