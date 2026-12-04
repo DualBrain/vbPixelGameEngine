@@ -56,17 +56,17 @@ Public Structure Pixel
   End Sub
 
   Public Sub New(red As Single, green As Single, blue As Single, Optional alpha As Single = 255.0F)
-    R = CByte(Fix(red))
-    G = CByte(Fix(green))
-    B = CByte(Fix(blue))
-    A = CByte(Fix(alpha))
+    R = CByte(CInt(Fix(Math.Clamp(red, -2147483000.0F, 2147483000.0F))) And &HFF)
+    G = CByte(CInt(Fix(Math.Clamp(green, -2147483000.0F, 2147483000.0F))) And &HFF)
+    B = CByte(CInt(Fix(Math.Clamp(blue, -2147483000.0F, 2147483000.0F))) And &HFF)
+    A = CByte(CInt(Fix(Math.Clamp(alpha, -2147483000.0F, 2147483000.0F))) And &HFF)
   End Sub
 
   Public Sub New(red As Integer, green As Integer, blue As Integer, Optional alpha As Integer = 255)
-    R = CByte(red)
-    G = CByte(green)
-    B = CByte(blue)
-    A = CByte(alpha)
+    R = CByte(red And &HFF)
+    G = CByte(green And &HFF)
+    B = CByte(blue And &HFF)
+    A = CByte(alpha And &HFF)
   End Sub
 
   Public Enum Mode
@@ -167,9 +167,9 @@ Public Structure Pixel
   End Operator
 
   Public Shared Operator *(p1 As Pixel, t As Single) As Pixel
-    Dim r = CByte(Min(255, Max(0, p1.R) * t))
-    Dim g = CByte(Min(255, Max(0, p1.G) * t))
-    Dim b = CByte(Min(255, Max(0, p1.B) * t))
+    Dim r = CByte(Fix(Min(255.0F, Max(0.0F, p1.R * t))))
+    Dim g = CByte(Fix(Min(255.0F, Max(0.0F, p1.G * t))))
+    Dim b = CByte(Fix(Min(255.0F, Max(0.0F, p1.B * t))))
     Return New Pixel(r, g, b, p1.A)
   End Operator
 

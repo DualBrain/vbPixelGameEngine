@@ -2393,7 +2393,7 @@ Public MustInherit Class PixelGameEngine
   End Function
 
   Protected Function GetPixel(x As Double, y As Double) As Pixel
-    Return GetPixel(CInt(x), CInt(y))
+    Return GetPixel(CInt(Fix(x)), CInt(Fix(y)))
   End Function
 
   Protected Function GetPixel(x As Integer, y As Integer) As Pixel
@@ -2417,7 +2417,7 @@ Public MustInherit Class PixelGameEngine
   End Function
 
   Public Function Draw(x As Double, y As Double, p As Pixel) As Boolean
-    Return Draw(CInt(x), CInt(y), p)
+    Return Draw(CInt(Fix(x)), CInt(Fix(y)), p)
   End Function
 
   Public Function Draw(x As Integer, y As Integer, p As Pixel) As Boolean
@@ -2480,7 +2480,7 @@ Public MustInherit Class PixelGameEngine
   End Sub
 
   Public Sub DrawLine(x1 As Double, y1 As Double, x2 As Double, y2 As Double, p As Pixel, Optional pattern As UInteger = &HFFFFFFFFUI)
-    DrawLine(CInt(x1), CInt(y1), CInt(x2), CInt(y2), p, pattern)
+    DrawLine(CInt(Fix(x1)), CInt(Fix(y1)), CInt(Fix(x2)), CInt(Fix(y2)), p, pattern)
   End Sub
 
   Public Sub DrawLine(x1 As Integer, y1 As Integer, x2 As Integer, y2 As Integer, p As Pixel, Optional pattern As UInteger = &HFFFFFFFFUI)
@@ -2597,7 +2597,7 @@ Public MustInherit Class PixelGameEngine
   End Sub
 
   Public Sub DrawCircle(x As Double, y As Double, radius As Double, p As Pixel, Optional mask As Byte = &HFF)
-    DrawCircle(CInt(x), CInt(y), CInt(radius), p, mask)
+    DrawCircle(CInt(Fix(x)), CInt(Fix(y)), CInt(Fix(radius)), p, mask)
   End Sub
 
   Public Sub DrawCircle(x As Integer, y As Integer, radius As Integer, p As Pixel, Optional mask As Byte = &HFF)
@@ -2670,7 +2670,7 @@ Public MustInherit Class PixelGameEngine
   End Sub
 
   Public Sub FillCircle(x As Double, y As Double, radius As Double, p As Pixel)
-    FillCircle(CInt(x), CInt(y), CInt(radius), p)
+    FillCircle(CInt(Fix(x)), CInt(Fix(y)), CInt(Fix(radius)), p)
   End Sub
 
   Public Sub FillCircle(x As Integer, y As Integer, radius As Integer, p As Pixel)
@@ -2717,11 +2717,11 @@ Public MustInherit Class PixelGameEngine
   End Sub
 
   Public Sub DrawRect(x As Double, y As Double, w As Double, h As Double, p As Pixel)
-    DrawRect(CInt(x), CInt(y), CInt(w), CInt(h), p)
+    DrawRect(CInt(Fix(x)), CInt(Fix(y)), CInt(Fix(w)), CInt(Fix(h)), p)
   End Sub
 
   Public Sub DrawRect(pos As Vf2d, size As Vf2d, p As Pixel)
-    DrawRect(CInt(pos.x), CInt(pos.y), CInt(size.x), CInt(size.y), p)
+    DrawRect(CInt(Fix(pos.x)), CInt(Fix(pos.y)), CInt(Fix(size.x)), CInt(Fix(size.y)), p)
   End Sub
 
   Public Sub DrawRect(x As Integer, y As Integer, w As Integer, h As Integer, p As Pixel)
@@ -2787,11 +2787,11 @@ Public MustInherit Class PixelGameEngine
   End Sub
 
   Public Sub FillRect(pos As Vf2d, size As Vf2d, p As Pixel)
-    FillRect(CInt(pos.x), CInt(pos.y), CInt(size.x), CInt(size.y), p)
+    FillRect(CInt(Fix(pos.x)), CInt(Fix(pos.y)), CInt(Fix(size.x)), CInt(Fix(size.y)), p)
   End Sub
 
   Public Sub FillRect(x As Double, y As Double, w As Double, h As Double, p As Pixel)
-    FillRect(CInt(x), CInt(y), CInt(w), CInt(h), p)
+    FillRect(CInt(Fix(x)), CInt(Fix(y)), CInt(Fix(w)), CInt(Fix(h)), p)
   End Sub
 
   Public Sub FillRect(x As Integer, y As Integer, w As Integer, h As Integer, p As Pixel)
@@ -2834,7 +2834,7 @@ Public MustInherit Class PixelGameEngine
   End Sub
 
   Public Sub DrawTriangle(x1 As Double, y1 As Double, x2 As Double, y2 As Double, x3 As Double, y3 As Double, p As Pixel)
-    DrawTriangle(CInt(x1), CInt(y1), CInt(x2), CInt(y2), CInt(x3), CInt(y3), p)
+    DrawTriangle(CInt(Fix(x1)), CInt(Fix(y1)), CInt(Fix(x2)), CInt(Fix(y2)), CInt(Fix(x3)), CInt(Fix(y3)), p)
   End Sub
 
   Public Sub DrawTriangle(x1 As Integer, y1 As Integer, x2 As Integer, y2 As Integer, x3 As Integer, y3 As Integer, p As Pixel)
@@ -2860,7 +2860,7 @@ Public MustInherit Class PixelGameEngine
   End Sub
 
   Public Sub FillTriangle(x1 As Double, y1 As Double, x2 As Double, y2 As Double, x3 As Double, y3 As Double, p As Pixel)
-    FillTriangle(CInt(x1), CInt(y1), CInt(x2), CInt(y2), CInt(x3), CInt(y3), p)
+    FillTriangle(CInt(Fix(x1)), CInt(Fix(y1)), CInt(Fix(x2)), CInt(Fix(y2)), CInt(Fix(x3)), CInt(Fix(y3)), p)
   End Sub
 
   Public Sub FillTriangle(x1 As Integer, y1 As Integer, x2 As Integer, y2 As Integer, x3 As Integer, y3 As Integer, p As Pixel)
@@ -3045,7 +3045,7 @@ next4:
   End Sub
 
   Public Sub DrawSprite(x As Double, y As Double, sprite As Sprite, Optional scale As Integer = 1)
-    DrawSprite(CInt(x), CInt(y), sprite, scale)
+    DrawSprite(CInt(Fix(x)), CInt(Fix(y)), sprite, scale)
   End Sub
 
   Public Sub DrawSprite(x As Integer, y As Integer, sprite As Sprite, Optional scale As Integer = 1)
@@ -3080,7 +3080,7 @@ next4:
   End Sub
 
   Public Sub DrawPartialSprite(x As Double, y As Double, sprite As Sprite, ox As Double, oy As Double, w As Double, h As Double, Optional scale As Integer = 1)
-    DrawPartialSprite(CInt(x), CInt(y), sprite, CInt(ox), CInt(oy), CInt(w), CInt(h), scale)
+    DrawPartialSprite(CInt(Fix(x)), CInt(Fix(y)), sprite, CInt(Fix(ox)), CInt(Fix(oy)), CInt(Fix(w)), CInt(Fix(h)), scale)
   End Sub
 
   Public Sub DrawPartialSprite(x As Integer, y As Integer, sprite As Sprite, ox As Integer, oy As Integer, w As Integer, h As Integer, Optional scale As Integer = 1)
@@ -3144,7 +3144,7 @@ next4:
   End Sub
 
   Public Sub DrawString(x As Double, y As Double, text As String, col As Pixel, Optional scale As Integer = 1)
-    DrawString(CInt(x), CInt(y), text, col, scale)
+    DrawString(CInt(Fix(x)), CInt(Fix(y)), text, col, scale)
   End Sub
 
   Public Sub DrawString(x As Integer, y As Integer, text As String, col As Pixel, Optional scale As Integer = 1)
