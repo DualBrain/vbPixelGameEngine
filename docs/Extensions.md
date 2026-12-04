@@ -35,6 +35,17 @@ QB64.LINE(0, 0, 100, 100)
 - Collision detection (point, line, circle, triangle)
 - Geometric utilities
 
+### Wireframe
+Hierarchical 2D wireframe models (port of olcPGEX_Wireframe v1.0).
+
+**Import:** `Imports VbPixelGameEngine.Wireframe`
+
+**Key Types:**
+- `Model` - an outline plus position, rotation and attached child models
+- `Matrix2D` - 3x3 transform matrix
+- `IWireRenderer` - what `DrawModel` draws through (a plain engine overload is provided)
+- `MeshCircle`, `MeshRectangle`, `MeshGear` - outline factories
+
 ### Gfx3D
 3D graphics pipeline with meshes, cameras, and lighting.
 
