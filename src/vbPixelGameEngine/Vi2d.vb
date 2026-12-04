@@ -158,6 +158,31 @@
     Return (lhs.x <> rhs.x OrElse lhs.y <> rhs.y)
   End Operator
 
+  Default Public Property Item(index As Integer) As Integer
+    Get
+      Select Case index
+        Case 0 : Return x
+        Case 1 : Return y
+        Case Else : Throw New IndexOutOfRangeException("Index must be 0 (x) or 1 (y).")
+      End Select
+    End Get
+    Set(value As Integer)
+      Select Case index
+        Case 0 : x = value
+        Case 1 : y = value
+        Case Else : Throw New IndexOutOfRangeException("Index must be 0 (x) or 1 (y).")
+      End Select
+    End Set
+  End Property
+
+  Public Shared Operator *(left As Integer, right As Vi2d) As Vi2d
+    Return New Vi2d(left * right.x, left * right.y)
+  End Operator
+
+  Public Shared Operator /(left As Integer, right As Vi2d) As Vi2d
+    Return New Vi2d(CInt(Fix(left / right.x)), CInt(Fix(left / right.y)))
+  End Operator
+
   Public Function Str() As String
     Return $"({x},{y})"
   End Function

@@ -131,6 +131,27 @@
     Return (lhs.x <> rhs.x OrElse lhs.y <> rhs.y)
   End Operator
 
+  Default Public Property Item(index As Integer) As Double
+    Get
+      Select Case index
+        Case 0 : Return x
+        Case 1 : Return y
+        Case Else : Throw New IndexOutOfRangeException("Index must be 0 (x) or 1 (y).")
+      End Select
+    End Get
+    Set(value As Double)
+      Select Case index
+        Case 0 : x = value
+        Case 1 : y = value
+        Case Else : Throw New IndexOutOfRangeException("Index must be 0 (x) or 1 (y).")
+      End Select
+    End Set
+  End Property
+
+  Public Shared Operator /(left As Double, right As Vd2d) As Vd2d
+    Return New Vd2d(left / right.x, left / right.y)
+  End Operator
+
   Public Function Str() As String
     Return $"({x},{y})"
   End Function

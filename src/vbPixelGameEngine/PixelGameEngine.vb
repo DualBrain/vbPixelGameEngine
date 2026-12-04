@@ -1662,7 +1662,7 @@ Public MustInherit Class PixelGameEngine
   Public Delegate Function PixelModeDelegate(x As Integer, y As Integer, p1 As Pixel, p2 As Pixel) As Pixel
   Private funcPixelMode As PixelModeDelegate
 
-  Protected Property AppName As String
+  Public Property AppName As String
 
   Protected m_hWnd As IntPtr
   Private m_glBuffer As UInteger
@@ -3411,7 +3411,7 @@ next4:
 
   Protected MustOverride Function OnUserUpdate(elapsedTime As Single) As Boolean
 
-  Private Protected Overridable Function OnUserDestroy() As Boolean
+  Protected Overridable Function OnUserDestroy() As Boolean
     Return True
   End Function
 

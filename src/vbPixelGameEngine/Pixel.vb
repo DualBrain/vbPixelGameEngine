@@ -50,6 +50,11 @@ Public Structure Pixel
   <FieldOffset(2)> Public B As Byte
   <FieldOffset(3)> Public A As Byte
 
+  ''' <summary>Creates a pixel from a packed value laid out as in olcPixelGameEngine 1.24 (0xAABBGGRR: red in the lowest byte).</summary>
+  Public Sub New(packed As UInteger)
+    N = packed
+  End Sub
+
   Public Sub New(red As Single, green As Single, blue As Single, Optional alpha As Single = 255.0F)
     R = CByte(Fix(red))
     G = CByte(Fix(green))
