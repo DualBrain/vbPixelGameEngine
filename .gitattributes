@@ -22,3 +22,4 @@
 *.FNT   binary
 *.TDP   binary
 *.IMG   binary
+.git-blame-ignore-revs text eol=lf
