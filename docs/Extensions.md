@@ -59,6 +59,19 @@ Wave playback and a user synth through a software mixer (port of olcPGEX_Sound v
 
 Waves must be 16-bit PCM. See the `SoundDemo` sample.
 
+### Network
+A small TCP client/server messaging library (port of olcPGEX_Network v1.0). It does not need the engine.
+
+**Import:** `Imports VbPixelGameEngine.Network`
+
+**Key Types:**
+- `Message(Of T)` - an id (your own 32-bit `Enum`) and a body; `Push` and `Pop` values like a stack, plus `PushString` and `PopString`
+- `ClientInterface(Of T)` - `Connect`, `Send`, `Incoming`, `Disconnect`
+- `ServerInterface(Of T)` - derive from it, override `OnClientConnect`, `OnClientValidated`, `OnMessage` and `OnClientDisconnect`, then call `Start` and `Update`
+- `NetworkLog.Handler` - set it to see what the network code is doing
+
+The wire format matches the C++ original. The handshake only checks that the other end speaks the protocol, and nothing is encrypted, so use it on a trusted network. See the `NetworkDemo` sample.
+
 ### Wireframe
 Hierarchical 2D wireframe models (port of olcPGEX_Wireframe v1.0).
 
