@@ -43,173 +43,7 @@ Public Class Gfx3D
 
   Public Shared Sub DrawTriangleTex(tri As Triangle, spr As Sprite)
 
-    If tri Is Nothing OrElse spr Is Nothing Then
-    End If
-
-    'If tri.P(1).Y < tri.P(0).Y Then
-    '  Swap(tri.P(0).Y, tri.P(1).Y)
-    '  Swap(tri.P(0).X, tri.P(1).X)
-    '  Swap(tri.T(0).X, tri.T(1).X)
-    '  Swap(tri.T(0).Y, tri.T(1).Y)
-    '  Swap(tri.T(0).Z, tri.T(1).Z)
-    'End If
-
-    'If tri.P(2).Y < tri.P(0).Y Then
-    '  Swap(tri.P(0).Y, tri.P(2).Y)
-    '  Swap(tri.P(0).X, tri.P(2).X)
-    '  Swap(tri.T(0).X, tri.T(2).X)
-    '  Swap(tri.T(0).Y, tri.T(2).Y)
-    '  Swap(tri.T(0).Z, tri.T(2).Z)
-    'End If
-
-    'If tri.P(2).Y < tri.P(1).Y Then
-    '  Swap(tri.P(1).Y, tri.P(2).Y)
-    '  Swap(tri.P(1).X, tri.P(2).X)
-    '  Swap(tri.T(1).X, tri.T(2).X)
-    '  Swap(tri.T(1).Y, tri.T(2).Y)
-    '  Swap(tri.T(1).Z, tri.T(2).Z)
-    'End If
-
-    'Dim dy1 = CInt(Fix(tri.P(1).Y - tri.P(0).Y))
-    'Dim dx1 = CInt(Fix(tri.P(1).X - tri.P(0).X))
-    'Dim dv1 = tri.T(1).Y - tri.T(0).Y
-    'Dim du1 = tri.T(1).X - tri.T(0).X
-    'Dim dz1 = tri.T(1).Z - tri.T(0).Z
-
-    'Dim dy2 = CInt(Fix(tri.P(2).Y - tri.P(0).Y))
-    'Dim dx2 = CInt(Fix(tri.P(2).X - tri.P(0).X))
-    'Dim dv2 = tri.T(2).Y - tri.T(0).Y
-    'Dim du2 = tri.T(2).X - tri.T(0).X
-    'Dim dz2 = tri.T(2).Z - tri.T(0).Z
-
-    'Dim tex_x, tex_y, tex_z As Single
-
-    'Dim du1_step = 0.0F, dv1_step = 0.0F, du2_step = 0.0F, dv2_step = 0.0F, dz1_step = 0.0F, dz2_step = 0.0F
-    'Dim dax_step = 0.0F, dbx_step = 0.0F
-
-    'If dy1 <> 0 Then dax_step = CInt(Fix(dx1 / System.Math.Abs(dy1)))
-    'If dy2 <> 0 Then dbx_step = CInt(Fix(dx2 / System.Math.Abs(dy2)))
-
-    'If dy1 <> 0 Then du1_step = du1 / System.Math.Abs(dy1)
-    'If dy1 <> 0 Then dv1_step = dv1 / System.Math.Abs(dy1)
-    'If dy1 <> 0 Then dz1_step = dz1 / System.Math.Abs(dy1)
-
-    'If dy2 <> 0 Then du2_step = du2 / System.Math.Abs(dy2)
-    'If dy2 <> 0 Then dv2_step = dv2 / System.Math.Abs(dy2)
-    'If dy2 <> 0 Then dz2_step = dz2 / System.Math.Abs(dy2)
-
-    'If dy1 <> 0 Then
-
-    '  For i = CInt(Fix(tri.P(0).Y)) To CInt(Fix(tri.P(1).Y))
-
-    '    Dim ax = CInt(Fix(tri.P(0).X + (i - tri.P(0).Y) * dax_step))
-    '    Dim bx = CInt(Fix(tri.P(0).X + (i - tri.P(0).Y) * dbx_step))
-
-    '    ' Start and end points in texture space
-    '    Dim tex_su = tri.T(0).X + (i - tri.P(0).Y) * du1_step
-    '    Dim tex_sv = tri.T(0).Y + (i - tri.P(0).Y) * dv1_step
-    '    Dim tex_sz = tri.T(0).Z + (i - tri.P(0).Y) * dz1_step
-
-    '    Dim tex_eu = tri.T(0).X + (i - tri.P(0).Y) * du2_step
-    '    Dim tex_ev = tri.T(0).Y + (i - tri.P(0).Y) * dv2_step
-    '    Dim tex_ez = tri.T(0).Z + (i - tri.P(0).Y) * dz2_step
-
-    '    If ax > bx Then
-    '      Swap(ax, bx)
-    '      Swap(tex_su, tex_eu)
-    '      Swap(tex_sv, tex_ev)
-    '      Swap(tex_sz, tex_ez)
-    '    End If
-
-    '    'tex_x = tex_su
-    '    'tex_y = tex_sv
-    '    'tex_z = tex_sz
-
-    '    Dim tstep = 1.0F / (bx - ax)
-    '    Dim t = 0.0F
-
-    '    For j = ax To bx - 1
-
-    '      tex_x = (1.0F - t) * tex_su + t * tex_eu
-    '      tex_y = (1.0F - t) * tex_sv + t * tex_ev
-    '      tex_z = (1.0F - t) * tex_sz + t * tex_ez
-
-    '      If tex_z > m_DepthBuffer(i * Pge.ScreenWidth() + j) Then
-    '        Pge.Draw(j, i, spr.Sample(tex_x / tex_z, tex_y / tex_z))
-    '        m_DepthBuffer(i * Pge.ScreenWidth() + j) = tex_z
-    '      End If
-    '      t += tstep
-
-    '    Next
-
-    '  Next
-
-    'End If
-
-    'dy1 = CInt(Fix(tri.P(2).Y - tri.P(1).Y))
-    'dx1 = CInt(Fix(tri.P(2).X - tri.P(1).X))
-    'dv1 = tri.T(2).Y - tri.T(1).Y
-    'du1 = tri.T(2).X - tri.T(1).X
-    'dz1 = tri.T(2).Z - tri.T(1).Z
-
-    'If dy1 <> 0 Then dax_step = CSng(dx1 / System.Math.Abs(dy1))
-    'If dy2 <> 0 Then dbx_step = CSng(dx2 / System.Math.Abs(dy2))
-
-    'du1_step = 0 : dv1_step = 0 ' , dz1_step = 0;// , du2_step = 0, dv2_step = 0;
-    'If dy1 <> 0 Then
-    '  du1_step = du1 / System.Math.Abs(dy1)
-    '  dv1_step = dv1 / System.Math.Abs(dy1)
-    '  dz1_step = dz1 / System.Math.Abs(dy1)
-    'End If
-
-    'If dy1 <> 0 Then
-
-    '  For i = CInt(Fix(tri.P(1).Y)) To CInt(Fix(tri.P(2).Y))
-
-    '    Dim ax = CInt(Fix(tri.P(1).X + (i - tri.P(1).Y) * dax_step))
-    '    Dim bx = CInt(Fix(tri.P(0).X + (i - tri.P(0).Y) * dbx_step))
-
-    '    ' Start and end points in texture space
-    '    Dim tex_su = tri.T(1).X + (i - tri.P(1).Y) * du1_step
-    '    Dim tex_sv = tri.T(1).Y + (i - tri.P(1).Y) * dv1_step
-    '    Dim tex_sz = tri.T(1).Z + (i - tri.P(1).Y) * dz1_step
-
-    '    Dim tex_eu = tri.T(0).X + (i - tri.P(0).Y) * du2_step
-    '    Dim tex_ev = tri.T(0).Y + (i - tri.P(0).Y) * dv2_step
-    '    Dim tex_ez = tri.T(0).Z + (i - tri.P(0).Y) * dz2_step
-
-    '    If ax > bx Then
-    '      Swap(ax, bx)
-    '      Swap(tex_su, tex_eu)
-    '      Swap(tex_sv, tex_ev)
-    '      Swap(tex_sz, tex_ez)
-    '    End If
-
-    '    'tex_x = tex_su
-    '    'tex_y = tex_sv
-    '    'tex_z = tex_sz
-
-    '    Dim tstep = 1.0F / ((bx - ax))
-    '    Dim t = 0.0F
-
-    '    For j = ax To bx - 1
-
-    '      tex_x = (1.0F - t) * tex_su + t * tex_eu
-    '      tex_y = (1.0F - t) * tex_sv + t * tex_ev
-    '      tex_z = (1.0F - t) * tex_sz + t * tex_ez
-
-    '      If tex_z > m_DepthBuffer(i * Pge.ScreenWidth + j) Then
-    '        Pge.Draw(j, i, spr.Sample(tex_x / tex_z, tex_y / tex_z))
-    '        m_DepthBuffer(i * Pge.ScreenWidth + j) = tex_z
-    '      End If
-
-    '      t += tstep
-
-    '    Next
-
-    '  Next
-
-    'End If
+    ' Empty in the original too: textured triangles are drawn by PipeLine.Render (RasterTriangle)
 
   End Sub
 
@@ -615,137 +449,98 @@ Public Class Gfx3D
 
   Public Class Mat4x4
     Public M(3, 3) As Single
+
+    Public Sub New()
+    End Sub
+
+    ''' <summary>Creates a copy of another matrix (a C++ mat4x4 is copied by value).</summary>
+    Public Sub New(source As Mat4x4)
+      Array.Copy(source.M, M, source.M.Length)
+    End Sub
   End Class
 
   Public Class Mesh
 
     Public Tris As New List(Of Triangle)
 
-    Private Shared Function ReadWord(s As IO.StringReader) As String
-      Dim accum As String = ""
-      Do
-        Select Case s.Peek
-          Case -1 : Exit Do
-          Case 32, 44, 59 : s.Read() ' read and toss it in the trash...
-          Case Else
-            Exit Do
-        End Select
-      Loop
-      Do
-        Select Case s.Peek
-          Case -1 : Exit Do
-          Case 32, 44, 59 : Exit Do ' space, comma, semicolon
-          Case Else
-            accum &= ChrW(s.Read)
-        End Select
-      Loop
-      Return accum
+    Private Shared ReadOnly m_whitespace As Char() = {" "c, ControlChars.Tab}
+
+    Private Shared Function TryParseSingle(text As String, ByRef value As Single) As Boolean
+      Return Single.TryParse(text, Globalization.NumberStyles.Float, Globalization.CultureInfo.InvariantCulture, value)
     End Function
 
+    ''' <summary>Loads triangles from a Wavefront OBJ file, like the original: positions, texture coordinates and normals are cached, and each face's first three vertices become a triangle (with texture coordinates if the file has any). <paramref name="bHasTexture"/> is kept for compatibility; the original ignores it too. Returns False if the file is missing or malformed, and leaves <see cref="Tris"/> unchanged in that case.</summary>
     Public Function LoadOBJFile(sFilename As String, Optional bHasTexture As Boolean = False) As Boolean
 
       If Not IO.File.Exists(sFilename) Then Return False
 
-      Using f = New IO.StreamReader(sFilename)
-        'If Not f.IsOpen() Then Return False
+      ' Local cache of verts
+      Dim verts As New List(Of Vec3d)()
+      Dim norms As New List(Of Vec3d)()
+      Dim texs As New List(Of Vec2d)()
+      Dim loaded As New List(Of Triangle)()
 
-        ' Local cache of verts
-        Dim verts As New List(Of Vec3d)()
-        Dim norms As New List(Of Vec3d)()
-        Dim texs As New List(Of Vec2d)()
+      Try
+        For Each line In IO.File.ReadLines(sFilename)
 
-        While Not f.EndOfStream
-          Dim line As String = f.ReadLine()
+          Dim parts = line.Split(m_whitespace, StringSplitOptions.RemoveEmptyEntries)
+          If parts.Length = 0 Then Continue For
 
-          Dim s As New System.IO.StringReader(line)
+          Select Case parts(0)
 
-          'Dim junk As Char
-
-          If line.Chars(0) = "v"c Then
-            If line.Chars(1) = "t"c Then
+            Case "vt"
               Dim v As New Vec2d()
-              s.Read()
-              s.Read()
-              v.X = CSng(ReadWord(s))
-              v.Y = CSng(ReadWord(s))
+              If parts.Length < 3 OrElse Not TryParseSingle(parts(1), v.X) OrElse Not TryParseSingle(parts(2), v.Y) Then Return False
               'v.x = 1.0f - v.x;
               v.Y = 1.0F - v.Y
               texs.Add(v)
-            ElseIf line.Chars(1) = "n"c Then
+
+            Case "vn"
               Dim v As New Vec3d()
-              s.Read()
-              s.Read()
-              v.X = CSng(ReadWord(s))
-              v.Y = CSng(ReadWord(s))
-              v.Z = CSng(ReadWord(s))
+              If parts.Length < 4 OrElse Not TryParseSingle(parts(1), v.X) OrElse Not TryParseSingle(parts(2), v.Y) OrElse Not TryParseSingle(parts(3), v.Z) Then Return False
               norms.Add(v)
-            Else
+
+            Case "v"
               Dim v As New Vec3d()
-              s.Read()
-              v.X = CSng(ReadWord(s))
-              v.Y = CSng(ReadWord(s))
-              v.Z = CSng(ReadWord(s))
+              If parts.Length < 4 OrElse Not TryParseSingle(parts(1), v.X) OrElse Not TryParseSingle(parts(2), v.Y) OrElse Not TryParseSingle(parts(3), v.Z) Then Return False
               verts.Add(v)
-            End If
-          End If
 
-          If Not bHasTexture Then
-            If line.Chars(0) = "f"c Then
-              Dim value(2) As Integer
-              s.Read()
-              value(0) = CInt(Val(ReadWord(s)))
-              value(1) = CInt(Val(ReadWord(s)))
-              value(2) = CInt(Val(ReadWord(s)))
-              Tris.Add(New Triangle(verts(value(0) - 1), verts(value(1) - 1), verts(value(2) - 1)))
-            End If
-          Else
-            If line.Chars(0) = "f"c Then
-              s.Read()
-
-              Dim tokens(8) As String
-              Dim nTokenCount As Integer = -1
-
-              While s.Peek() <> -1
-                Dim c As Char = ChrW(s.Read())
-                If c = " "c Or c = "/"c Then
-                  If tokens(nTokenCount).Length > 0 Then
-                    nTokenCount += 1
-                  End If
-                Else
-                  tokens(nTokenCount) += c
-                End If
-              End While
-
-              tokens(nTokenCount) = tokens(nTokenCount).Remove(tokens(nTokenCount).Length - 1)
+            Case "f"
+              ' Split "v/vt/vn" groups into one flat list of numbers; empty pieces (as in "v//vn") are dropped
+              Dim tokens = line.Substring(line.IndexOf("f"c) + 1).Split({" "c, ControlChars.Tab, "/"c}, StringSplitOptions.RemoveEmptyEntries)
 
               Dim stride = 1
-              If Not texs.Count > 0 Then stride += 1
-              If Not norms.Count > 0 Then stride += 1
+              If texs.Count > 0 Then stride += 1
+              If norms.Count > 0 Then stride += 1
+              If tokens.Length < 3 * stride Then Return False
 
-              If Not texs.Count > 0 Then
-                Tris.Add(New Triangle(verts(CInt(tokens(0 * stride)) - 1),
-                                           verts(CInt(tokens(1 * stride)) - 1),
-                                           verts(CInt(tokens(2 * stride)) - 1),
-                                           New Vec2d(0, 0, 0),
-                                           New Vec2d(0, 0, 0),
-                                           New Vec2d(0, 0, 0),
-                                           Presets.White, Presets.White, Presets.White))
+              Dim vi(2), ti(2) As Integer
+              For i = 0 To 2
+                If Not Integer.TryParse(tokens(i * stride), vi(i)) OrElse vi(i) < 1 OrElse vi(i) > verts.Count Then Return False
+                If texs.Count > 0 Then
+                  If Not Integer.TryParse(tokens(i * stride + 1), ti(i)) OrElse ti(i) < 1 OrElse ti(i) > texs.Count Then Return False
+                End If
+              Next
+
+              If texs.Count > 0 Then
+                loaded.Add(New Triangle(verts(vi(0) - 1), verts(vi(1) - 1), verts(vi(2) - 1),
+                                        texs(ti(0) - 1), texs(ti(1) - 1), texs(ti(2) - 1),
+                                        Presets.White, Presets.White, Presets.White))
               Else
-                Tris.Add(New Triangle(verts(CInt(tokens(0 * stride)) - 1),
-                                           verts(CInt(tokens(1 * stride)) - 1),
-                                           verts(CInt(tokens(2 * stride)) - 1),
-                                           New Vec2d(0, 0, 0),
-                                           New Vec2d(0, 0, 0),
-                                           New Vec2d(0, 0, 0),
-                                           Presets.White, Presets.White, Presets.White))
+                loaded.Add(New Triangle(verts(vi(0) - 1), verts(vi(1) - 1), verts(vi(2) - 1),
+                                        New Vec2d(0, 0, 0), New Vec2d(0, 0, 0), New Vec2d(0, 0, 0),
+                                        Presets.White, Presets.White, Presets.White))
               End If
-            End If
-          End If
-        End While
 
-        Return True
+          End Select
 
-      End Using
+        Next
+      Catch ex As Exception When TypeOf ex Is IO.IOException OrElse TypeOf ex Is UnauthorizedAccessException
+        Return False
+      End Try
+
+      Tris.AddRange(loaded)
+      Return True
 
     End Function
 
@@ -1137,9 +932,10 @@ Public Class Gfx3D
 
   Public Class PipeLine
 
-    Private m_matProj As Mat4x4
-    Private m_matView As Mat4x4
-    Private m_matWorld As Mat4x4
+    ' Start as identity matrices, so rendering before SetProjection/SetCamera/SetTransform does not fail
+    Private m_matProj As Mat4x4 = Math.Mat_MakeIdentity()
+    Private m_matView As Mat4x4 = Math.Mat_MakeIdentity()
+    Private m_matWorld As Mat4x4 = Math.Mat_MakeIdentity()
     Private m_texture As Sprite
     Private m_viewX As Single
     Private m_viewY As Single
@@ -1177,7 +973,7 @@ Public Class Gfx3D
     End Sub
 
     Public Sub SetTransform(transform As Mat4x4)
-      m_matWorld = transform
+      m_matWorld = New Mat4x4(transform)
     End Sub
 
     Public Sub SetTexture(texture As Sprite)
@@ -1192,189 +988,14 @@ Public Class Gfx3D
     End Sub
 
     Public Sub SetLightSource(slot As Integer, type As Gfx3D.Light, col As Pixel, pos As Vec3d, dir As Vec3d, Optional param As Single = 0.0F)
-      If slot < 4 Then
+      If slot >= 0 AndAlso slot < 4 Then
         m_lights(slot) = New Light With {.Type = type,
-                                          .Pos = pos,
-                                          .Dir = dir,
+                                          .Pos = New Vec3d(pos),
+                                          .Dir = New Vec3d(dir),
                                           .Col = col,
                                           .Param = param}
       End If
     End Sub
-
-    'Public Function Render(triangles As List(Of Triangle), Optional flags As RenderFlags = RenderFlags.RenderCullCw Or RenderFlags.RenderTextured Or RenderFlags.RenderDepth) As Integer
-
-    '  ' Calculate Transformation Matrix
-    '  Dim matWorldView = Math.Mat_MultiplyMatrix(m_matWorld, m_matView)
-
-    '  ' Store triangles for rastering later
-    '  Dim vecTrianglesToRaster As New List(Of Triangle)
-
-    '  Dim nTriangleDrawnCount = 0
-
-    '  ' Process Triangles
-    '  For Each tri In triangles
-
-    '    Dim triTransformed As New Triangle
-
-    '    ' Just copy through texture coordinates
-    '    triTransformed.T(0) = New Vec2d(tri.T(0).X, tri.T(0).Y, tri.T(0).Z)
-    '    triTransformed.T(1) = New Vec2d(tri.T(1).X, tri.T(1).Y, tri.T(1).Z)
-    '    triTransformed.T(2) = New Vec2d(tri.T(2).X, tri.T(2).Y, tri.T(2).Z)
-
-    '    ' Transform Triangle from object into projected space
-    '    triTransformed.P(0) = Math.Mat_MultiplyVector(matWorldView, tri.P(0))
-    '    triTransformed.P(1) = Math.Mat_MultiplyVector(matWorldView, tri.P(1))
-    '    triTransformed.P(2) = Math.Mat_MultiplyVector(matWorldView, tri.P(2))
-
-    '    ' Calculate Triangle Normal in WorldView Space
-    '    Dim line1 = Math.Vec_Sub(triTransformed.P(1), triTransformed.P(0))
-    '    Dim line2 = Math.Vec_Sub(triTransformed.P(2), triTransformed.P(0))
-    '    Dim temp1 = Math.Vec_CrossProduct(line1, line2)
-    '    Dim normal = Math.Vec_Normalise(temp1)
-
-    '    ' Cull triangles that face away from viewer
-    '    If (flags And RenderFlags.RenderCullCw) <> 0 AndAlso Math.Vec_DotProduct(normal, triTransformed.P(0)) > 0.0F Then Continue For
-    '    If (flags And RenderFlags.RenderCullCcw) <> 0 AndAlso Math.Vec_DotProduct(normal, triTransformed.P(0)) < 0.0F Then Continue For
-
-    '    ' If Lighting, calculate shading
-    '    triTransformed.Col = Presets.White
-
-    '    ' Clip triangle against near plane
-    '    Dim nClippedTriangles = 0
-    '    Dim clipped(1) As Triangle : clipped(0) = New Triangle : clipped(1) = New Triangle
-    '    nClippedTriangles = Math.Triangle_ClipAgainstPlane(New Vec3d(0.0F, 0.0F, 0.1F), New Vec3d(0.0F, 0.0F, 1.0F), triTransformed, clipped(0), clipped(1))
-
-    '    ' This may yield two new triangles
-    '    For n = 0 To nClippedTriangles - 1
-
-    '      Dim triProjected As Triangle = clipped(n)
-
-    '      ' Project new triangle
-    '      triProjected.P(0) = Math.Mat_MultiplyVector(m_matProj, clipped(n).P(0))
-    '      triProjected.P(1) = Math.Mat_MultiplyVector(m_matProj, clipped(n).P(1))
-    '      triProjected.P(2) = Math.Mat_MultiplyVector(m_matProj, clipped(n).P(2))
-
-    '      ' Apply Projection to Verts
-    '      triProjected.P(0).X = triProjected.P(0).X / triProjected.P(0).W
-    '      triProjected.P(1).X = triProjected.P(1).X / triProjected.P(1).W
-    '      triProjected.P(2).X = triProjected.P(2).X / triProjected.P(2).W
-
-    '      triProjected.P(0).Y = triProjected.P(0).Y / triProjected.P(0).W
-    '      triProjected.P(1).Y = triProjected.P(1).Y / triProjected.P(1).W
-    '      triProjected.P(2).Y = triProjected.P(2).Y / triProjected.P(2).W
-
-    '      triProjected.P(0).Z = triProjected.P(0).Z / triProjected.P(0).W
-    '      triProjected.P(1).Z = triProjected.P(1).Z / triProjected.P(1).W
-    '      triProjected.P(2).Z = triProjected.P(2).Z / triProjected.P(2).W
-
-    '      ' Apply Projection to Tex coords
-    '      triProjected.T(0).X = triProjected.T(0).X / triProjected.P(0).W
-    '      triProjected.T(1).X = triProjected.T(1).X / triProjected.P(1).W
-    '      triProjected.T(2).X = triProjected.T(2).X / triProjected.P(2).W
-
-    '      triProjected.T(0).Y = triProjected.T(0).Y / triProjected.P(0).W
-    '      triProjected.T(1).Y = triProjected.T(1).Y / triProjected.P(1).W
-    '      triProjected.T(2).Y = triProjected.T(2).Y / triProjected.P(2).W
-
-    '      triProjected.T(0).Z = 1.0F / triProjected.P(0).W
-    '      triProjected.T(1).Z = 1.0F / triProjected.P(1).W
-    '      triProjected.T(2).Z = 1.0F / triProjected.P(2).W
-
-    '      ' Clip against viewport in screen space
-    '      ' Clip triangles against all four screen edges, this could yield
-    '      ' a bunch of triangles, so create a queue that we traverse to 
-    '      ' ensure we only test new triangles generated against planes
-    '      Dim sclipped(1) As Triangle : sclipped(0) = New Triangle : sclipped(1) = New Triangle
-    '      Dim listTriangles As New List(Of Triangle) From {New Triangle(triProjected)} ' Add initial triangle
-    '      Dim nNewTriangles = 1
-
-    '      For p = 0 To 3
-
-    '        Dim nTrisToAdd = 0
-
-    '        While nNewTriangles > 0
-
-    '          ' Take triangle from front of queue
-    '          Dim test = listTriangles(0)
-    '          listTriangles.RemoveAt(0)
-    '          nNewTriangles -= 1
-
-    '          ' Clip it against a plane. We only need to test each 
-    '          ' subsequent plane, against subsequent new triangles
-    '          ' as all triangles after a plane clip are guaranteed
-    '          ' to lie on the inside of the plane. I like how this
-    '          ' comment is almost completely and utterly justified
-    '          Select Case p
-    '            Case 0 : nTrisToAdd = Math.Triangle_ClipAgainstPlane(New Vec3d(0.0F, -1.0F, 0.0F), New Vec3d(0.0F, 1.0F, 0.0F), test, sclipped(0), sclipped(1))
-    '            Case 1 : nTrisToAdd = Math.Triangle_ClipAgainstPlane(New Vec3d(0.0F, +1.0F, 0.0F), New Vec3d(0.0F, -1.0F, 0.0F), test, sclipped(0), sclipped(1))
-    '            Case 2 : nTrisToAdd = Math.Triangle_ClipAgainstPlane(New Vec3d(-1.0F, 0.0F, 0.0F), New Vec3d(1.0F, 0.0F, 0.0F), test, sclipped(0), sclipped(1))
-    '            Case 3 : nTrisToAdd = Math.Triangle_ClipAgainstPlane(New Vec3d(+1.0F, 0.0F, 0.0F), New Vec3d(-1.0F, 0.0F, 0.0F), test, sclipped(0), sclipped(1))
-    '          End Select
-
-    '          ' Clipping may yield a variable number of triangles, so
-    '          ' add these new ones to the back of the queue for subsequent
-    '          ' clipping against next planes
-    '          For w = 0 To nTrisToAdd - 1
-    '            listTriangles.Add(New Triangle(sclipped(w)))
-    '          Next
-
-    '        End While
-
-    '        nNewTriangles = listTriangles.Count
-
-    '      Next
-
-    '      For Each triRaster In listTriangles
-
-    '        ' Scale to viewport
-    '        'triRaster.p(0).x *= -1.0f
-    '        'triRaster.p(1).x *= -1.0f
-    '        'triRaster.p(2).x *= -1.0f
-    '        'triRaster.p(0).y *= -1.0f
-    '        'triRaster.p(1).y *= -1.0f
-    '        'triRaster.p(2).y *= -1.0f
-    '        Dim vOffsetView = New Vec3d(1, 1, 0)
-    '        triRaster.P(0) = Math.Vec_Add(triRaster.P(0), vOffsetView)
-    '        triRaster.P(1) = Math.Vec_Add(triRaster.P(1), vOffsetView)
-    '        triRaster.P(2) = Math.Vec_Add(triRaster.P(2), vOffsetView)
-    '        triRaster.P(0).X *= 0.5F * m_viewW
-    '        triRaster.P(0).Y *= 0.5F * m_viewH
-    '        triRaster.P(1).X *= 0.5F * m_viewW
-    '        triRaster.P(1).Y *= 0.5F * m_viewH
-    '        triRaster.P(2).X *= 0.5F * m_viewW
-    '        triRaster.P(2).Y *= 0.5F * m_viewH
-    '        vOffsetView = New Vec3d(m_viewX, m_viewY, 0)
-    '        triRaster.P(0) = Math.Vec_Add(triRaster.P(0), vOffsetView)
-    '        triRaster.P(1) = Math.Vec_Add(triRaster.P(1), vOffsetView)
-    '        triRaster.P(2) = Math.Vec_Add(triRaster.P(2), vOffsetView)
-
-    '        ' For now, just draw triangle
-    '        If (flags And RenderFlags.RenderTextured) <> 0 Then
-    '          TexturedTriangle(CInt(Fix(triRaster.P(0).X)), CInt(Fix(triRaster.P(0).Y)), triRaster.T(0).X, triRaster.T(0).Y, triRaster.T(0).Z,
-    '                           CInt(Fix(triRaster.P(1).X)), CInt(Fix(triRaster.P(1).Y)), triRaster.T(1).X, triRaster.T(1).Y, triRaster.T(1).Z,
-    '                           CInt(Fix(triRaster.P(2).X)), CInt(Fix(triRaster.P(2).Y)), triRaster.T(2).X, triRaster.T(2).Y, triRaster.T(2).Z,
-    '                           m_texture)
-    '        End If
-
-    '        If (flags And RenderFlags.RenderWire) <> 0 Then
-    '          DrawTriangleWire(triRaster, Presets.Red)
-    '        End If
-
-    '        If (flags And RenderFlags.RenderFlat) <> 0 Then
-    '          DrawTriangleFlat(triRaster)
-    '        End If
-
-    '        nTriangleDrawnCount += 1
-
-    '      Next
-
-    '    Next
-
-    '  Next
-
-    '  Return nTriangleDrawnCount
-
-    'End Function
 
     Public Function Render(triangles As List(Of Triangle), Optional flags As RenderFlags = RenderFlags.RenderCullCw Or RenderFlags.RenderTextured Or RenderFlags.RenderDepth) As Integer
       Return Render(triangles, flags, 0, triangles.Count)
@@ -1779,20 +1400,20 @@ Public Class Gfx3D
       Dim dv1 = v2 - v1
       Dim du1 = u2 - u1
       Dim dw1 = w2 - w1
-      Dim dcr1 = c2.R - c1.R
-      Dim dcg1 = c2.G - c1.G
-      Dim dcb1 = c2.B - c1.B
-      Dim dca1 = c2.A - c1.A
+      Dim dcr1 = CInt(c2.R) - c1.R
+      Dim dcg1 = CInt(c2.G) - c1.G
+      Dim dcb1 = CInt(c2.B) - c1.B
+      Dim dca1 = CInt(c2.A) - c1.A
 
       Dim dy2 = y3 - y1
       Dim dx2 = x3 - x1
       Dim dv2 = v3 - v1
       Dim du2 = u3 - u1
       Dim dw2 = w3 - w1
-      Dim dcr2 = c3.R - c1.R
-      Dim dcg2 = c3.G - c1.G
-      Dim dcb2 = c3.B - c1.B
-      Dim dca2 = c3.A - c1.A
+      Dim dcr2 = CInt(c3.R) - c1.R
+      Dim dcg2 = CInt(c3.G) - c1.G
+      Dim dcb2 = CInt(c3.B) - c1.B
+      Dim dca2 = CInt(c3.A) - c1.A
 
       Dim tex_u, tex_v, tex_w As Single
       Dim col_r, col_g, col_b, col_a As Single
@@ -1937,10 +1558,10 @@ Public Class Gfx3D
       dv1 = v3 - v2
       du1 = u3 - u2
       dw1 = w3 - w2
-      dcr1 = c3.R - c2.R
-      dcg1 = c3.G - c2.G
-      dcb1 = c3.B - c2.B
-      dca1 = c3.A - c2.A
+      dcr1 = CInt(c3.R) - c2.R
+      dcg1 = CInt(c3.G) - c2.G
+      dcb1 = CInt(c3.B) - c2.B
+      dca1 = CInt(c3.A) - c2.A
 
       If dy1 <> 0 Then dax_step = dx1 / MathF.Abs(dy1)
       If dy2 <> 0 Then dbx_step = dx2 / MathF.Abs(dy2)
