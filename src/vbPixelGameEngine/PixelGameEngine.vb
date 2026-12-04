@@ -1571,6 +1571,8 @@ Public MustInherit Class PixelGameEngine
 #Disable Warning CA2101 ' Specify marshaling for P/Invoke string arguments
     Friend Declare Function XInternAtom Lib "libX11.so.6" (display As IntPtr, <MarshalAs(UnmanagedType.LPStr)> atomName As String, onlyIfExists As Boolean) As Integer
 #Enable Warning CA2101 ' Specify marshaling for P/Invoke string arguments
+    ''' <summary>KeySym is an unsigned long in C, so it is 64 bits here; the result honors modifier state such as NumLock.</summary>
+    Friend Declare Function XLookupString Lib "libX11.so.6" (ByRef keyEvent As XKeyEvent, buffer As IntPtr, bytesBuffer As Integer, ByRef keysym As Long, status As IntPtr) As Integer
     Friend Declare Function XLookupKeysym Lib "libX11.so.6" (ByRef keyEvent As XKeyEvent, index As Integer) As XKeySym
     Friend Declare Sub XMapWindow Lib "libX11.so.6" (display As IntPtr, window As IntPtr)
     Friend Declare Function XNextEvent Lib "libX11.so.6" (display As IntPtr, handle As IntPtr) As Integer
@@ -1694,6 +1696,7 @@ Public MustInherit Class PixelGameEngine
 
   Private ReadOnly m_keyNewState(255) As Boolean
   Private ReadOnly m_keyOldState(255) As Boolean
+  Private m_f11WasHeld As Boolean
   Private ReadOnly m_keyboardState(255) As HwButton
   Private m_capsLockState As Boolean = False ' Tracks CapsLock lock state, not key press state
 
@@ -2294,7 +2297,8 @@ Public MustInherit Class PixelGameEngine
       End While
     End If
 
-    ' Wait for thread to be exited
+    ' Wait for the engine thread to exit
+    If Not IsOSPlatform(OSPlatform.Windows) Then t.Join()
 
     Return RCode.Ok
 
@@ -2765,6 +2769,7 @@ Public MustInherit Class PixelGameEngine
   Public Sub Clear(p As Pixel)
     Dim pixels = GetDrawTargetWidth() * GetDrawTargetHeight()
     Dim m() = GetDrawTarget().GetData()
+    If OperatingSystem.IsLinux() Then p = Sprite.SwapRedBlue(p)
     For i = 0 To pixels - 1
       m(i) = p
     Next
@@ -3451,6 +3456,9 @@ next4:
     x -= m_viewX
     y -= m_viewY
 
+    ' A minimized or zero-sized window would divide by zero below
+    If m_windowWidth - (m_viewX * 2) <= 0 OrElse m_windowHeight - (m_viewY * 2) <= 0 Then Return
+
     m_mousePosXcache = CInt(Fix((x / (m_windowWidth - (m_viewX * 2))) * m_screenWidth))
     m_mousePosYcache = CInt(Fix((y / (m_windowHeight - (m_viewY * 2))) * m_screenHeight))
 
@@ -3527,8 +3535,7 @@ next4:
       Singleton.AtomActive = False
     End If
 
-    Dim tp1 = Now()
-    'Dim tp2 = Now()
+    Dim tp1 = Stopwatch.GetTimestamp()
 
     Dim xe = Marshal.AllocHGlobal(Marshal.SizeOf(GetType(X11.XEvent)))
 
@@ -3540,11 +3547,9 @@ next4:
         While Singleton.AtomActive
 
           ' Handle Timing
-          Dim tp2 = Now
-          Dim difference = tp2 - tp1
+          Dim tp2 = Stopwatch.GetTimestamp()
+          Dim elapsedTime = CSng(Stopwatch.GetElapsedTime(tp1, tp2).TotalSeconds)
           tp1 = tp2
-
-          Dim elapsedTime = CSng(difference.TotalSeconds)
 
           If IsOSPlatform(Linux) Then
 
@@ -3579,11 +3584,10 @@ next4:
                     m_capsLockState = Not m_capsLockState
                     m_keyNewState(PixelGameEngine.Key.CAPS_LOCK) = m_capsLockState
                   End If
-                'Dim sym As X11.XKeySym = X11.XLookupKeysym(xev.xkey, 0)
-                'pKeyNewState(MapKeys(sym)) = True
-                'Dim e As X11.XKeyEvent = CType(xev, X11.XKeyEvent) ' Because DragonEye loves numpads
-                'X11.XLookupString(e, Nothing, 0, sym, Nothing)
-                'pKeyNewState(MapKeys(sym)) = True
+                  ' Because DragonEye loves numpads: with NumLock on, the keypad digits only show up here
+                  Dim numSym As Long
+                  X11.XLookupString(key, IntPtr.Zero, 0, numSym, IntPtr.Zero)
+                  If numSym <> sym AndAlso MapKeys.ContainsKey(CInt(numSym)) Then m_keyNewState(MapKeys(CInt(numSym))) = True
                 Case X11.XEventType.KeyRelease
                   Dim key = CType(Marshal.PtrToStructure(xe, GetType(X11.XKeyEvent)), X11.XKeyEvent)
                   Dim sym = X11.XLookupKeysym(key, 0)
@@ -3592,11 +3596,9 @@ next4:
                   ElseIf CInt(sym) = &HFFE5 Then ' XK_Caps_Lock
                     m_keyNewState(PixelGameEngine.Key.CAPS_LOCK) = False
                   End If
-                'Dim sym As X11.XKeySym = X11.XLookupKeysym(xev.xkey, 0)
-                'pKeyNewState(MapKeys(sym)) = False
-                'Dim e As X11.XKeyEvent = CType(xev, X11.XKeyEvent)
-                'X11.XLookupString(e, Nothing, 0, sym, Nothing)
-                'pKeyNewState(MapKeys(sym)) = False
+                  Dim numSym As Long
+                  X11.XLookupString(key, IntPtr.Zero, 0, numSym, IntPtr.Zero)
+                  If numSym <> sym AndAlso MapKeys.ContainsKey(CInt(numSym)) Then m_keyNewState(MapKeys(CInt(numSym))) = False
                 Case X11.XEventType.ButtonPress
                   Dim btn = CType(Marshal.PtrToStructure(xe, GetType(X11.XButtonEvent)), X11.XButtonEvent)
                   Select Case btn.Button
@@ -3686,9 +3688,12 @@ next4:
           m_mouseWheelDeltaCache = 0
 
           ' Handle F11 key
-          If GetKey(Key.F11).Pressed Then
+          ' (only on the initial press: Pressed also fires for key repeat)
+          Dim f11Held = GetKey(Key.F11).Held
+          If f11Held AndAlso Not m_f11WasHeld Then
             ToggleFullScreen()
           End If
+          m_f11WasHeld = f11Held
 
           ' Handle Frame Update
           m_lastElapsed = elapsedTime
@@ -3891,7 +3896,7 @@ next4:
       Win32.PostMessage(m_hWnd, WM_DESTROY, IntPtr.Zero, IntPtr.Zero)
     ElseIf IsOSPlatform(Linux) Then
       Dim hrslt = X11.glXMakeCurrent(pge_Display, IntPtr.Zero, Nothing)
-      hrslt = X11.glXDestroyContext(pge_Display, m_glDeviceContext)
+      If m_glDeviceContext <> IntPtr.Zero Then hrslt = X11.glXDestroyContext(pge_Display, m_glDeviceContext)
       hrslt = X11.XDestroyWindow(pge_Display, pge_Window)
       X11.XCloseDisplay(pge_Display)
     End If
@@ -4131,7 +4136,10 @@ next4:
     Win32.glViewport(m_viewX, m_viewY, m_viewW, m_viewH)
 
     ' Remove Frame cap
-    wglSwapInterval = CType(Marshal.GetDelegateForFunctionPointer(Win32.wglGetProcAddress("wglSwapIntervalEXT"), GetType(wglSwapInterval_t)), wglSwapInterval_t)
+    Dim swapInterval = Win32.wglGetProcAddress("wglSwapIntervalEXT")
+    If swapInterval <> IntPtr.Zero Then
+      wglSwapInterval = CType(Marshal.GetDelegateForFunctionPointer(swapInterval, GetType(wglSwapInterval_t)), wglSwapInterval_t)
+    End If
     If wglSwapInterval IsNot Nothing AndAlso Not m_enableVSYNC Then wglSwapInterval(0)
 
     Return True

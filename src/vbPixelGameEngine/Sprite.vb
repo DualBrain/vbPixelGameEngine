@@ -1,5 +1,6 @@
 Imports System.IO
 Imports System.Drawing
+Imports System.Runtime.InteropServices
 
 Public Class Sprite
 
@@ -57,6 +58,7 @@ Public Class Sprite
         Dim data = New Pixel(w * h - 1) {}
         For i = 0 To data.Length - 1
           data(i).N = BitConverter.ToUInt32(bytes, i * 4)
+          If OperatingSystem.IsLinux() Then data(i) = SwapRedBlue(data(i))
         Next
         Width = w
         Height = h
@@ -94,7 +96,9 @@ Public Class Sprite
       BitConverter.TryWriteBytes(bytes.AsSpan(0, 4), Width)
       BitConverter.TryWriteBytes(bytes.AsSpan(4, 4), Height)
       For i = 0 To Width * Height - 1
-        BitConverter.TryWriteBytes(bytes.AsSpan(8 + i * 4, 4), m_pixelColData(i).N)
+        Dim p = m_pixelColData(i)
+        If OperatingSystem.IsLinux() Then p = SwapRedBlue(p)
+        BitConverter.TryWriteBytes(bytes.AsSpan(8 + i * 4, 4), p.N)
       Next
       File.WriteAllBytes(imageFile, bytes)
     Catch ex As Exception When TypeOf ex Is IOException OrElse TypeOf ex Is UnauthorizedAccessException OrElse TypeOf ex Is ArgumentException OrElse TypeOf ex Is NotSupportedException
@@ -109,45 +113,88 @@ Public Class Sprite
 
     If String.IsNullOrWhiteSpace(imageFile) Then Return PixelGameEngine.RCode.Ok
 
+    If OperatingSystem.IsWindowsVersionAtLeast(7) Then Return LoadFromFileWindows(imageFile, pack)
+    If OperatingSystem.IsLinux() Then Return LoadFromFileLinux(imageFile, pack)
+
+    Return PixelGameEngine.RCode.NoFile
+
+  End Function
+
+  <Runtime.Versioning.SupportedOSPlatform("windows7.0")>
+  Private Function LoadFromFileWindows(imageFile As String, pack As ResourcePack) As PixelGameEngine.RCode
+
     Dim bmp As Bitmap = Nothing
 
-    If OperatingSystem.IsWindowsVersionAtLeast(7) Then ' IsOSPlatform(Windows) Then
-      Try
-        If pack IsNot Nothing Then
-          ' Load sprite from input stream
-          Dim rb = pack.GetFileBuffer(imageFile)
-          Dim ms = New MemoryStream(rb.vMemory.ToArray())
-          'bmp = DirectCast(Bitmap.FromStream(ms), Bitmap)
-          bmp = DirectCast(Bitmap.FromStream(ms), Bitmap)
-        Else
-          ' Load sprite from file
-          bmp = DirectCast(Bitmap.FromFile(imageFile), Bitmap)
-        End If
-      Catch ex As Exception When TypeOf ex Is IOException OrElse TypeOf ex Is OutOfMemoryException OrElse TypeOf ex Is ArgumentException OrElse TypeOf ex Is KeyNotFoundException OrElse TypeOf ex Is InvalidOperationException
-        Return PixelGameEngine.RCode.NoFile
-      End Try
-    End If
+    Try
+      If pack IsNot Nothing Then
+        ' Load sprite from input stream
+        Dim rb = pack.GetFileBuffer(imageFile)
+        Dim ms = New MemoryStream(rb.vMemory.ToArray())
+        bmp = DirectCast(Bitmap.FromStream(ms), Bitmap)
+      Else
+        ' Load sprite from file
+        bmp = DirectCast(Bitmap.FromFile(imageFile), Bitmap)
+      End If
+    Catch ex As Exception When TypeOf ex Is IOException OrElse TypeOf ex Is OutOfMemoryException OrElse TypeOf ex Is ArgumentException OrElse TypeOf ex Is KeyNotFoundException OrElse TypeOf ex Is InvalidOperationException OrElse TypeOf ex Is ExternalException
+      Return PixelGameEngine.RCode.NoFile
+    End Try
 
-    If bmp Is Nothing Then Return PixelGameEngine.RCode.NoFile
-    If OperatingSystem.IsWindowsVersionAtLeast(7) Then
-      Width = bmp.Width
-      Height = bmp.Height
-    End If
+    Width = bmp.Width
+    Height = bmp.Height
     m_pixelColData = New Pixel(Width * Height - 1) {}
 
     For x = 0 To Width - 1
       For y = 0 To Height - 1
-        Dim c = Drawing.Color.Black
-        If OperatingSystem.IsWindowsVersionAtLeast(7) Then
-          c = bmp.GetPixel(x, y)
-        End If
+        Dim c = bmp.GetPixel(x, y)
         SetPixel(x, y, New Pixel(c.R, c.G, c.B, c.A))
       Next
     Next
 
-    If OperatingSystem.IsWindowsVersionAtLeast(7) Then
-      bmp.Dispose()
+    bmp.Dispose()
+
+    Return PixelGameEngine.RCode.Ok
+
+  End Function
+
+  ''' <summary>Loads a PNG through libpng, like olcPixelGameEngine 1.24 does on Linux. Other image formats are not supported there.</summary>
+  Private Function LoadFromFileLinux(imageFile As String, pack As ResourcePack) As PixelGameEngine.RCode
+
+    Dim bytes As Byte()
+    Try
+      If pack IsNot Nothing Then
+        bytes = pack.GetFileBuffer(imageFile).vMemory.ToArray()
+      Else
+        If Not File.Exists(imageFile) Then Return PixelGameEngine.RCode.NoFile
+        bytes = File.ReadAllBytes(imageFile)
+      End If
+    Catch ex As Exception When TypeOf ex Is IOException OrElse TypeOf ex Is UnauthorizedAccessException OrElse TypeOf ex Is KeyNotFoundException OrElse TypeOf ex Is InvalidOperationException
+      Return PixelGameEngine.RCode.NoFile
+    End Try
+
+    Dim w As Integer, h As Integer
+    Dim rgba As Byte() = Nothing
+    Try
+      rgba = LibPng.DecodeRgba(bytes, w, h)
+    Catch ex As Exception When TypeOf ex Is DllNotFoundException OrElse TypeOf ex Is EntryPointNotFoundException
+      rgba = Nothing
+    End Try
+
+    If rgba Is Nothing Then
+      Width = 0
+      Height = 0
+      m_pixelColData = Nothing
+      Return PixelGameEngine.RCode.Fail
     End If
+
+    Width = w
+    Height = h
+    m_pixelColData = New Pixel(Width * Height - 1) {}
+    For y = 0 To Height - 1
+      For x = 0 To Width - 1
+        Dim i = (y * Width + x) * 4
+        SetPixel(x, y, New Pixel(rgba(i), rgba(i + 1), rgba(i + 2), rgba(i + 3)))
+      Next
+    Next
 
     Return PixelGameEngine.RCode.Ok
 
@@ -156,6 +203,14 @@ Public Class Sprite
   Public Sub SetSampleMode(Optional mode As Mode = Mode.Normal)
     m_modeSample = mode
   End Sub
+
+  ''' <summary>On Linux the pixel data is held with red and blue swapped (the channel order the renderer expects); this swaps a pixel in either direction.</summary>
+  Friend Shared Function SwapRedBlue(p As Pixel) As Pixel
+    Dim t = p.R
+    p.R = p.B
+    p.B = t
+    Return p
+  End Function
 
   Public Function SetPixel(x As Integer, y As Integer, p As Pixel) As Boolean
     If x >= 0 AndAlso x < Width AndAlso y >= 0 AndAlso y < Height Then
@@ -218,3 +273,60 @@ Public Class Sprite
   End Property
 
 End Class
+
+''' <summary>The part of libpng's simplified API (libpng 1.6 or later) used to decode PNG images on Linux. It avoids the setjmp/longjmp error handling of the classic API, which cannot cross a P/Invoke boundary.</summary>
+Friend Module LibPng
+
+  Private Const PNG_IMAGE_VERSION As Integer = 1
+  Private Const PNG_FORMAT_RGBA As Integer = 3
+
+  ' png_image is 104 bytes on 64-bit platforms. libpng keeps the address of the struct it was given
+  ' between calls, so it lives in one block of native memory instead of being marshaled as a copy.
+  Private Const ImageSize As Integer = 104
+  Private Const OffsetVersion As Integer = 8
+  Private Const OffsetWidth As Integer = 12
+  Private Const OffsetHeight As Integer = 16
+  Private Const OffsetFormat As Integer = 20
+  Private Const OffsetFlags As Integer = 24
+  Private Const PNG_IMAGE_FLAG_16BIT_sRGB As Integer = 4 ' treat 16-bit data as already sRGB, so it is only reduced to 8 bits like png_set_strip_16
+
+  Private Declare Function png_image_begin_read_from_memory Lib "libpng16.so.16" (image As IntPtr, memory As Byte(), size As UIntPtr) As Integer
+  Private Declare Function png_image_finish_read Lib "libpng16.so.16" (image As IntPtr, background As IntPtr, buffer As Byte(), rowStride As Integer, colormap As IntPtr) As Integer
+  Private Declare Sub png_image_free Lib "libpng16.so.16" (image As IntPtr)
+
+  ''' <summary>Decodes a PNG into 8-bit RGBA. Returns Nothing if the data is not a valid PNG.</summary>
+  Friend Function DecodeRgba(data As Byte(), ByRef width As Integer, ByRef height As Integer) As Byte()
+
+    Dim image = Marshal.AllocHGlobal(ImageSize)
+    Try
+      For i = 0 To ImageSize - 1
+        Marshal.WriteByte(image, i, 0)
+      Next
+      Marshal.WriteInt32(image, OffsetVersion, PNG_IMAGE_VERSION)
+
+      If png_image_begin_read_from_memory(image, data, CType(data.Length, UIntPtr)) = 0 Then
+        png_image_free(image)
+        Return Nothing
+      End If
+
+      Try
+        Dim w = Marshal.ReadInt32(image, OffsetWidth)
+        Dim h = Marshal.ReadInt32(image, OffsetHeight)
+        If w <= 0 OrElse h <= 0 OrElse CLng(w) * h > Integer.MaxValue \ 4 Then Return Nothing
+        Marshal.WriteInt32(image, OffsetFormat, PNG_FORMAT_RGBA)
+        Marshal.WriteInt32(image, OffsetFlags, PNG_IMAGE_FLAG_16BIT_sRGB)
+        Dim buffer = New Byte(w * h * 4 - 1) {}
+        If png_image_finish_read(image, IntPtr.Zero, buffer, 0, IntPtr.Zero) = 0 Then Return Nothing
+        width = w
+        height = h
+        Return buffer
+      Finally
+        png_image_free(image)
+      End Try
+    Finally
+      Marshal.FreeHGlobal(image)
+    End Try
+
+  End Function
+
+End Module
