@@ -53,14 +53,23 @@ FillRect(10, 10, 20, 20, Stella.Palette(42))
 
 
 ### Gfx2D
-2D graphics utilities including collision detection and geometric operations.
+Affine 2D sprite transforms (port of olcPGEX_Graphics2D).
 
-**Import:** `Imports VbPixelGameEngine.Gfx2D`
+**Import:** `Imports VbPixelGameEngine` (the extension is the `Gfx2D` class)
 
-**Key Functions:**
-- Triangle/quad rendering
-- Collision detection (point, line, circle, triangle)
-- Geometric utilities
+**Key Members:**
+- `Gfx2D.Transform2D` - A 3x3 transform. Build it with `Rotate`, `Translate`, `Scale`, `Shear` and `Perspective`; `Forward` and `Backward` map points through it, `Invert` inverts it and `Reset` clears it
+- `Gfx2D.DrawSprite(sprite, transform)` - Draw a sprite through a transform
+
+**Example:**
+```vb
+Dim t As New Gfx2D.Transform2D
+t.Translate(-sprite.Width / 2, -sprite.Height / 2)
+t.Rotate(angle)
+t.Translate(100, 100)
+Gfx2D.DrawSprite(sprite, t)
+```
+See the `34 - SpriteTransforms` sample.
 
 ### PopUpMenu
 Keyboard-driven pop-up menus with nested, scrollable tables (port of olcPGEX_PopUpMenu).
@@ -111,55 +120,49 @@ Hierarchical 2D wireframe models (port of olcPGEX_Wireframe v1.0).
 - `MeshCircle`, `MeshRectangle`, `MeshGear` - outline factories
 
 ### Gfx3D
-3D graphics pipeline with meshes, cameras, and lighting.
+A software 3D pipeline (port of olcPGEX_Graphics3D).
 
-**Import:** `Imports VbPixelGameEngine.Gfx3D`
+**Import:** `Imports VbPixelGameEngine.Gfx3D` (the extension is the `Gfx3D` class; `Gfx3D.Math` holds the vector and matrix helpers)
 
 **Key Classes:**
-- `Mesh` - 3D model data
-- `Camera` - View/projection matrices
-- `Pipeline` - Rendering pipeline
+- `Mesh` - Triangle mesh; `LoadOBJFile` loads a Wavefront OBJ file
+- `PipeLine` - `SetProjection`, `SetCamera`, `SetTransform`, `SetTexture`, `SetLightSource` and `Render` (also `RenderLine` and `RenderCircleXZ`); `RenderFlags` selects wireframe, textured or flat rendering
+- `Vec3d`, `Mat4x4`, `Triangle`, `Math` - Vector and matrix types (`Mat_*` and `Vec_*` functions)
 
-### SpecBAS
-Spectrum BASIC compatible graphics.
-
-**Import:** `Imports VbPixelGameEngine.SpecBAS`
-
-### Stella
-Atari 2600 style graphics.
-
-**Import:** `Imports VbPixelGameEngine.Stella`
+See the `36 - CarCrimeCity1` and `40 - CarCrimeCity2` samples.
 
 ### QuickGUI
-Simple GUI components.
+Simple GUI controls (port of olcPGEX_QuickGUI).
 
-**Import:** `Imports VbPixelGameEngine.PGEX.QuickGui`
+**Import:** `Imports VbPixelGameEngine.QuickGui`
 
-**Components:**
-- Buttons
-- Text boxes
-- Sliders
-- Checkboxes
+**Components:** `Manager` (owns the controls; call `Update` and `Draw` each frame), `Label`, `Button`, `ImageButton`, `CheckBox`, `ImageCheckBox`, `TextBox`, `Slider`, `ListBox` and `ModalDialog`. Controls raise events such as `Button.Clicked`.
 
 **Example:**
 ```vb
-Imports VbPixelGameEngine.PGEX.QuickGui
+Private ReadOnly m_gui As New Manager
+Private m_button As Button
 
-Dim gui As New QuickGui()
-Dim button As New GuiButton("Click me", 10, 10, 100, 20)
-gui.AddControl(button)
+' In OnUserCreate
+m_button = New Button(m_gui, "Click me", New Vf2d(10, 40), New Vf2d(110, 20))
+AddHandler m_button.Clicked, Sub() m_clicks += 1
+
+' In OnUserUpdate
+m_gui.Update(Me)
+m_gui.Draw(Me)
 ```
+See the `QuickGuiDemo` sample.
 
 ## Creating Extensions
 
-Extensions inherit from `PGEX` and can access the main engine via `pge`.
+Extensions inherit from `PgeX` and reach the running engine through the protected `Pge` property.
 
 ```vb
 Public Class MyExtension
-    Inherits PGEX
+  Inherits PgeX
 
-    Public Sub DoSomething()
-        pge.Draw(10, 10, Pixel.Red) ' Access main engine
-    End Sub
+  Public Shared Sub DoSomething()
+    Pge.Draw(10, 10, Presets.Red) ' Access the main engine
+  End Sub
 End Class
 ```
