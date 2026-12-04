@@ -46,6 +46,19 @@ Keyboard-driven pop-up menus with nested, scrollable tables (port of olcPGEX_Pop
 
 Menus are drawn from a 9-patch sprite sheet of 8x8 patches; the `PopUpMenuDemo` sample includes one.
 
+### Sound
+Wave playback and a user synth through a software mixer (port of olcPGEX_Sound v0.4).
+
+**Import:** `Imports VbPixelGameEngine`
+
+**Key Members:**
+- `Sound.InitialiseAudio()` / `Sound.DestroyAudio()`: start and stop the mixer (Windows uses `waveOut`; Linux uses ALSA and needs `libasound2`)
+- `Sound.LoadAudioSample(file)` returns an id; `PlaySample(id, looping)`, `StopSample(id)`, `StopAll()`
+- `Sound.SetUserSynthFunction` / `SetUserFilterFunction`: generate or filter sound on the audio thread
+- `Sound.IAudioOutput`: implement it and pass it to `InitialiseAudio` to play through another library
+
+Waves must be 16-bit PCM. See the `SoundDemo` sample.
+
 ### Wireframe
 Hierarchical 2D wireframe models (port of olcPGEX_Wireframe v1.0).
 
