@@ -180,7 +180,7 @@ Friend Class ShadowOfTheBeast
 
     Return True
 
-    End Function
+  End Function
 
   Private Sub Roll(ByRef x As Integer, ByRef y As Integer, sprite As Sprite, dirX As Integer)
     x += dirX
