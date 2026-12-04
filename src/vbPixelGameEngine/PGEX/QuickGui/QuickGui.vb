@@ -852,7 +852,7 @@ Namespace QuickGui
       Dim vTextPos = Position + New Vf2d(2, 2)
       For idx As UInteger = idx0 To idx1 - 1UI
         If idx = SelectedItem Then
-          pge.FillRect(vTextPos - New Vi2d(1, 1), New Vi2d(CInt(Size.x - Group.GrabRadius * 2), 10), Group.HoverColor)
+          pge.FillRect(vTextPos - New Vi2d(1, 1), New Vf2d(CInt(Size.x - Group.GrabRadius * 2), 10), Group.HoverColor)
         End If
         pge.DrawStringProp(vTextPos, List(CInt(idx)))
         vTextPos.y += 10

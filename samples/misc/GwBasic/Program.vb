@@ -30,25 +30,25 @@ Friend Class GwBasic
 
     Clear(Presets.Black)
 
-    QPrintRC("GW-BASIC 3.23", 1, 1, Presets.Gray, Presets.Black)
-    QPrintRC("(C) Copyright Microsoft 1983,1984,1985,1986,1987,1988", 2, 1, Presets.Gray, Presets.Black)
-    QPrintRC("60300 Bytes free", 3, 1, Presets.Gray, Presets.Black)
-    QPrintRC("Ok", 4, 1, Presets.Gray, Presets.Black)
+    QPrintRC("GW-BASIC 3.23", 1, 1, Presets.Grey, Presets.Black)
+    QPrintRC("(C) Copyright Microsoft 1983,1984,1985,1986,1987,1988", 2, 1, Presets.Grey, Presets.Black)
+    QPrintRC("60300 Bytes free", 3, 1, Presets.Grey, Presets.Black)
+    QPrintRC("Ok", 4, 1, Presets.Grey, Presets.Black)
 
-    QPrintRC("1LIST   2RUN    3LOAD""  4SAVE""  5CONT   6,""LPT1 7TRON   8TROFF  9KEY    0SCREEN ", 25, 1, Presets.Gray, Presets.Black)
-    QPrintRC("LIST", 25, 2, Presets.Black, Presets.Gray)
-    QPrintRC("RUN" & ChrW(27), 25, 10, Presets.Black, Presets.Gray)
-    QPrintRC("LOAD" & ChrW(27), 25, 18, Presets.Black, Presets.Gray)
-    QPrintRC("SAVE" & ChrW(34), 25, 26, Presets.Black, Presets.Gray)
-    QPrintRC("CONT" & ChrW(27), 25, 34, Presets.Black, Presets.Gray)
-    QPrintRC("," & ChrW(34) & "LPT1", 25, 42, Presets.Black, Presets.Gray)
-    QPrintRC("TRON" & ChrW(27), 25, 50, Presets.Black, Presets.Gray)
-    QPrintRC("TROFF" & ChrW(27), 25, 58, Presets.Black, Presets.Gray)
-    QPrintRC("KEY", 25, 66, Presets.Black, Presets.Gray)
-    QPrintRC("SCREEN", 25, 74, Presets.Black, Presets.Gray)
+    QPrintRC("1LIST   2RUN    3LOAD""  4SAVE""  5CONT   6,""LPT1 7TRON   8TROFF  9KEY    0SCREEN ", 25, 1, Presets.Grey, Presets.Black)
+    QPrintRC("LIST", 25, 2, Presets.Black, Presets.Grey)
+    QPrintRC("RUN" & ChrW(27), 25, 10, Presets.Black, Presets.Grey)
+    QPrintRC("LOAD" & ChrW(27), 25, 18, Presets.Black, Presets.Grey)
+    QPrintRC("SAVE" & ChrW(34), 25, 26, Presets.Black, Presets.Grey)
+    QPrintRC("CONT" & ChrW(27), 25, 34, Presets.Black, Presets.Grey)
+    QPrintRC("," & ChrW(34) & "LPT1", 25, 42, Presets.Black, Presets.Grey)
+    QPrintRC("TRON" & ChrW(27), 25, 50, Presets.Black, Presets.Grey)
+    QPrintRC("TROFF" & ChrW(27), 25, 58, Presets.Black, Presets.Grey)
+    QPrintRC("KEY", 25, 66, Presets.Black, Presets.Grey)
+    QPrintRC("SCREEN", 25, 74, Presets.Black, Presets.Grey)
 
     If CInt(Fix(m_t * 8)) Mod 2 = 0 Then
-      DrawLine(0, 72, 8, 72, Presets.Gray)
+      DrawLine(0, 72, 8, 72, Presets.Grey)
     End If
 
     Return True

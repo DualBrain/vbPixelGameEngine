@@ -122,20 +122,20 @@ Class Webcam
     Select Case bw
       Case 0 : bg = BgBlack : fg = FgBlack : ch = Solid
 
-      Case 1 : bg = BgBlack : fg = FgDarkGray : ch = Quarter
-      Case 2 : bg = BgBlack : fg = FgDarkGray : ch = Half
-      Case 3 : bg = BgBlack : fg = FgDarkGray : ch = ThreeQuarters
-      Case 4 : bg = BgBlack : fg = FgDarkGray : ch = Solid
+      Case 1 : bg = BgBlack : fg = FgDarkGrey : ch = Quarter
+      Case 2 : bg = BgBlack : fg = FgDarkGrey : ch = Half
+      Case 3 : bg = BgBlack : fg = FgDarkGrey : ch = ThreeQuarters
+      Case 4 : bg = BgBlack : fg = FgDarkGrey : ch = Solid
 
-      Case 5 : bg = BgGray : fg = FgGray : ch = Quarter
-      Case 6 : bg = BgGray : fg = FgGray : ch = Half
-      Case 7 : bg = BgGray : fg = FgGray : ch = ThreeQuarters
-      Case 8 : bg = BgGray : fg = FgGray : ch = Solid
+      Case 5 : bg = BgGrey : fg = FgGrey : ch = Quarter
+      Case 6 : bg = BgGrey : fg = FgGrey : ch = Half
+      Case 7 : bg = BgGrey : fg = FgGrey : ch = ThreeQuarters
+      Case 8 : bg = BgGrey : fg = FgGrey : ch = Solid
 
-      Case 9 : bg = BgGray : fg = FgWhite : ch = Quarter
-      Case 10 : bg = BgGray : fg = FgWhite : ch = Half
-      Case 11 : bg = BgGray : fg = FgWhite : ch = ThreeQuarters
-      Case 12 : bg = BgGray : fg = FgWhite : ch = Solid
+      Case 9 : bg = BgGrey : fg = FgWhite : ch = Quarter
+      Case 10 : bg = BgGrey : fg = FgWhite : ch = Half
+      Case 11 : bg = BgGrey : fg = FgWhite : ch = ThreeQuarters
+      Case 12 : bg = BgGrey : fg = FgWhite : ch = Solid
 
     End Select
 
@@ -332,10 +332,10 @@ Class Webcam
           Bgcol = BgBlack
         End If
         If fC2 >= 0.25F AndAlso fC2 < 0.5F Then
-          Bgcol = BgDarkGray
+          Bgcol = BgDarkGrey
         End If
         If fC2 >= 0.5F AndAlso fC2 < 0.75F Then
-          Bgcol = BgGray
+          Bgcol = BgGrey
         End If
         If fC2 >= 0.75F AndAlso fC2 <= 1.0F Then
           Bgcol = BgWhite

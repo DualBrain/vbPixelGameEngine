@@ -69,7 +69,7 @@ Friend Class Empty
     X1 = ZX - XI
     If RR(X1) > Y1 Then
       RR(X1) = Y1
-      Draw(X1, Y1, Presets.Gray)
+      Draw(X1, Y1, Presets.Grey)
     End If
 
     If XI > XL Then

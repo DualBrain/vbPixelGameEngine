@@ -194,10 +194,10 @@ Friend Class Polymorphism
     ' Draw World Axis
     WorldToScreen(New Vf2d(0, worldTopLeft.y), sx, sy)
     WorldToScreen(New Vf2d(0, worldBottomRight.y), ex, ey)
-    DrawLine(sx, sy, ex, ey, Gray, &HF0F0F0F0UI)
+    DrawLine(sx, sy, ex, ey, Grey, &HF0F0F0F0UI)
     WorldToScreen(New Vf2d(worldTopLeft.x, 0), sx, sy)
     WorldToScreen(New Vf2d(worldBottomRight.x, 0), ex, ey)
-    DrawLine(sx, sy, ex, ey, Gray, &HF0F0F0F0UI)
+    DrawLine(sx, sy, ex, ey, Grey, &HF0F0F0F0UI)
 
     ' Update shape translation coefficients
     Shape.WorldScale = m_scale

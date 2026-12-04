@@ -101,7 +101,7 @@ Public Class Sprite
 
   End Function
 
-  Function LoadFromFile(imageFile As String, Optional pack As ResourcePack = Nothing) As PixelGameEngine.RCode
+  Public Function LoadFromFile(imageFile As String, Optional pack As ResourcePack = Nothing) As PixelGameEngine.RCode
 
     If String.IsNullOrWhiteSpace(imageFile) Then Return PixelGameEngine.RCode.Ok
 

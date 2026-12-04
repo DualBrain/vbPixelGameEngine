@@ -117,7 +117,7 @@ Dim gradient As Pixel = Pixel.Lerp(color1, color2, 0.5F)
 ```vb
 Public Enum Presets As UInteger
     White = &HFFFFFF
-    Gray = &HA9A9A9
+    Grey = &HA9A9A9
     Red = &HFF0000
     Yellow = &HFFFF00
     Green = &HFF00

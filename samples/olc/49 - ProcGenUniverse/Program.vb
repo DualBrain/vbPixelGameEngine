@@ -168,7 +168,7 @@ Friend Class OlcGalaxy
         ' Draw Moons
         For Each moon In planet.Moons
           vMoon.y += CInt(Fix(moon))
-          FillCircle(vMoon, CInt(moon * 1.0), Presets.Gray)
+          FillCircle(vMoon, CInt(moon * 1.0), Presets.Grey)
           vMoon.y += CInt(Fix(moon + 10))
         Next
 

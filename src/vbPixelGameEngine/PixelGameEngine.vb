@@ -1732,9 +1732,9 @@ Public MustInherit Class PixelGameEngine
   End Structure
 
   Public Enum RCode
-    Ok
-    Fail
-    NoFile
+    Fail = 0
+    Ok = 1
+    NoFile = -1
   End Enum
 
   Public Enum Key
@@ -2235,7 +2235,7 @@ Public MustInherit Class PixelGameEngine
 
   End Function
 
-  Protected Sub SetScreenSize(w As Integer, h As Integer)
+  Public Sub SetScreenSize(w As Integer, h As Integer)
 
     m_defaultDrawTarget = Nothing '.Dispose()
     m_screenWidth = w
@@ -2308,13 +2308,13 @@ Public MustInherit Class PixelGameEngine
     End If
   End Sub
 
-  Friend ReadOnly Property GetDrawTarget() As Sprite
+  Public ReadOnly Property GetDrawTarget() As Sprite
     Get
       Return m_drawTarget
     End Get
   End Property
 
-  Private Protected ReadOnly Property GetDrawTargetWidth() As Integer
+  Public ReadOnly Property GetDrawTargetWidth() As Integer
     Get
       If m_drawTarget IsNot Nothing Then
         Return m_drawTarget.Width
@@ -2324,7 +2324,7 @@ Public MustInherit Class PixelGameEngine
     End Get
   End Property
 
-  Private Protected ReadOnly Property GetDrawTargetHeight() As Integer
+  Public ReadOnly Property GetDrawTargetHeight() As Integer
     Get
       If m_drawTarget IsNot Nothing Then
         Return m_drawTarget.Height
@@ -2334,7 +2334,7 @@ Public MustInherit Class PixelGameEngine
     End Get
   End Property
 
-  Protected ReadOnly Property IsFocused() As Boolean
+  Public ReadOnly Property IsFocused() As Boolean
     Get
       Return m_hasInputFocus
     End Get
@@ -2352,13 +2352,13 @@ Public MustInherit Class PixelGameEngine
     End Get
   End Property
 
-  Protected ReadOnly Property GetMouseX() As Integer
+  Public ReadOnly Property GetMouseX() As Integer
     Get
       Return m_mousePos.x
     End Get
   End Property
 
-  Protected ReadOnly Property GetMouseY() As Integer
+  Public ReadOnly Property GetMouseY() As Integer
     Get
       Return m_mousePos.y
     End Get
@@ -2370,7 +2370,7 @@ Public MustInherit Class PixelGameEngine
     End Get
   End Property
 
-  Protected ReadOnly Property GetMouseWheel() As Integer
+  Public ReadOnly Property GetMouseWheel() As Integer
     Get
       Return m_mouseWheelDelta
     End Get
@@ -2454,16 +2454,16 @@ Public MustInherit Class PixelGameEngine
 
   End Function
 
-  Protected Sub SetSubPixelOffset(ox As Single, oy As Single)
+  Public Sub SetSubPixelOffset(ox As Single, oy As Single)
     m_subPixelOffsetX = ox * m_pixelX
     m_subPixelOffsetY = oy * m_pixelY
   End Sub
 
-  Protected Sub DrawLine(pos1 As Vi2d, pos2 As Vi2d)
+  Public Sub DrawLine(pos1 As Vi2d, pos2 As Vi2d)
     DrawLine(pos1.x, pos1.y, pos2.x, pos2.y, Presets.White, &HFFFFFFFFUI)
   End Sub
 
-  Protected Sub DrawLine(pos1 As Vi2d, pos2 As Vi2d, p As Pixel, Optional pattern As UInteger = &HFFFFFFFFUI)
+  Public Sub DrawLine(pos1 As Vi2d, pos2 As Vi2d, p As Pixel, Optional pattern As UInteger = &HFFFFFFFFUI)
     DrawLine(pos1.x, pos1.y, pos2.x, pos2.y, p, pattern)
   End Sub
 
@@ -2471,11 +2471,11 @@ Public MustInherit Class PixelGameEngine
     DrawLine(pos1.x, pos1.y, pos2.x, pos2.y, p, pattern)
   End Sub
 
-  Protected Sub DrawLine(x1 As Double, y1 As Double, x2 As Double, y2 As Double)
+  Public Sub DrawLine(x1 As Double, y1 As Double, x2 As Double, y2 As Double)
     DrawLine(x1, y1, x2, y2, Presets.White, &HFFFFFFFFUI)
   End Sub
 
-  Protected Sub DrawLine(x1 As Integer, y1 As Integer, x2 As Integer, y2 As Integer)
+  Public Sub DrawLine(x1 As Integer, y1 As Integer, x2 As Integer, y2 As Integer)
     DrawLine(x1, y1, x2, y2, Presets.White, &HFFFFFFFFUI)
   End Sub
 
@@ -2572,11 +2572,11 @@ Public MustInherit Class PixelGameEngine
 
   End Sub
 
-  Protected Sub DrawCircle(pos As Vi2d, radius As Integer)
+  Public Sub DrawCircle(pos As Vi2d, radius As Integer)
     DrawCircle(pos.x, pos.y, radius, Presets.White, &HFF)
   End Sub
 
-  Protected Sub DrawCircle(pos As Vi2d, radius As Integer, p As Pixel, Optional mask As Byte = &HFF)
+  Public Sub DrawCircle(pos As Vi2d, radius As Integer, p As Pixel, Optional mask As Byte = &HFF)
     DrawCircle(pos.x, pos.y, radius, p, mask)
   End Sub
 
@@ -2588,11 +2588,11 @@ Public MustInherit Class PixelGameEngine
     DrawCircle(pos.x, pos.y, radius, p, mask)
   End Sub
 
-  Protected Sub DrawCircle(x As Double, y As Double, radius As Double)
+  Public Sub DrawCircle(x As Double, y As Double, radius As Double)
     DrawCircle(x, y, radius, Presets.White, &HFF)
   End Sub
 
-  Protected Sub DrawCircle(x As Integer, y As Integer, radius As Integer)
+  Public Sub DrawCircle(x As Integer, y As Integer, radius As Integer)
     DrawCircle(x, y, radius, Presets.White, &HFF)
   End Sub
 
@@ -2649,11 +2649,11 @@ Public MustInherit Class PixelGameEngine
     Loop
   End Sub
 
-  Protected Sub FillCircle(pos As Vi2d, radius As Integer)
+  Public Sub FillCircle(pos As Vi2d, radius As Integer)
     FillCircle(pos.x, pos.y, radius, Presets.White)
   End Sub
 
-  Protected Sub FillCircle(pos As Vi2d, radius As Integer, p As Pixel)
+  Public Sub FillCircle(pos As Vi2d, radius As Integer, p As Pixel)
     FillCircle(pos.x, pos.y, radius, p)
   End Sub
 
@@ -2700,19 +2700,19 @@ Public MustInherit Class PixelGameEngine
 
   End Sub
 
-  Protected Sub DrawRect(pos As Vi2d, size As Vi2d)
+  Public Sub DrawRect(pos As Vi2d, size As Vi2d)
     DrawRect(pos.x, pos.y, size.x, size.y, Presets.White)
   End Sub
 
-  Protected Sub DrawRect(pos As Vi2d, size As Vi2d, p As Pixel)
+  Public Sub DrawRect(pos As Vi2d, size As Vi2d, p As Pixel)
     DrawRect(pos.x, pos.y, size.x, size.y, p)
   End Sub
 
-  Protected Sub DrawRect(x As Double, y As Double, w As Double, h As Double)
+  Public Sub DrawRect(x As Double, y As Double, w As Double, h As Double)
     DrawRect(x, y, w, h, Presets.White)
   End Sub
 
-  Protected Sub DrawRect(x As Integer, y As Integer, w As Integer, h As Integer)
+  Public Sub DrawRect(x As Integer, y As Integer, w As Integer, h As Integer)
     DrawRect(x, y, w, h, Presets.White)
   End Sub
 
@@ -2745,7 +2745,7 @@ Public MustInherit Class PixelGameEngine
       Case 5 : Return Presets.DarkMagenta
       Case 6 : Return Presets.Brown
       Case 7 : Return Presets.DarkGrey
-      Case 8 : Return Presets.Gray
+      Case 8 : Return Presets.Grey
       Case 9 : Return Presets.Blue
       Case 10 : Return Presets.Green
       Case 11 : Return Presets.Cyan
@@ -2773,19 +2773,19 @@ Public MustInherit Class PixelGameEngine
 #End If
   End Sub
 
-  Protected Sub FillRect(pos As Vi2d, size As Vi2d)
+  Public Sub FillRect(pos As Vi2d, size As Vi2d)
     FillRect(pos.x, pos.y, size.x, size.y, Presets.White)
   End Sub
 
-  Protected Sub FillRect(pos As Vi2d, size As Vi2d, p As Pixel)
+  Public Sub FillRect(pos As Vi2d, size As Vi2d, p As Pixel)
     FillRect(pos.x, pos.y, size.x, size.y, p)
   End Sub
 
-  Protected Sub FillRect(x As Double, y As Double, w As Double, h As Double)
+  Public Sub FillRect(x As Double, y As Double, w As Double, h As Double)
     FillRect(x, y, w, h, Presets.White)
   End Sub
 
-  Protected Sub FillRect(x As Integer, y As Integer, w As Integer, h As Integer)
+  Public Sub FillRect(x As Integer, y As Integer, w As Integer, h As Integer)
     FillRect(x, y, w, h, Presets.White)
   End Sub
 
@@ -2820,19 +2820,19 @@ Public MustInherit Class PixelGameEngine
 
   End Sub
 
-  Protected Sub DrawTriangle(pos1 As Vi2d, pos2 As Vi2d, pos3 As Vi2d)
+  Public Sub DrawTriangle(pos1 As Vi2d, pos2 As Vi2d, pos3 As Vi2d)
     DrawTriangle(pos1.x, pos1.y, pos2.x, pos2.y, pos3.x, pos3.y, Presets.White)
   End Sub
 
-  Protected Sub DrawTriangle(pos1 As Vi2d, pos2 As Vi2d, pos3 As Vi2d, p As Pixel)
+  Public Sub DrawTriangle(pos1 As Vi2d, pos2 As Vi2d, pos3 As Vi2d, p As Pixel)
     DrawTriangle(pos1.x, pos1.y, pos2.x, pos2.y, pos3.x, pos3.y, p)
   End Sub
 
-  Protected Sub DrawTriangle(x1 As Double, y1 As Double, x2 As Double, y2 As Double, x3 As Double, y3 As Double)
+  Public Sub DrawTriangle(x1 As Double, y1 As Double, x2 As Double, y2 As Double, x3 As Double, y3 As Double)
     DrawTriangle(x1, y1, x2, y2, x3, y3, Presets.White)
   End Sub
 
-  Protected Sub DrawTriangle(x1 As Integer, y1 As Integer, x2 As Integer, y2 As Integer, x3 As Integer, y3 As Integer)
+  Public Sub DrawTriangle(x1 As Integer, y1 As Integer, x2 As Integer, y2 As Integer, x3 As Integer, y3 As Integer)
     DrawTriangle(x1, y1, x2, y2, x3, y3, Presets.White)
   End Sub
 
@@ -2846,19 +2846,19 @@ Public MustInherit Class PixelGameEngine
     DrawLine(x3, y3, x1, y1, p)
   End Sub
 
-  Protected Sub FillTriangle(pos1 As Vi2d, pos2 As Vi2d, pos3 As Vi2d)
+  Public Sub FillTriangle(pos1 As Vi2d, pos2 As Vi2d, pos3 As Vi2d)
     FillTriangle(pos1.x, pos1.y, pos2.x, pos2.y, pos3.x, pos3.y, Presets.White)
   End Sub
 
-  Protected Sub FillTriangle(pos1 As Vi2d, pos2 As Vi2d, pos3 As Vi2d, p As Pixel)
+  Public Sub FillTriangle(pos1 As Vi2d, pos2 As Vi2d, pos3 As Vi2d, p As Pixel)
     FillTriangle(pos1.x, pos1.y, pos2.x, pos2.y, pos3.x, pos3.y, p)
   End Sub
 
-  Protected Sub FillTriangle(x1 As Double, y1 As Double, x2 As Double, y2 As Double, x3 As Double, y3 As Double)
+  Public Sub FillTriangle(x1 As Double, y1 As Double, x2 As Double, y2 As Double, x3 As Double, y3 As Double)
     FillTriangle(x1, y1, x2, y2, x3, y3, Presets.White)
   End Sub
 
-  Protected Sub FillTriangle(x1 As Integer, y1 As Integer, x2 As Integer, y2 As Integer, x3 As Integer, y3 As Integer)
+  Public Sub FillTriangle(x1 As Integer, y1 As Integer, x2 As Integer, y2 As Integer, x3 As Integer, y3 As Integer)
     FillTriangle(x1, y1, x2, y2, x3, y3, Presets.White)
   End Sub
 
@@ -3039,7 +3039,7 @@ next4:
 
   End Sub
 
-  Protected Sub DrawSprite(pos As Vi2d, sprite As Sprite, Optional scale As Integer = 1)
+  Public Sub DrawSprite(pos As Vi2d, sprite As Sprite, Optional scale As Integer = 1)
     DrawSprite(pos.x, pos.y, sprite, scale)
   End Sub
 
@@ -3080,15 +3080,15 @@ next4:
 
   End Sub
 
-  Protected Sub DrawPartialSprite(pos As Vi2d, sprite As Sprite, sourcepos As Vi2d, size As Vi2d, Optional scale As Integer = 1)
+  Public Sub DrawPartialSprite(pos As Vi2d, sprite As Sprite, sourcepos As Vi2d, size As Vi2d, Optional scale As Integer = 1)
     DrawPartialSprite(pos.x, pos.y, sprite, sourcepos.x, sourcepos.y, size.x, size.y, scale)
   End Sub
 
-  Protected Sub DrawPartialSprite(x As Double, y As Double, sprite As Sprite, ox As Double, oy As Double, w As Double, h As Double, Optional scale As Integer = 1)
+  Public Sub DrawPartialSprite(x As Double, y As Double, sprite As Sprite, ox As Double, oy As Double, w As Double, h As Double, Optional scale As Integer = 1)
     DrawPartialSprite(CInt(x), CInt(y), sprite, CInt(ox), CInt(oy), CInt(w), CInt(h), scale)
   End Sub
 
-  Protected Sub DrawPartialSprite(x As Integer, y As Integer, sprite As Sprite, ox As Integer, oy As Integer, w As Integer, h As Integer, Optional scale As Integer = 1)
+  Public Sub DrawPartialSprite(x As Integer, y As Integer, sprite As Sprite, ox As Integer, oy As Integer, w As Integer, h As Integer, Optional scale As Integer = 1)
 
     If sprite Is Nothing Then
       Return
@@ -3132,27 +3132,27 @@ next4:
     Return size * 8
   End Function
 
-  Protected Sub DrawString(pos As Vi2d, text As String)
+  Public Sub DrawString(pos As Vi2d, text As String)
     DrawString(pos.x, pos.y, text, Presets.White, 1)
   End Sub
 
-  Protected Sub DrawString(pos As Vi2d, text As String, col As Pixel, Optional scale As Integer = 1)
+  Public Sub DrawString(pos As Vi2d, text As String, col As Pixel, Optional scale As Integer = 1)
     DrawString(pos.x, pos.y, text, col, scale)
   End Sub
 
-  Protected Sub DrawString(x As Double, y As Double, text As String)
+  Public Sub DrawString(x As Double, y As Double, text As String)
     DrawString(x, y, text, Presets.White, 1)
   End Sub
 
-  Protected Sub DrawString(x As Integer, y As Integer, text As String)
+  Public Sub DrawString(x As Integer, y As Integer, text As String)
     DrawString(x, y, text, Presets.White, 1)
   End Sub
 
-  Protected Sub DrawString(x As Double, y As Double, text As String, col As Pixel, Optional scale As Integer = 1)
+  Public Sub DrawString(x As Double, y As Double, text As String, col As Pixel, Optional scale As Integer = 1)
     DrawString(CInt(x), CInt(y), text, col, scale)
   End Sub
 
-  Protected Sub DrawString(x As Integer, y As Integer, text As String, col As Pixel, Optional scale As Integer = 1)
+  Public Sub DrawString(x As Integer, y As Integer, text As String, col As Pixel, Optional scale As Integer = 1)
 
     Dim sx = 0
     Dim sy = 0
@@ -3288,7 +3288,7 @@ next4:
     m_pixelMode = m
   End Sub
 
-  Protected ReadOnly Property GetPixelMode() As Pixel.Mode
+  Public ReadOnly Property GetPixelMode() As Pixel.Mode
     Get
       Return m_pixelMode
     End Get
@@ -3299,7 +3299,7 @@ next4:
     m_pixelMode = Pixel.Mode.Custom
   End Sub
 
-  Protected Sub SetPixelBlend(blend As Single)
+  Public Sub SetPixelBlend(blend As Single)
     m_blendFactor = blend
     If m_blendFactor < 0.0F Then m_blendFactor = 0.0F
     If m_blendFactor > 1.0F Then m_blendFactor = 1.0F
@@ -4467,8 +4467,8 @@ next4:
       Case Color.FgDarkRed : Return Presets.DarkRed
       Case Color.FgDarkMagenta : Return Presets.DarkMagenta
       Case Color.FgDarkYellow : Return Presets.DarkYellow
-      Case Color.FgGray : Return Presets.Gray
-      Case Color.FgDarkGray : Return Presets.DarkGrey
+      Case Color.FgGrey : Return Presets.Grey
+      Case Color.FgDarkGrey : Return Presets.DarkGrey
       Case Color.FgBlue : Return Presets.Blue
       Case Color.FgGreen : Return Presets.Green
       Case Color.FgCyan : Return Presets.Cyan
@@ -4483,8 +4483,8 @@ next4:
       Case Color.BgDarkRed : Return Presets.DarkRed
       Case Color.BgDarkMagenta : Return Presets.DarkMagenta
       Case Color.BgDarkYellow : Return Presets.DarkYellow
-      Case Color.BgGray : Return Presets.Gray
-      Case Color.BgDarkGray : Return Presets.DarkGrey
+      Case Color.BgGrey : Return Presets.Grey
+      Case Color.BgDarkGrey : Return Presets.DarkGrey
       Case Color.BgBlue : Return Presets.Blue
       Case Color.BgGreen : Return Presets.Green
       Case Color.BgCyan : Return Presets.Cyan
@@ -4553,8 +4553,8 @@ Public Enum Color As Short
   FgDarkRed = &H4
   FgDarkMagenta = &H5
   FgDarkYellow = &H6
-  FgGray = &H7
-  FgDarkGray = &H8
+  FgGrey = &H7
+  FgDarkGrey = &H8
   FgBlue = &H9
   FgGreen = &HA
   FgCyan = &HB
@@ -4571,8 +4571,8 @@ Public Enum Color As Short
   BgDarkRed = &H40
   BgDarkMagenta = &H50
   BgDarkYellow = &H60
-  BgGray = &H70
-  BgDarkGray = &H80
+  BgGrey = &H70
+  BgDarkGrey = &H80
   BgBlue = &H90
   BgGreen = &HA0
   BgCyan = &HB0

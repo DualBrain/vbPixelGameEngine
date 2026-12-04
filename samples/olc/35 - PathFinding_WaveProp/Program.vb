@@ -272,7 +272,7 @@ Class PathFinding_FlowFields
 
         Dim color = Presets.Blue
 
-        If m_obstacleMap(p(x, y)) Then color = Presets.Gray
+        If m_obstacleMap(p(x, y)) Then color = Presets.Grey
         If m_wave = m_flowFieldZ(p(x, y)) Then color = Presets.DarkCyan
         If x = m_startX AndAlso y = m_startY Then color = Presets.Green
         If x = m_endX AndAlso y = m_endY Then color = Presets.Red

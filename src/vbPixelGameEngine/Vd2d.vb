@@ -1,0 +1,158 @@
+﻿Public Structure Vd2d
+
+  Public x As Double
+  Public y As Double
+
+  Public Sub New(x As Double, y As Double)
+    Me.x = x
+    Me.y = y
+  End Sub
+
+  Public Sub New(v As Vd2d)
+    x = v.x
+    y = v.y
+  End Sub
+
+  Public Function Mag() As Double
+    Return Math.Sqrt(x * x + y * y)
+  End Function
+
+  Public Function Mag2() As Double
+    Return x * x + y * y
+  End Function
+
+  Public Function Norm() As Vd2d
+    Dim m = Mag()
+    Dim r = If(m <> 0, CDbl(1 / m), 0)
+    Return New Vd2d(x * r, y * r)
+  End Function
+
+  Public Function Perp() As Vd2d
+    Return New Vd2d(-y, x)
+  End Function
+
+  Public Function Floor() As Vd2d
+    Return New Vd2d(Math.Floor(x), Math.Floor(y))
+  End Function
+
+  Public Function Ceil() As Vd2d
+    Return New Vd2d(Math.Ceiling(x), Math.Ceiling(y))
+  End Function
+
+  Public Function [Max](v As Vd2d) As Vd2d
+    Return New Vd2d(Math.Max(x, v.x), Math.Max(y, v.y))
+  End Function
+
+  Public Function [Min](v As Vd2d) As Vd2d
+    Return New Vd2d(Math.Min(x, v.x), Math.Min(y, v.y))
+  End Function
+
+  Public Function Cart() As Vd2d
+    Return New Vd2d(Math.Cos(y) * x, Math.Sin(y) * x)
+  End Function
+
+  Public Function Polar() As Vd2d
+    Return New Vd2d(Mag(), Math.Atan2(y, x))
+  End Function
+
+  Public Function Clamp(v1 As Vd2d, v2 As Vd2d) As Vd2d
+    Return [Max](v1).Min(v2)
+  End Function
+
+  Public Function Lerp(v1 As Vd2d, t As Double) As Vd2d
+    Return Me * CDbl(1.0 - t) + (v1 * CDbl(t))
+  End Function
+
+  Public Function Dot(rhs As Vd2d) As Double
+    Return x * rhs.x + y * rhs.y
+  End Function
+
+  Public Function Cross(rhs As Vd2d) As Double
+    Return x * rhs.y - y * rhs.x
+  End Function
+
+  Public Shared Operator +(lhs As Vd2d, rhs As Vd2d) As Vd2d
+    Return New Vd2d(lhs.x + rhs.x, lhs.y + rhs.y)
+  End Operator
+
+  Public Shared Operator +(left As Vd2d, right As Double) As Vd2d
+    Return New Vd2d(left.x + right, left.y + right)
+  End Operator
+
+  Public Shared Operator +(left As Double, right As Vd2d) As Vd2d
+    Return New Vd2d(right.x + left, right.y + left)
+  End Operator
+
+  Public Shared Operator +(left As Vd2d, right As Vi2d) As Vd2d
+    Return New Vd2d(left.x + right.x, left.y + right.y)
+  End Operator
+
+  Public Shared Operator -(left As Vd2d, right As Vd2d) As Vd2d
+    Return New Vd2d(left.x - right.x, left.y - right.y)
+  End Operator
+
+  Public Shared Operator -(left As Vd2d, right As Vi2d) As Vd2d
+    Return New Vd2d(left.x - right.x, left.y - right.y)
+  End Operator
+
+  Public Shared Operator *(left As Vd2d, right As Double) As Vd2d
+    Return New Vd2d(left.x * right, left.y * right)
+  End Operator
+
+  Public Shared Operator *(left As Double, right As Vd2d) As Vd2d
+    Return New Vd2d(right.x * left, right.y * left)
+  End Operator
+
+  Public Shared Operator *(left As Vd2d, right As Vd2d) As Vd2d
+    Return New Vd2d(left.x * right.x, left.y * right.y)
+  End Operator
+
+  Public Shared Operator /(left As Vd2d, right As Double) As Vd2d
+    Return New Vd2d(left.x / right, left.y / right)
+  End Operator
+
+  Public Shared Operator /(left As Vd2d, right As Vd2d) As Vd2d
+    Return New Vd2d(left.x / right.x, left.y / right.y)
+  End Operator
+
+  Public Shared Operator +(lhs As Vd2d) As Vd2d
+    Return New Vd2d(+lhs.x, +lhs.y)
+  End Operator
+
+  Public Shared Operator -(lhs As Vd2d) As Vd2d
+    Return New Vd2d(-lhs.x, -lhs.y)
+  End Operator
+
+  Public Shared Operator =(lhs As Vd2d, rhs As Vd2d) As Boolean
+    Return (lhs.x = rhs.x AndAlso lhs.y = rhs.y)
+  End Operator
+
+  Public Shared Operator <>(lhs As Vd2d, rhs As Vd2d) As Boolean
+    Return (lhs.x <> rhs.x OrElse lhs.y <> rhs.y)
+  End Operator
+
+  Public Function Str() As String
+    Return $"({x},{y})"
+  End Function
+
+  Public Overrides Function ToString() As String
+    Return Str()
+  End Function
+
+  Public Shared Narrowing Operator CType(v As Vd2d) As Vi2d
+    Return New Vi2d(CInt(Fix(v.x)), CInt(Fix(v.y)))
+  End Operator
+
+  Public Shared Narrowing Operator CType(v As Vd2d) As Vf2d
+    Return New Vf2d(CSng(v.x), CSng(v.y))
+  End Operator
+
+  Public Shared Widening Operator CType(v As Vi2d) As Vd2d
+    Return New Vd2d(v.x, v.y)
+  End Operator
+
+  Public Shared Widening Operator CType(v As Vf2d) As Vd2d
+    Return New Vd2d(v.x, v.y)
+  End Operator
+
+End Structure

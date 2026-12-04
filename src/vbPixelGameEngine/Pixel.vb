@@ -3,7 +3,7 @@ Imports System.Runtime.InteropServices
 
 Public Enum Presets As UInteger
   White = &HFFFFFF
-  Gray = &HA9A9A9
+  Grey = &HA9A9A9
   Red = &HFF0000
   Yellow = &HFFFF00
   Green = &HFF00
@@ -32,6 +32,13 @@ Public Enum Presets As UInteger
   DarkCyan = &H8B8B
   DarkBlue = &H8B
   DarkMagenta = &H8B008B
+  VeryDarkGrey = &H404040
+  VeryDarkRed = &H400000
+  VeryDarkYellow = &H404000
+  VeryDarkGreen = &H4000
+  VeryDarkCyan = &H4040
+  VeryDarkBlue = &H40
+  VeryDarkMagenta = &H400040
 End Enum
 
 <StructLayout(LayoutKind.Explicit)>
@@ -77,6 +84,7 @@ Public Structure Pixel
 #Region "Presets"
 
   Public Shared ReadOnly Empty As New Pixel(0, 0, 0, &HFF)
+  Public Shared ReadOnly Blank As New Pixel(0, 0, 0, 0)
 
   Private Shared ReadOnly m_presetPixels As Dictionary(Of Presets, Pixel)
 

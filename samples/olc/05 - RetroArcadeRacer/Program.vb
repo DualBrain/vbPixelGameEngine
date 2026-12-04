@@ -149,7 +149,7 @@ Class RetroArcadeRacer
         Dim grassColor = If(Math.Sin(20.0F * Math.Pow(1.0F - perspective, 3) + m_distance * 0.1F) > 0.0F, Presets.Green, Presets.DarkGreen)
         Dim clipColor = If(Math.Sin(80.0F * Math.Pow(1.0F - perspective, 2) + m_distance) > 0.0F, Presets.Red, Presets.White)
 
-        Dim roadColor = If(trackSection - 1 = 0, Presets.White, Presets.Gray)
+        Dim roadColor = If(trackSection - 1 = 0, Presets.White, Presets.Grey)
 
         If x >= 0 AndAlso x < leftGrass Then Draw(x, row, grassColor)
         If x >= leftGrass AndAlso x < leftClip Then Draw(x, row, clipColor)

@@ -72,7 +72,7 @@ Friend Class Waves
           Case 5 : p = Presets.DarkMagenta
           Case 6 : p = Presets.Brown
           Case 7 : p = Presets.DarkGrey
-          Case 8 : p = Presets.Gray
+          Case 8 : p = Presets.Grey
           Case 9 : p = Presets.Blue
           Case 10 : p = Presets.Green
           Case 11 : p = Presets.Cyan

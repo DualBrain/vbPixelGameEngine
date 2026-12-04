@@ -322,7 +322,7 @@ Public Class Gfx3D
           If tex_w > m_DepthBuffer(i * Pge.ScreenWidth() + j) Then
             'Pge.Draw(j, i, spr.Sample(tex_u / tex_w, tex_v / tex_w))
             'm_DepthBuffer(i * Pge.ScreenWidth() + j) = tex_w
-            If (Pge.Draw(j, i, If(spr IsNot Nothing, spr.Sample(tex_u / tex_w, tex_v / tex_w), Presets.Gray))) Then
+            If (Pge.Draw(j, i, If(spr IsNot Nothing, spr.Sample(tex_u / tex_w, tex_v / tex_w), Presets.Grey))) Then
               m_DepthBuffer(i * Pge.ScreenWidth() + j) = tex_w
             End If
           End If
@@ -387,7 +387,7 @@ Public Class Gfx3D
           If tex_w > m_DepthBuffer(i * Pge.ScreenWidth() + j) Then
             'Pge.Draw(j, i, spr.Sample(tex_u / tex_w, tex_v / tex_w))
             'm_DepthBuffer(i * Pge.ScreenWidth() + j) = tex_w
-            If (Pge.Draw(j, i, If(spr IsNot Nothing, spr.Sample(tex_u / tex_w, tex_v / tex_w), Presets.Gray))) Then
+            If (Pge.Draw(j, i, If(spr IsNot Nothing, spr.Sample(tex_u / tex_w, tex_v / tex_w), Presets.Grey))) Then
               m_DepthBuffer(i * Pge.ScreenWidth() + j) = tex_w
             End If
           End If

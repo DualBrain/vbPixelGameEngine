@@ -1,4 +1,4 @@
-﻿Friend Class ResourceBuffer
+﻿Public Class ResourceBuffer
 
   Friend vMemory As Byte()
 

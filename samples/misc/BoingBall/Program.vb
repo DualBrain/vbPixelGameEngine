@@ -52,7 +52,7 @@ Friend Class BoingBall
 
     m_t += elapsedTime : If m_t < 1.0! / 60.0! Then Return True Else m_t -= 1.0! / 60.0!
 
-    Clear(Presets.Gray)
+    Clear(Presets.Grey)
 
     m_phase = (m_phase + If(m_right, 45.0 - m_dp, m_dp)) Mod 45.0
     m_x += If(m_right, m_dx, -m_dx)

@@ -191,7 +191,7 @@ Public Class ResourcePack
 
   End Function
 
-  Friend Function GetFileBuffer(filename As String) As ResourceBuffer
+  Public Function GetFileBuffer(filename As String) As ResourceBuffer
     Dim e = m_mapFiles(filename)
     Return New ResourceBuffer(m_baseFile, e.Offset, e.Size)
   End Function
