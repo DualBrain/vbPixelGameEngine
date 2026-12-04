@@ -2443,7 +2443,7 @@ Public MustInherit Class PixelGameEngine
       Dim r = a * p.R + c * d.R
       Dim g = a * p.G + c * d.G
       Dim b = a * p.B + c * d.B
-      Return m_drawTarget.SetPixel(x, y, New Pixel(CByte(r), CByte(g), CByte(b)))
+      Return m_drawTarget.SetPixel(x, y, New Pixel(CByte(Fix(r)), CByte(Fix(g)), CByte(Fix(b))))
     End If
 
     If m_pixelMode = Pixel.Mode.Custom Then
@@ -2511,7 +2511,7 @@ Public MustInherit Class PixelGameEngine
     End If
 
     ' Line is Funk-aye
-    Dim dx1 = MathF.Abs(dx) : Dim dy1 = MathF.Abs(dy)
+    Dim dx1 = Math.Abs(dx) : Dim dy1 = Math.Abs(dy)
     Dim px = 2 * dy1 - dx1 : Dim py = 2 * dx1 - dy1
 
     If dy1 <= dx1 Then
@@ -2526,7 +2526,7 @@ Public MustInherit Class PixelGameEngine
       End If
       If rol() Then Draw(x, y, p)
 
-      For i = 0 To xe - x
+      While x < xe
         x += 1
         If px < 0 Then
           px += 2 * dy1
@@ -2539,7 +2539,7 @@ Public MustInherit Class PixelGameEngine
           px += 2 * (dy1 - dx1)
         End If
         If rol() Then Draw(x, y, p)
-      Next
+      End While
 
     Else
 
@@ -2553,7 +2553,7 @@ Public MustInherit Class PixelGameEngine
       End If
       If rol() Then Draw(x, y, p)
 
-      For i = 0 To ye - y
+      While y < ye
         y += 1
         If py <= 0 Then
           py += 2 * dx1
@@ -2566,7 +2566,7 @@ Public MustInherit Class PixelGameEngine
           py += 2 * (dx1 - dy1)
         End If
         If rol() Then Draw(x, y, p)
-      Next
+      End While
 
     End If
 
@@ -3059,7 +3059,6 @@ next4:
             For js = 0 To scale - 1
               Dim dx = x + (i * scale) + iIs
               Dim dy = y + (j * scale) + js
-              If dx < 0 OrElse dy < 0 OrElse dx > ScreenWidth - 1 OrElse dy > ScreenHeight - 1 Then Continue For
               Draw(dx, dy, sprite.GetPixel(i, j))
             Next
           Next
@@ -3069,7 +3068,6 @@ next4:
       For i = 0 To sprite.Width - 1
         For j = 0 To sprite.Height - 1
           Dim dx = x + i, dy = y + j
-          If dx < 0 OrElse dy < 0 OrElse dx > ScreenWidth - 1 OrElse dy > ScreenHeight - 1 Then Continue For
           Draw(dx, dy, sprite.GetPixel(i, j))
         Next
       Next

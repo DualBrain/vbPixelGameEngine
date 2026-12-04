@@ -174,7 +174,7 @@ Public Class Sprite
         If OperatingSystem.IsLinux Then Dim t = p.R : p.R = p.B : p.B = t
         Return p
       Else
-        Return New Pixel(0, 0, 0, &HFF)
+        Return New Pixel(0, 0, 0, 0)
       End If
     Else
       Dim p = m_pixelColData(Math.Abs(y Mod Height) * Width + Math.Abs(x Mod Width))
