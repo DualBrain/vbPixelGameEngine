@@ -17,17 +17,19 @@
     y = v.y
   End Sub
 
-  Public Function Mag() As Integer
-    Return CInt(Fix(MathF.Sqrt(x * x + y * y)))
+  Public Function Mag() As Single
+    Return MathF.Sqrt(x * x + y * y)
   End Function
 
   Public Function Mag2() As Integer
     Return x * x + y * y
   End Function
 
-  Public Function Norm() As Vi2d
-    Dim r = CInt(1 / Mag())
-    Return New Vi2d(x * r, y * r)
+  ''' <summary>Returns the unit vector in this direction. The result is a <see cref="Vf2d"/> because a unit vector can't be represented with integer components.</summary>
+  Public Function Norm() As Vf2d
+    Dim m = Mag()
+    Dim r = If(m <> 0, 1.0F / m, 0.0F)
+    Return New Vf2d(x * r, y * r)
   End Function
 
   Public Function Perp() As Vi2d
@@ -55,7 +57,7 @@
   End Function
 
   Public Function Polar() As Vi2d ' Turned on project-wide Option Strict; had to add CInt()?
-    Return New Vi2d(Mag(), CInt(MathF.Atan2(y, x)))
+    Return New Vi2d(CInt(Mag()), CInt(MathF.Atan2(y, x)))
   End Function
 
   Public Function Clamp(v1 As Vi2d, v2 As Vi2d) As Vi2d

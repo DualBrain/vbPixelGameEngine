@@ -26,20 +26,20 @@ Dim copy As New Vi2d(pos)
 
 ### Mag / Mag2
 ```vb
-Public Function Mag() As Integer
+Public Function Mag() As Single
 Public Function Mag2() As Integer
 ```
 Get the magnitude (length) of the vector.
 
-**Returns:** Magnitude (Mag2 is squared, faster)
+**Returns:** Magnitude as a `Single` (`Mag2` is the squared magnitude as an `Integer`, and is faster)
 
 ### Norm
 ```vb
-Public Function Norm() As Vi2d
+Public Function Norm() As Vf2d
 ```
 Get the normalized (unit length) vector.
 
-**Returns:** Normalized vector
+**Returns:** Normalized vector as a `Vf2d` (a unit vector can't be represented with integer components). A zero vector returns `(0, 0)`.
 
 ### Perp
 ```vb
@@ -155,8 +155,8 @@ Dim dot As Integer = a.Dot(b)   ' 10*5 + 20*15 = 350
 Dim cross As Integer = a.Cross(b) ' 10*15 - 20*5 = 50
 
 ' Normalization
-Dim unit As Vi2d = a.Norm()
+Dim unit As Vf2d = a.Norm()
 
 ' Distance
-Dim distance As Integer = (a - b).Mag()
+Dim distance As Single = (a - b).Mag()
 ```
