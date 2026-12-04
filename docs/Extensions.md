@@ -26,6 +26,19 @@ QB64.PSET(100, 100)
 QB64.LINE(0, 0, 100, 100)
 ```
 
+### SpecBAS
+Helpers modeled on SpecBAS (the ZX Spectrum-style BASIC): a 256-color palette, ink/paper state and an angle mode.
+
+**Key Functions:**
+- `INK(i)`, `PAPER(i)`, `CLS()`, `CLS(i)` - Select colors by palette index (indexes wrap into 0 to 255) and clear the screen
+- `PLOT(x, y)`, `PLOT(ink, x, y)`, `PLOT(array)` - Plot pixels
+- `RADIANS()`, `DEGREES()`, `TURNS()`, `GRADIANS()` - Select the angle mode used by `SIN`, `COS`, `TAN`; `ATN`, `ASN` and `ACS` return angles in that mode
+- `INC(n, amount, min, max)`, `DEC(n, amount, min, max)` - Add or subtract, wrapping round between `min` and `max`
+- `NOISE(x, y, z)`, `OCTNOISE(x, y, z, octaves, persistence)` - Perlin noise in the range 0 to 1
+- `MAP`, `MID`, `CEIL`, `ABS`, `SQR`, `RGBTOINT`, `MSECS`, `SCRW`, `SCRH` - Other helpers
+- `SpecBAS.Palette` - The 256-color palette
+
+
 ### Gfx2D
 2D graphics utilities including collision detection and geometric operations.
 

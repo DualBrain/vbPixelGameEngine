@@ -17,20 +17,25 @@
     Gradians
   End Enum
 
+  ''' <summary>Wraps a palette index into 0 to 255 (negative values wrap round from the top).</summary>
+  Private Shared Function Wrap(index As Integer) As Integer
+    Return ((index Mod 256) + 256) Mod 256
+  End Function
+
   Public Shared Sub CLS()
     Pge.Clear(Palette(m_paper))
   End Sub
 
   Public Shared Sub CLS(ink As Integer)
-    Pge.Clear(Palette(ink))
+    Pge.Clear(Palette(Wrap(ink)))
   End Sub
 
   Public Shared Sub INK(index As Integer)
-    m_ink = index Mod 256
+    m_ink = Wrap(index)
   End Sub
 
   Public Shared Sub PAPER(index As Integer)
-    m_paper = index Mod 256
+    m_paper = Wrap(index)
   End Sub
 
   Public Shared Function SCRH() As Integer
@@ -46,10 +51,10 @@
   End Sub
 
   Public Shared Function RGBTOINT(r As Double, g As Double, b As Double) As Integer
-    Dim rr = CInt(r) : If rr < 0 Then rr = 0 Else If rr > 255 Then rr = 255
-    Dim gg = CInt(g) : If gg < 0 Then gg = 0 Else If gg > 255 Then gg = 255
-    Dim bb = CInt(b) : If bb < 0 Then bb = 0 Else If bb > 255 Then bb = 255
-    Return rr << 16 + gg << 8 + bb
+    Dim rr = CInt(Math.Clamp(Math.Truncate(r), 0, 255))
+    Dim gg = CInt(Math.Clamp(Math.Truncate(g), 0, 255))
+    Dim bb = CInt(Math.Clamp(Math.Truncate(b), 0, 255))
+    Return (rr << 16) Or (gg << 8) Or bb
   End Function
 
   Public Shared Sub RADIANS()
@@ -144,6 +149,14 @@
     Return Math.Cos(v)
   End Function
 
+  Public Shared Function ACS(n As Single) As Single
+    Return RadToAngle(MathF.Acos(n))
+  End Function
+
+  Public Shared Function ACS(n As Double) As Double
+    Return RadToAngle(Math.Acos(n))
+  End Function
+
   Public Shared Function CEIL(n As Single) As Integer
     Return CInt(Fix(MathF.Ceiling(n)))
   End Function
@@ -153,23 +166,19 @@
   End Function
 
   Public Shared Function ATN(n As Single) As Single
-    Dim v = AngleToRad(n)
-    Return MathF.Atan(v)
+    Return RadToAngle(MathF.Atan(n))
   End Function
 
   Public Shared Function ATN(n As Double) As Double
-    Dim v = AngleToRad(n)
-    Return Math.Atan(v)
+    Return RadToAngle(Math.Atan(n))
   End Function
 
   Public Shared Function ASN(n As Single) As Single
-    Dim v = AngleToRad(n)
-    Return MathF.Asin(v)
+    Return RadToAngle(MathF.Asin(n))
   End Function
 
   Public Shared Function ASN(n As Double) As Double
-    Dim v = AngleToRad(n)
-    Return Math.Asin(v)
+    Return RadToAngle(Math.Asin(n))
   End Function
 
   Public Shared Function TAN(n As Single) As Single
@@ -212,33 +221,34 @@
 
 #Region "DEC"
 
+  ''' <summary>Subtracts amount, wrapping to max when the result passes min.</summary>
   Public Shared Sub DEC(ByRef n As Byte, Optional amount As Byte = 1, Optional min As Byte = Byte.MinValue, Optional max As Byte = Byte.MaxValue)
-    n += amount
-    If n < min Then n = max
+    Dim v As Long = CType(n, Long) - CType(amount, Long)
+    If v < CType(min, Long) Then n = max Else n = CByte(v)
   End Sub
 
   Public Shared Sub DEC(ByRef n As Short, Optional amount As Short = 1, Optional min As Short = Short.MinValue, Optional max As Short = Short.MaxValue)
-    n += amount
-    If n < min Then n = max
+    Dim v As Long = CType(n, Long) - CType(amount, Long)
+    If v < CType(min, Long) Then n = max Else n = CShort(v)
   End Sub
 
   Public Shared Sub DEC(ByRef n As Integer, Optional amount As Integer = 1, Optional min As Integer = Integer.MinValue, Optional max As Integer = Integer.MaxValue)
-    n += amount
-    If n < min Then n = max
+    Dim v As Long = CType(n, Long) - CType(amount, Long)
+    If v < CType(min, Long) Then n = max Else n = CInt(v)
   End Sub
 
   Public Shared Sub DEC(ByRef n As Long, Optional amount As Long = 1, Optional min As Long = Long.MinValue, Optional max As Long = Long.MaxValue)
-    n += amount
-    If n < min Then n = max
+    Dim v As Decimal = CType(n, Decimal) - CType(amount, Decimal)
+    If v < CType(min, Decimal) Then n = max Else n = CLng(v)
   End Sub
 
   Public Shared Sub DEC(ByRef n As Single, Optional amount As Single = 1, Optional min As Single = Single.MinValue, Optional max As Single = Single.MaxValue)
-    n += amount
+    n -= amount
     If n < min Then n = max
   End Sub
 
   Public Shared Sub DEC(ByRef n As Double, Optional amount As Double = 1, Optional min As Double = Double.MinValue, Optional max As Double = Double.MaxValue)
-    n += amount
+    n -= amount
     If n < min Then n = max
   End Sub
 
@@ -246,24 +256,25 @@
 
 #Region "INC"
 
+  ''' <summary>Adds amount, wrapping to min when the result passes max.</summary>
   Public Shared Sub INC(ByRef n As Byte, Optional amount As Byte = 1, Optional min As Byte = Byte.MinValue, Optional max As Byte = Byte.MaxValue)
-    n += amount
-    If n > max Then n = min
+    Dim v As Long = CType(n, Long) + CType(amount, Long)
+    If v > CType(max, Long) Then n = min Else n = CByte(v)
   End Sub
 
   Public Shared Sub INC(ByRef n As Short, Optional amount As Short = 1, Optional min As Short = Short.MinValue, Optional max As Short = Short.MaxValue)
-    n += amount
-    If n > max Then n = min
+    Dim v As Long = CType(n, Long) + CType(amount, Long)
+    If v > CType(max, Long) Then n = min Else n = CShort(v)
   End Sub
 
   Public Shared Sub INC(ByRef n As Integer, Optional amount As Integer = 1, Optional min As Integer = Integer.MinValue, Optional max As Integer = Integer.MaxValue)
-    n += amount
-    If n > max Then n = min
+    Dim v As Long = CType(n, Long) + CType(amount, Long)
+    If v > CType(max, Long) Then n = min Else n = CInt(v)
   End Sub
 
   Public Shared Sub INC(ByRef n As Long, Optional amount As Long = 1, Optional min As Long = Long.MinValue, Optional max As Long = Long.MaxValue)
-    n += amount
-    If n > max Then n = min
+    Dim v As Decimal = CType(n, Decimal) + CType(amount, Decimal)
+    If v > CType(max, Decimal) Then n = min Else n = CLng(v)
   End Sub
 
   Public Shared Sub INC(ByRef n As Single, Optional amount As Single = 1, Optional min As Single = Single.MinValue, Optional max As Single = Single.MaxValue)
@@ -282,7 +293,7 @@
                                                              New Pixel(&H0, &H0, &HB0, &HFF), ' Blue
                                                              New Pixel(&HB0, &H0, &H0, &HFF), ' Red
                                                              New Pixel(&HB0, &H0, &HB0, &HFF), ' Magenta
-                                                             New Pixel(&HB0, &HB0, &H0, &HFF), ' Green
+                                                             New Pixel(&H0, &HB0, &H0, &HFF), ' Green
                                                              New Pixel(&H0, &HB0, &HB0, &HFF), ' Cyan
                                                              New Pixel(&HB0, &HB0, &H0, &HFF), ' Yellow
                                                              New Pixel(&HC0, &HC0, &HC0, &HFF), ' White
@@ -502,7 +513,7 @@
                                                              New Pixel() With {.B = &H66, .G = &HFF, .R = &HFF, .A = &HFF},
                                                              New Pixel() With {.B = &H99, .G = &HFF, .R = &HFF, .A = &HFF},
                                                              New Pixel() With {.B = &HCC, .G = &HFF, .R = &HFF, .A = &HFF},
-                                                             New Pixel() With {.B = &H0, .G = &H0, .R = &H0, .A = &HFE},
+                                                             New Pixel() With {.B = &H0, .G = &H0, .R = &H0, .A = &HFF},
                                                              New Pixel() With {.B = &H8, .G = &H8, .R = &H8, .A = &HFF},
                                                              New Pixel() With {.B = &H10, .G = &H10, .R = &H10, .A = &HFF},
                                                              New Pixel() With {.B = &H18, .G = &H18, .R = &H18, .A = &HFF},
@@ -518,7 +529,7 @@
                                                              New Pixel() With {.B = &H68, .G = &H68, .R = &H68, .A = &HFF},
                                                              New Pixel() With {.B = &H70, .G = &H70, .R = &H70, .A = &HFF},
                                                              New Pixel() With {.B = &H78, .G = &H78, .R = &H78, .A = &HFF},
-                                                             New Pixel() With {.B = &H80, .G = &H80, .R = &H80, .A = &HFE},
+                                                             New Pixel() With {.B = &H80, .G = &H80, .R = &H80, .A = &HFF},
                                                              New Pixel() With {.B = &H88, .G = &H88, .R = &H88, .A = &HFF},
                                                              New Pixel() With {.B = &H90, .G = &H90, .R = &H90, .A = &HFF},
                                                              New Pixel() With {.B = &H98, .G = &H98, .R = &H98, .A = &HFF},
@@ -740,14 +751,13 @@
   End Sub
 
   Public Shared Sub PLOT(ink As Double, x As Double, y As Double)
-    Dim c = CInt(ink) Mod 256
-    Pge.Draw(x, y, Palette(c))
+    Pge.Draw(x, y, Palette(Wrap(CInt(Fix(ink)))))
   End Sub
 
   Public Shared Sub PLOT(a(,) As Double)
     For i = 0 To UBound(a, 1)
       Dim x = a(i, 1), y = a(i, 2)
-      Dim c = If(UBound(a, 2) > 2, CInt(a(i, 3)) Mod 256, m_ink)
+      Dim c = If(UBound(a, 2) > 2, Wrap(CInt(Fix(a(i, 3)))), m_ink)
       Pge.Draw(x, y, Palette(c))
     Next
   End Sub
@@ -793,7 +803,7 @@
   End Function
 
   Public Shared Function MSECS() As Integer
-    Return CInt(Fix((Microsoft.VisualBasic.DateAndTime.Timer * 1000)))
+    Return CInt(Environment.TickCount64 And &H7FFFFFFFL)
   End Function
 
 End Class
