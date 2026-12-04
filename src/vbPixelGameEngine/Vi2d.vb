@@ -106,42 +106,6 @@
     Return New Vi2d(CInt(Fix(left.x / right.x)), CInt(Fix(left.y / right.y)))
   End Operator
 
-  'Public Shared Operator +=(left As Vi2d, right As Vi2d) As Vi2d
-  '  left.x += right.x
-  '  left.y += right.y
-  '  Return left
-  'End Operator
-
-  'Public Shared Operator -=(left As Vi2d, right As Vi2d) As Vi2d
-  '  left.x -= right.x
-  '  left.y -= right.y
-  '  Return left
-  'End Operator
-
-  'Public Shared Operator *=(left As Vi2d, right As Integer) As Vi2d
-  '  left.x *= right
-  '  left.y *= right
-  '  Return left
-  'End Operator
-
-  'Public Shared Operator /=(left As Vi2d, right As Integer) As Vi2d
-  '  left.x /= right
-  '  left.y /= right
-  '  Return left
-  'End Operator
-
-  'Public Shared Operator *=(left As Vi2d, right As Vi2d) As Vi2d
-  '  left.x *= right.x
-  '  left.y *= right.y
-  '  Return left
-  'End Operator
-
-  'Public Shared Operator /=(left As Vi2d, right As Vi2d) As Vi2d
-  '  left.x /= right.x
-  '  left.y /= right.y
-  '  Return left
-  'End Operator
-
   Public Shared Operator +(lhs As Vi2d) As Vi2d
     Return New Vi2d(+lhs.x, +lhs.y)
   End Operator

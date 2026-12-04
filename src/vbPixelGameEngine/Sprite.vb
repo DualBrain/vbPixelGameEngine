@@ -3,10 +3,6 @@ Imports System.Drawing
 
 Public Class Sprite
 
-#If PGE_DBG_OVERDRAW Then
-  Private Shared nOverdrawCount As Integer
-#End If
-
   Private m_pixelColData As Pixel()
   Private m_modeSample As Mode = Mode.Normal
 

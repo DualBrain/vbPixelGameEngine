@@ -2768,9 +2768,6 @@ Public MustInherit Class PixelGameEngine
     For i = 0 To pixels - 1
       m(i) = p
     Next
-#If PGE_DBG_OVERDRAW Then
-    Sprite.nOverdrawCount += pixels
-#End If
   End Sub
 
   Public Sub FillRect(pos As Vi2d, size As Vi2d)
