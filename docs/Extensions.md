@@ -63,11 +63,13 @@ Affine 2D sprite transforms (port of olcPGEX_Graphics2D).
 
 **Example:**
 ```vb
+SetPixelMode(Pixel.Mode.Alpha) ' Pixels outside the sprite are transparent
 Dim t As New Gfx2D.Transform2D
-t.Translate(-sprite.Width / 2, -sprite.Height / 2)
+t.Translate(-sprite.Width / 2.0F, -sprite.Height / 2.0F)
 t.Rotate(angle)
 t.Translate(100, 100)
 Gfx2D.DrawSprite(sprite, t)
+SetPixelMode(Pixel.Mode.Normal)
 ```
 See the `34 - SpriteTransforms` sample.
 
