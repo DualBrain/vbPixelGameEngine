@@ -1,7 +1,4 @@
-﻿Imports System.Drawing.Drawing2D
-Imports System.IO
-Imports System.Runtime.Intrinsics.X86
-Imports System.Text.RegularExpressions
+﻿Imports System.IO
 
 Namespace QuickGui
 
@@ -89,7 +86,12 @@ Namespace QuickGui
     ''' Draws the control using "decal" based GPU operations
     ''' </summary>
     ''' <param name="pge"></param>
-    Public MustOverride Sub DrawDecal(pge As PixelGameEngine)
+    ''' <summary>
+    ''' Draws the control as a "decal". olcPixelGameEngine 1.24 has no decals, so this draws it with <see cref="Draw"/>
+    ''' </summary>
+    Public Overridable Sub DrawDecal(pge As PixelGameEngine)
+      Draw(pge)
+    End Sub
 
   End Class
 
@@ -272,34 +274,6 @@ Namespace QuickGui
       End Select
     End Sub
 
-    Public Overrides Sub DrawDecal(pge As PixelGameEngine)
-
-      Throw New NotImplementedException
-
-      'If Not Visible Then Return
-
-      'If HasBackground Then
-      '  pge.FillRectDecal(Position + New Vf2d(1, 1), Size - New Vf2d(2, 2), m_manager.NormalColor)
-      'End If
-
-      'If HasBorder Then
-      '  pge.SetDecalMode(DecalMode.WIREFRAME)
-      '  pge.FillRectDecal(Position + New Vf2d(1, 1), Size - New Vf2d(2, 2), m_manager.BorderColor)
-      '  pge.SetDecalMode(DecalMode.NORMAL)
-      'End If
-
-      'Dim vText = pge.GetTextSizeProp(Text)
-      'Select Case Alignment
-      '  Case Alignment.Left
-      '    pge.DrawStringPropDecal(New Vf2d(Position.x + 2.0F, Position.y + (Size.y - vText.y) * 0.5F), Text, m_manager.TextColor)
-      '  Case Alignment.Center
-      '    pge.DrawStringPropDecal(Position + (Size - vText) * 0.5F, Text, m_manager.TextColor)
-      '  Case Alignment.Right
-      '    pge.DrawStringPropDecal(New Vf2d(Position.x + Size.x - vText.x - 2.0F, Position.y + (Size.y - vText.y) * 0.5F), Text, m_manager.TextColor)
-      'End Select
-
-    End Sub
-
   End Class
 
   Public Class TextBox
@@ -371,41 +345,24 @@ Namespace QuickGui
       End If
 
       Dim vText = pge.GetTextSizeProp(Text)
+      Dim vTextPos As Vf2d
       Select Case Alignment
-        Case Alignment.Left
-          pge.DrawStringProp(New Vf2d(Position.x + 2.0F, Position.y + (Size.y - vText.y) * 0.5F), Text, m_manager.TextColor)
         Case Alignment.Center
-          pge.DrawStringProp(Position + (Size - vText) * 0.5F, Text, m_manager.TextColor)
+          vTextPos = Position + (Size - vText) * 0.5F
         Case Alignment.Right
-          pge.DrawStringProp(New Vf2d(Position.x + Size.x - vText.x - 2.0F, Position.y + (Size.y - vText.y) * 0.5F), Text, m_manager.TextColor)
+          vTextPos = New Vf2d(Position.x + Size.x - vText.x - 2.0F, Position.y + (Size.y - vText.y) * 0.5F)
+        Case Else
+          vTextPos = New Vf2d(Position.x + 2.0F, Position.y + (Size.y - vText.y) * 0.5F)
       End Select
-    End Sub
 
-    Public Overrides Sub DrawDecal(pge As PixelGameEngine)
+      If m_textEdit AndAlso pge.IsTextEntryEnabled() Then
+        ' Draw the cursor
+        Dim i = Math.Min(pge.TextEntryGetCursor(), Text.Length)
+        Dim vCursorPos = pge.GetTextSizeProp(Text.Substring(0, i))
+        pge.FillRect(New Vf2d(vTextPos.x + vCursorPos.x, Position.y + (Size.y - 10.0F) * 0.5F), New Vf2d(2, 10), m_manager.TextColor)
+      End If
 
-      Throw New NotImplementedException
-
-      'If Not Visible Then Return
-
-      'If HasBackground Then
-      '  pge.FillRectDecal(Position + New Vf2d(1, 1), Size - New Vf2d(2, 2), m_manager.NormalColor)
-      'End If
-
-      'If HasBorder Then
-      '  pge.SetDecalMode(DecalMode.WIREFRAME)
-      '  pge.FillRectDecal(Position + New Vf2d(1, 1), Size - New Vf2d(2, 2), m_manager.BorderColor)
-      '  pge.SetDecalMode(DecalMode.NORMAL)
-      'End If
-
-      'Dim vText = pge.GetTextSizeProp(Text)
-      'Select Case Alignment
-      '  Case Alignment.Left
-      '    pge.DrawStringPropDecal(New Vf2d(Position.x + 2.0F, Position.y + (Size.y - vText.y) * 0.5F), Text, m_manager.TextColor)
-      '  Case Alignment.Centre
-      '    pge.DrawStringPropDecal(Position + (Size - vText) * 0.5F, Text, m_manager.TextColor)
-      '  Case Alignment.Right
-      '    pge.DrawStringPropDecal(New Vf2d(Position.x + Size.x - vText.x - 2.0F, Position.y + (Size.y - vText.y) * 0.5F), Text, m_manager.TextColor)
-      'End Select
+      pge.DrawStringProp(vTextPos, Text, m_manager.TextColor)
 
     End Sub
 
@@ -462,7 +419,6 @@ Namespace QuickGui
           Pressed = pge.GetMouse(PixelGameEngine.Mouse.Left).Pressed
           If Pressed Then
             m_state = State.Click
-            RaiseEvent Clicked(Me, EventArgs.Empty)
           End If
 
           Held = pge.GetMouse(PixelGameEngine.Mouse.Left).Held
@@ -475,7 +431,7 @@ Namespace QuickGui
         Released = pge.GetMouse(PixelGameEngine.Mouse.Left).Released
         If Released Then
           m_state = State.Normal
-          RaiseEvent Clicked(Me, EventArgs.Empty)
+          RaiseEvent Clicked(Me, EventArgs.Empty) ' once per click, when the button is released
         End If
       End If
 
@@ -504,32 +460,6 @@ Namespace QuickGui
 
     End Sub
 
-    Public Overrides Sub DrawDecal(pge As PixelGameEngine)
-
-      Throw New NotImplementedException
-
-      'If Not Visible Then
-      '  Return
-      'End If
-
-      'Select Case m_state
-      '  Case State.Disabled
-      '    pge.FillRectDecal(Position + New Vf2d(1, 1), Size - New Vf2d(2, 2), m_manager.DisableColor)
-      '  Case State.Normal, State.Hover
-      '    pge.FillRectDecal(Position + New Vf2d(1, 1), Size - New Vf2d(2, 2), Pixel.Lerp(m_manager.NormalColor, m_manager.HoverColor, m_transition))
-      '  Case State.Click
-      '    pge.FillRectDecal(Position + New Vf2d(1, 1), Size - New Vf2d(2, 2), m_manager.ClickColor)
-      'End Select
-
-      'pge.SetDecalMode(DecalMode.WIREFRAME)
-      'pge.FillRectDecal(Position + New Vf2d(1, 1), Size - New Vf2d(2, 2), m_manager.BorderColor)
-      'pge.SetDecalMode(DecalMode.NORMAL)
-
-      'Dim vText = pge.GetTextSizeProp(Text)
-      'pge.DrawStringPropDecal(Position + (Size - vText) * 0.5F, Text, m_manager.TextColor)
-
-    End Sub
-
   End Class
 
   Public Class ImageButton
@@ -542,18 +472,9 @@ Namespace QuickGui
 
     Public Property Icon As Sprite 'Renderable
 
-    Public Overrides Sub Update(pge As PixelGameEngine)
-    End Sub
-
     Public Overrides Sub Draw(pge As PixelGameEngine)
       MyBase.Draw(pge)
       pge.DrawSprite(Position + New Vi2d(4, 4), Icon) '.Sprite())
-    End Sub
-
-    Public Overrides Sub DrawDecal(pge As PixelGameEngine)
-      Throw New NotImplementedException
-      'MyBase.DrawDecal(pge)
-      'pge.DrawDecal(Position + New Vi2d(4, 4), Icon.Decal())
     End Sub
 
   End Class
@@ -587,10 +508,6 @@ Namespace QuickGui
       End If
     End Sub
 
-    Public Overrides Sub DrawDecal(pge As PixelGameEngine)
-      Throw New NotImplementedException
-    End Sub
-
   End Class
 
   Public Class ImageCheckBox
@@ -614,10 +531,6 @@ Namespace QuickGui
       If Checked Then
         pge.DrawRect(Position + New Vf2d(2, 2), Size - New Vi2d(5, 5), m_manager.BorderColor)
       End If
-    End Sub
-
-    Public Overrides Sub DrawDecal(pge As PixelGameEngine)
-      Throw New NotImplementedException
     End Sub
 
   End Class
@@ -665,6 +578,11 @@ Namespace QuickGui
     ''' <returns></returns>
     Public Property MaximumPosition As Vf2d
 
+    ''' <summary>Where the handle is between the two positions, 0 to 1 (0 if the range is empty, as for an empty list box).</summary>
+    Private Function SliderFraction() As Single
+      Return If(Maximum <> Minimum, (Value - Minimum) / (Maximum - Minimum), 0.0F)
+    End Function
+
     Public Overrides Sub Update(pge As PixelGameEngine)
 
       If m_state = State.Disabled OrElse Not Visible Then
@@ -681,8 +599,8 @@ Namespace QuickGui
         Value = u * (Maximum - Minimum) + Minimum
         Held = True
       Else
-        Dim vSliderPos = MinimumPosition + (MaximumPosition - MinimumPosition) * ((Value - Minimum) / (Maximum - Minimum))
-        If (vMouse - vSliderPos).Mag2() <= CInt(m_manager.GrabRadius) * CInt(m_manager.GrabRadius) Then
+        Dim vSliderPos = MinimumPosition + (MaximumPosition - MinimumPosition) * SliderFraction()
+        If (vMouse - vSliderPos).Mag2() <= CInt(Fix(m_manager.GrabRadius)) * CInt(Fix(m_manager.GrabRadius)) Then
           m_transition += fElapsedTime * m_manager.HoverSpeedOn
           m_state = State.Hover
           If pge.GetMouse(PixelGameEngine.Mouse.Left).Pressed Then
@@ -705,7 +623,7 @@ Namespace QuickGui
         Held = False
       End If
 
-      Value = Math.Clamp(Value, Minimum, Maximum)
+      Value = Math.Min(Math.Max(Value, Minimum), Maximum) ' unlike Math.Clamp, does not throw if Minimum > Maximum
       m_transition = Math.Clamp(m_transition, 0.0F, 1.0F)
 
     End Sub
@@ -717,44 +635,18 @@ Namespace QuickGui
       End If
 
       pge.DrawLine(MinimumPosition, MaximumPosition, m_manager.BorderColor)
-      Dim vSliderPos = MinimumPosition + (MaximumPosition - MinimumPosition) * ((Value - Minimum) / (Maximum - Minimum))
+      Dim vSliderPos = MinimumPosition + (MaximumPosition - MinimumPosition) * SliderFraction()
 
       Select Case m_state
         Case State.Disabled
-          pge.FillCircle(vSliderPos, CInt(m_manager.GrabRadius), m_manager.DisableColor)
+          pge.FillCircle(vSliderPos, CInt(Fix(m_manager.GrabRadius)), m_manager.DisableColor)
         Case State.Normal, State.Hover
-          pge.FillCircle(vSliderPos, CInt(m_manager.GrabRadius), Pixel.Lerp(m_manager.NormalColor, m_manager.HoverColor, m_transition))
+          pge.FillCircle(vSliderPos, CInt(Fix(m_manager.GrabRadius)), Pixel.Lerp(m_manager.NormalColor, m_manager.HoverColor, m_transition))
         Case State.Click
-          pge.FillCircle(vSliderPos, CInt(m_manager.GrabRadius), m_manager.ClickColor)
+          pge.FillCircle(vSliderPos, CInt(Fix(m_manager.GrabRadius)), m_manager.ClickColor)
       End Select
 
-      pge.DrawCircle(vSliderPos, CInt(m_manager.GrabRadius), m_manager.BorderColor)
-
-    End Sub
-
-    Public Overrides Sub DrawDecal(pge As PixelGameEngine)
-
-      Throw New NotImplementedException
-
-      'If Not Visible Then
-      '  Return
-      'End If
-
-      'pge.DrawLineDecal(MinimumPosition, MaximumPosition, m_manager.BorderColor)
-      'Dim vSliderPos = MinimumPosition + (MaximumPosition - MinimumPosition) * ((Value - Minimum) / (Maximum - Minimum))
-
-      'Select Case m_state
-      '  Case State.Disabled
-      '    pge.FillRectDecal(vSliderPos - New Vf2d(m_manager.GrabRadius, m_manager.GrabRadius), New Vf2d(m_manager.GrabRadius, m_manager.GrabRadius) * 2.0F, m_manager.DisableColor)
-      '  Case State.Normal, State.Hover
-      '    pge.FillRectDecal(vSliderPos - New Vf2d(m_manager.GrabRadius, m_manager.GrabRadius), New Vf2d(m_manager.GrabRadius, m_manager.GrabRadius) * 2.0F, Pixel.Lerp(m_manager.NormalColor, m_manager.HoverColor, m_transition))
-      '  Case State.Click
-      '    pge.FillRectDecal(vSliderPos - New Vf2d(m_manager.GrabRadius, m_manager.GrabRadius), New Vf2d(m_manager.GrabRadius, m_manager.GrabRadius) * 2.0F, m_manager.ClickColor)
-      'End Select
-
-      'pge.SetDecalMode(DecalMode.WIREFRAME)
-      'pge.FillRectDecal(vSliderPos - New Vf2d(m_manager.GrabRadius, m_manager.GrabRadius), New Vf2d(m_manager.GrabRadius, m_manager.GrabRadius) * 2.0F, m_manager.BorderColor)
-      'pge.SetDecalMode(DecalMode.NORMAL)
+      pge.DrawCircle(vSliderPos, CInt(Fix(m_manager.GrabRadius)), m_manager.BorderColor)
 
     End Sub
 
@@ -766,9 +658,10 @@ Namespace QuickGui
     Public Sub New(manager As Manager, list As List(Of String), pos As Vf2d, size As Vf2d)
       MyBase.New(manager)
       Me.List = list
+      Group = New Manager()
       Group.CopyThemeFrom(m_manager)
       Position = pos
-      size = size
+      Me.Size = size
       Slider = New Slider(Group,
                           New Vf2d(pos.x + size.x - m_manager.GrabRadius - 1, pos.y + m_manager.GrabRadius + 1),
                           New Vf2d(pos.x + size.x - m_manager.GrabRadius - 1, pos.y + size.y - m_manager.GrabRadius - 1),
@@ -821,11 +714,11 @@ Namespace QuickGui
       Dim vMouse = pge.GetMousePos() - Position + New Vi2d(2, 0)
       If pge.GetMouse(PixelGameEngine.Mouse.Left).Pressed Then
         If vMouse.x >= 0 AndAlso vMouse.x < Size.x - (Group.GrabRadius * 2) AndAlso vMouse.y >= 0 AndAlso vMouse.y < Size.y Then
-          SelectedItem = CInt(Slider.Value + vMouse.y / 10)
+          SelectedItem = CInt(Fix(Slider.Value + vMouse.y / 10))
         End If
       End If
 
-      SelectedItem = Math.Clamp(SelectedItem, 0, List.Count - 1)
+      SelectedItem = If(List.Count > 0, Math.Clamp(SelectedItem, 0, List.Count - 1), 0)
 
       SelectionChanged = SelectedItem <> PreviouslySelectedItem
 
@@ -846,15 +739,15 @@ Namespace QuickGui
         pge.DrawRect(Position, Size - New Vf2d(1, 1), m_manager.BorderColor)
       End If
 
-      Dim idx0 As UInteger = CUInt(Slider.Value)
-      Dim idx1 As UInteger = Math.Min(idx0 + CUInt((Size.y - 4) / 10), CUInt(List.Count))
+      Dim idx0 = CInt(Fix(Slider.Value))
+      Dim idx1 = Math.Min(idx0 + CInt(Fix((Size.y - 4) / 10)), List.Count)
 
       Dim vTextPos = Position + New Vf2d(2, 2)
-      For idx As UInteger = idx0 To idx1 - 1UI
+      For idx = idx0 To idx1 - 1
         If idx = SelectedItem Then
-          pge.FillRect(vTextPos - New Vi2d(1, 1), New Vf2d(CInt(Size.x - Group.GrabRadius * 2), 10), Group.HoverColor)
+          pge.FillRect(vTextPos - New Vi2d(1, 1), New Vf2d(CInt(Fix(Size.x - Group.GrabRadius * 2)), 10), Group.HoverColor)
         End If
-        pge.DrawStringProp(vTextPos, List(CInt(idx)))
+        pge.DrawStringProp(vTextPos, List(idx))
         vTextPos.y += 10
       Next
 
@@ -862,128 +755,99 @@ Namespace QuickGui
 
     End Sub
 
-    Public Overrides Sub DrawDecal(pge As PixelGameEngine)
-
-      Throw New NotImplementedException
-
-      'If Not Visible Then Return
-
-      'If HasBackground Then
-      '  pge.FillRectDecal(Position + New Vf2d(1, 1), Size - New Vf2d(2, 2), m_manager.NormalColor)
-      'End If
-
-      'Dim idx0 As UInteger = CUInt(Slider.Value)
-      'Dim idx1 As UInteger = Math.Min(idx0 + CUInt((Size.y - 4) / 10), CUInt(List.Count))
-
-      'Dim vTextPos = Position + New Vf2d(2, 2)
-      'For idx As UInteger = idx0 To idx1 - 1UL
-      '  If idx = SelectedItem Then
-      '    pge.FillRectDecal(vTextPos - New Vi2d(1, 1), New Vf2d(Size.x - Group.GrabRadius * 2.0F, 10.0F), Group.HoverColor)
-      '  End If
-      '  pge.DrawStringPropDecal(vTextPos, List(CInt(idx)))
-      '  vTextPos.y += 10
-      'Next
-
-      'If HasBorder Then
-      '  pge.SetDecalMode(DecalMode.WIREFRAME)
-      '  pge.FillRectDecal(Position + New Vf2d(1, 1), Size - New Vf2d(2, 2), m_manager.BorderColor)
-      '  pge.SetDecalMode(DecalMode.NORMAL)
-      'End If
-
-      'Group.DrawDecal(pge)
-
-    End Sub
-
   End Class
 
+  ''' <summary>
+  ''' A simple file selection dialog. The original hooks into the engine's update through the PGEX
+  ''' <c>OnBeforeUserUpdate</c> hook, which 1.24 does not have: call <see cref="Update"/> at the start of
+  ''' <c>OnUserUpdate</c> instead, and skip the rest of your update while it returns True.
+  ''' </summary>
   Public Class ModalDialog
     Inherits PgeX
 
+    Private m_showDialog As Boolean = False
+
+    Private ReadOnly m_fileSelectManager As New Manager()
+    Private ReadOnly m_directoryListBox As ListBox
+    Private ReadOnly m_fileListBox As ListBox
+
+    Private ReadOnly m_directories As New List(Of String)()
+    Private ReadOnly m_files As New List(Of String)()
+    Private m_path As String
+
     Public Sub New()
-      MyBase.New() 'True)
+      MyBase.New()
 
       ' Create File Open Dialog
-      Dim vScreenSize = Pge.GetScreenSize()
-
       m_directoryListBox = New ListBox(m_fileSelectManager, m_directories, New Vf2d(20, 20), New Vf2d(300, 500))
       m_fileListBox = New ListBox(m_fileSelectManager, m_files, New Vf2d(330, 20), New Vf2d(300, 500))
 
       m_path = "/"
-      For Each dir_entry In Directory.EnumerateFileSystemEntries(m_path)
-        If Directory.Exists(dir_entry) Then
-          m_directories.Add(Path.GetFileName(dir_entry))
-        Else
-          m_files.Add(Path.GetFileName(dir_entry))
-        End If
-      Next
+      FillLists()
     End Sub
 
     Public Sub ShowFileOpen(path As String)
       m_showDialog = True
     End Sub
 
-    'Public Overrides Function OnBeforeUserUpdate(ByRef elapsedTime As Single) As Boolean
+    ''' <summary>The folder currently shown.</summary>
+    Public ReadOnly Property CurrentPath As String
+      Get
+        Return m_path
+      End Get
+    End Property
 
-    '  If Not m_showDialog Then Return False
+    Private Sub FillLists()
+      m_directories.Clear()
+      m_files.Clear()
+      Try
+        For Each entry In Directory.EnumerateFileSystemEntries(m_path)
+          If Directory.Exists(entry) Then
+            m_directories.Add(Path.GetFileName(entry))
+          Else
+            m_files.Add(Path.GetFileName(entry))
+          End If
+        Next
+      Catch ex As Exception When TypeOf ex Is IOException OrElse TypeOf ex Is UnauthorizedAccessException
+        ' An unreadable folder is shown as empty
+      End Try
+    End Sub
 
-    '  m_fileSelectManager.Update(Pge)
+    ''' <summary>
+    ''' Updates and draws the dialog. Returns True while the dialog is shown, in which case the caller should skip its own update.
+    ''' </summary>
+    Public Function Update() As Boolean
 
-    '  If Pge.GetKey(PixelGameEngine.Key.BACK).Pressed Then
-    '    m_path = Directory.GetParent(m_path).FullName + "/"
-    '    'm_directoryListBox.SelectionChanged = True
-    '    'm_directoryListBox.SelectedItem = 0
-    '  End If
+      If Not m_showDialog Then Return False
 
-    '  If m_directoryListBox.SelectionChanged Then
-    '    Dim directory = m_directories(CInt(m_directoryListBox.SelectedItem))
-    '    'If directory = ".." Then
-    '    '    m_path = Directory.GetParent(m_path).FullName + "/"
-    '    'Else
-    '    '    m_path += directory + "/"
-    '    'End If
+      m_fileSelectManager.Update(Pge)
 
-    '    m_path += directory + "/"
-    '    ' Reconstruct Lists
-    '    m_directories.Clear()
-    '    m_files.Clear()
+      If Pge.GetKey(PixelGameEngine.Key.BACK).Pressed Then
+        Dim parent = Directory.GetParent(m_path.TrimEnd("/"c, "\"c))
+        If parent IsNot Nothing Then
+          m_path = parent.FullName.TrimEnd("/"c, "\"c) + "/"
+          FillLists()
+        End If
+      End If
 
-    '    For Each dir_entry As String In m_directories.EnumerateFileSystemEntries(m_path)
-    '      If IO.Directory.Exists(dir_entry) Then
-    '        m_directories.Add(Path.GetFileName(dir_entry))
-    '      Else
-    '        m_files.Add(Path.GetFileName(dir_entry))
-    '      End If
-    '    Next
+      If m_directoryListBox.SelectionChanged AndAlso m_directoryListBox.SelectedItem < m_directories.Count Then
+        m_path += m_directories(m_directoryListBox.SelectedItem) + "/"
+        ' Reconstruct lists
+        FillLists()
+      End If
 
-    '    'm_vDirectory.Add("..")
-    '    'm_listFiles.nSelectedItem = 0
-    '    'm_listDirectory.nSelectedItem = 0
-    '  End If
+      Pge.DrawString(0, 0, m_path)
 
-    '  Pge.DrawStringDecal(New Vi2d(0, 0), m_path)
+      m_fileSelectManager.DrawDecal(Pge)
 
-    '  m_fileSelectManager.DrawDecal(Pge)
+      If Pge.GetKey(PixelGameEngine.Key.ESCAPE).Pressed Then
+        m_showDialog = False
+        Return False
+      End If
 
-    '  If Pge.GetKey(PixelGameEngine.Key.ESCAPE).Pressed Then
-    '    m_showDialog = False
-    '    Return False
-    '  End If
+      Return True
 
-    '  Return True
-
-    'End Function
-
-    Private m_showDialog As Boolean = False
-
-    Private m_fileSelectManager As Manager
-    Private m_volumesListBox As ListBox = Nothing
-    Private m_directoryListBox As ListBox = Nothing
-    Private m_fileListBox As ListBox = Nothing
-
-    Private m_volumes As List(Of String)
-    Private m_directories As List(Of String)
-    Private m_files As List(Of String)
-    Private m_path As String
+    End Function
 
   End Class
 
