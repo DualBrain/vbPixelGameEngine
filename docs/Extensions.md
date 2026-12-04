@@ -39,6 +39,19 @@ Helpers modeled on SpecBAS (the ZX Spectrum-style BASIC): a 256-color palette, i
 - `SpecBAS.Palette` - The 256-color palette
 
 
+### Stella
+The Atari 2600 (Stella) NTSC color palette: 128 colors, as 16 hues with 8 luminances each.
+
+**Key Members:**
+- `Stella.Palette` - A list of 128 `Pixel` values; index = luminance * 16 + hue
+
+**Example:**
+```vb
+Clear(Stella.Palette(0))
+FillRect(10, 10, 20, 20, Stella.Palette(42))
+```
+
+
 ### Gfx2D
 2D graphics utilities including collision detection and geometric operations.
 
