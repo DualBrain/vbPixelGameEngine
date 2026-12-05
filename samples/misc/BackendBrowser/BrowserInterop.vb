@@ -1,4 +1,4 @@
-Imports System.Runtime.InteropServices.JavaScript
+﻿Imports System.Runtime.InteropServices.JavaScript
 
 ' The calls from the program into the page's JavaScript (wwwroot/pge.js). C# programs write these as [JSImport] methods and a
 ' source generator writes the code that passes the arguments; Visual Basic has no source generators, so this module does by
@@ -17,6 +17,7 @@ Friend Module BrowserInterop
   Private ReadOnly m_clear As JSFunctionBinding = Bind("clear", JSMarshalerType.Void)
   Private ReadOnly m_setTitle As JSFunctionBinding = Bind("setTitle", JSMarshalerType.Void, JSMarshalerType.String)
   Private ReadOnly m_drainEvents As JSFunctionBinding = Bind("drainEvents", JSMarshalerType.Array(JSMarshalerType.Int32))
+  Private ReadOnly m_progress As JSFunctionBinding = Bind("progress", JSMarshalerType.Void, JSMarshalerType.String, JSMarshalerType.Double)
   Private ReadOnly m_nextFrame As JSFunctionBinding = Bind("nextFrame", JSMarshalerType.Task())
 
   ' The first type is the result's, the others are the arguments'
@@ -66,6 +67,15 @@ Friend Module BrowserInterop
     Dim a = Arguments(1)
     a(2).ToJS(title)
     Invoke(m_setTitle, a)
+  End Sub
+
+  ''' <summary>Tells the page how far a program's loading has got (0 to 1) and what it is loading. The page gets it as a
+  ''' 'pge-progress' event on window.</summary>
+  Public Sub Progress(what As String, fraction As Double)
+    Dim a = Arguments(2)
+    a(2).ToJS(what)
+    a(3).ToJS(fraction)
+    Invoke(m_progress, a)
   End Sub
 
   ''' <summary>The events since the last call, as a flat list of (type, a, b).</summary>

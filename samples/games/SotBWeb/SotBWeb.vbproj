@@ -26,8 +26,9 @@
     <Compile Include="..\..\misc\BackendBrowser\BrowserInterop.vb" Link="Browser\BrowserInterop.vb" />
     <Compile Include="..\..\misc\BackendBrowser\ManagedPngLoader.vb" Link="Browser\ManagedPngLoader.vb" />
 
-    <!-- The page and its script (wwwroot) are copies of samples/misc/BackendBrowser/wwwroot: the SDK only serves files that
-         really are in this project's own wwwroot folder. Change them there first, then copy. -->
+    <!-- The page files (wwwroot) are in this project's own wwwroot folder, because the SDK only serves files that really are
+         there. pge.js is a copy of samples/misc/BackendBrowser/wwwroot/pge.js (change it there first, then copy). index.html
+         and main.js are this game's own: a splash screen with a progress bar, fed by the game's loading progress. -->
 
     <!-- The game's pictures, built into the program; WebHost writes them out to the runtime's file system, where the game
          looks for them (assets/...) -->

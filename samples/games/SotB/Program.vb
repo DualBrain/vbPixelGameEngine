@@ -1,6 +1,4 @@
-Imports VbPixelGameEngine
-
-'NOTE: Currently doesn't work on Linux due to missing PNG file support.
+﻿Imports VbPixelGameEngine
 
 Friend Module Program
 
@@ -71,7 +69,16 @@ Friend Class ShadowOfTheBeast
   Private baty As Integer = 60
   Private batframe As Integer = 0
 
+  Private ReadOnly m_loadNames As New List(Of String)
+  Private ReadOnly m_loadSteps As New List(Of Action)
+  Private m_loadIndex As Integer
+  Private m_loaded As Boolean
+
 #End Region
+
+  ''' <summary>Set before Start, it is told how far the loading of the pictures has got (0 to 1) and what is loading, and the
+  ''' pictures then load one a frame instead of all at once. The web page uses it for its progress bar.</summary>
+  Friend Shared Property LoadProgress As Action(Of Single, String)
 
   Friend Sub New()
     AppName = "Shadow of the Beast (Demo)"
@@ -79,38 +86,65 @@ Friend Class ShadowOfTheBeast
 
   Protected Overrides Function OnUserCreate() As Boolean
 
-    ' Load assets
+    ' The pictures are queued here. Without a LoadProgress listener they are all loaded at once, below. With one (the web
+    ' page), OnUserUpdate loads one a frame and reports after each, so the page can show its progress while it loads.
+    'Queue("moon.png", Sub(s) m_moon = s)
+    Queue("blimp_big.png", Sub(s) m_blimpBig = s)
+    Queue("blimp_small.png", Sub(s) m_blimpSmall = s)
 
-    'm_moon = New Sprite("assets/moon.png")
-    m_blimpBig = New Sprite("assets/blimp_big.png")
-    m_blimpSmall = New Sprite("assets/blimp_small.png")
+    Queue("cloud1.png", Sub(s) m_cloud1 = s)
+    Queue("cloud2.png", Sub(s) m_cloud2 = s)
+    Queue("cloud3.png", Sub(s) m_cloud3 = s)
+    Queue("cloud4.png", Sub(s) m_cloud4 = s)
+    Queue("cloud5.png", Sub(s) m_cloud5 = s)
 
-    m_cloud1 = New Sprite("assets/cloud1.png")
-    m_cloud2 = New Sprite("assets/cloud2.png")
-    m_cloud3 = New Sprite("assets/cloud3.png")
-    m_cloud4 = New Sprite("assets/cloud4.png")
-    m_cloud5 = New Sprite("assets/cloud5.png")
+    Queue("mountains.png", Sub(s) m_mountains = s)
 
-    m_mountains = New Sprite("assets/mountains.png")
+    Queue("grass1.png", Sub(s) m_grass1 = s)
+    Queue("grass2.png", Sub(s) m_grass2 = s)
+    Queue("grass3.png", Sub(s) m_grass3 = s)
+    Queue("grass4.png", Sub(s) m_grass4 = s)
+    Queue("grass5.png", Sub(s) m_grass5 = s)
 
-    m_grass1 = New Sprite("assets/grass1.png")
-    m_grass2 = New Sprite("assets/grass2.png")
-    m_grass3 = New Sprite("assets/grass3.png")
-    m_grass4 = New Sprite("assets/grass4.png")
-    m_grass5 = New Sprite("assets/grass5.png")
-
-    m_trees = New Sprite("assets/trees.png")
-    m_trees2 = New Sprite("assets/trees2.png")
-    m_fence = New Sprite("assets/fence.png")
+    Queue("trees.png", Sub(s) m_trees = s)
+    Queue("trees2.png", Sub(s) m_trees2 = s)
+    Queue("fence.png", Sub(s) m_fence = s)
 
     For i = 1 To 6
-      m_sp.Add(New Sprite($"assets/dude{i}.png"))
+      Queue($"dude{i}.png", Sub(s) m_sp.Add(s))
     Next
 
     For i = 1 To 5
-      m_bat.Add(New Sprite($"assets/bat{i}.png"))
+      Queue($"bat{i}.png", Sub(s) m_bat.Add(s))
     Next
 
+    If LoadProgress Is Nothing Then
+      For Each load In m_loadSteps : load() : Next
+      m_loaded = True
+    End If
+
+    Return True
+
+  End Function
+
+  ' Adds a picture to the list of things to load
+  Private Sub Queue(fileName As String, assign As Action(Of Sprite))
+    m_loadNames.Add(fileName)
+    m_loadSteps.Add(Sub() assign(New Sprite("assets/" & fileName)))
+  End Sub
+
+  ' Loads the next picture and tells LoadProgress, which is told 1 when the last one is in. Returns True when all are loaded.
+  Private Function LoadNext() As Boolean
+
+    Dim total = m_loadSteps.Count
+    If m_loadIndex < total Then
+      LoadProgress.Invoke(m_loadIndex / CSng(total), "Loading " & m_loadNames(m_loadIndex))
+      m_loadSteps(m_loadIndex).Invoke()
+      m_loadIndex += 1
+    End If
+
+    If m_loadIndex < total Then Return False
+    LoadProgress.Invoke(1.0!, "Ready")
     Return True
 
   End Function
@@ -119,6 +153,11 @@ Friend Class ShadowOfTheBeast
 
     Static t As Single : Const DELAY = 1.0! / 60.0!
     t += elapsedTime : If t < DELAY Then Return True Else t -= DELAY
+
+    If Not m_loaded Then
+      m_loaded = LoadNext()
+      If Not m_loaded Then Return True
+    End If
 
     ' Clear the screen (same color as the sky)
     Clear(New Pixel(102, 119, 136))

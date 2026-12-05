@@ -106,7 +106,7 @@ globalThis.pge = {
   // Shows a frame: width * height RGBA bytes, scaled into the rectangle (the rest of the canvas is black)
   present(bytes, width, height, viewX, viewY, viewWidth, viewHeight) {
     const began = performance.now()
-    document.body.classList.add('running')
+    if (!document.body.hasAttribute('data-hold-splash')) document.body.classList.add('running')
     if (!state.frame || state.frame.width !== width || state.frame.height !== height) {
       state.frame = document.createElement('canvas')
       state.frame.width = width
@@ -123,6 +123,11 @@ globalThis.pge = {
   },
 
   clear() { black() },
+
+  // A program tells the page how far its loading has got (0 to 1); the page shows it however it likes
+  progress(what, fraction) {
+    window.dispatchEvent(new CustomEvent('pge-progress', { detail: { what, fraction } }))
+  },
 
   setTitle(title) { document.title = title },
 
