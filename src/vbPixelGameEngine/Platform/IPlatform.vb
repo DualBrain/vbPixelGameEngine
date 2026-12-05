@@ -1,0 +1,168 @@
+' The contract between the engine and the code that talks to the operating system (the window, the
+' input devices and the display). The built-in Windows and Linux backends implement it, and so can
+' any other backend: pass instances to PixelGameEngine.Platform and PixelGameEngine.Renderer before Start.
+'
+' The split follows olcPixelGameEngine, where olc::Platform owns the window and the event loop and
+' olc::Renderer owns the drawing surface. One class may implement both.
+
+''' <summary>
+''' What a platform tells the engine. The engine implements this and hands it to <see cref="IPlatform.ApplicationStartUp"/>.
+''' Calls may be made from any thread the platform runs its event loop on.
+''' </summary>
+Public Interface IEngineHost
+
+  ''' <summary>The mouse moved; x and y are in window client pixels.</summary>
+  Sub UpdateMouse(x As Integer, y As Integer)
+
+  ''' <summary>The mouse wheel turned; 120 is one notch forward, -120 one notch back.</summary>
+  Sub UpdateMouseWheel(delta As Integer)
+
+  ''' <summary>A mouse button changed; button is 0 (left), 1 (right) or 2 (middle).</summary>
+  Sub UpdateMouseButton(button As Integer, pressed As Boolean)
+
+  ''' <summary>A key changed. The platform translates its native key codes to <see cref="PixelGameEngine.Key"/>.</summary>
+  Sub UpdateKey(key As PixelGameEngine.Key, pressed As Boolean)
+
+  ''' <summary>The window gained or lost keyboard focus.</summary>
+  Sub UpdateKeyFocus(hasFocus As Boolean)
+
+  ''' <summary>The mouse entered or left the window.</summary>
+  Sub UpdateMouseFocus(hasFocus As Boolean)
+
+  ''' <summary>The window's client area changed size, in pixels.</summary>
+  Sub UpdateWindowSize(width As Integer, height As Integer)
+
+  ''' <summary>The user asked to close the window; the engine will stop after the current frame.</summary>
+  Sub Terminate()
+
+End Interface
+
+''' <summary>
+''' The window and the input devices. Calls arrive in this order: <see cref="ApplicationStartUp"/>,
+''' <see cref="CreateWindowPane"/> and <see cref="StartSystemEventLoop"/> on the main thread; and on the
+''' engine's own thread <see cref="ThreadStartUp"/>, <see cref="HandleSystemEvent"/> (once per frame),
+''' <see cref="SetWindowTitle"/> (about once a second) and <see cref="ThreadCleanUp"/>.
+''' </summary>
+Public Interface IPlatform
+
+  ''' <summary>Called first, on the main thread. Keep <paramref name="host"/> and report input through it.</summary>
+  Function ApplicationStartUp(host As IEngineHost) As Boolean
+
+  ''' <summary>Called last, on the main thread, after the event loop has finished.</summary>
+  Sub ApplicationCleanUp()
+
+  ''' <summary>Called first on the engine thread. Return False to stop the engine.</summary>
+  Function ThreadStartUp() As Boolean
+
+  ''' <summary>Called last on the engine thread, after the renderer's device has been destroyed.</summary>
+  Sub ThreadCleanUp()
+
+  ''' <summary>
+  ''' Creates the window with a client area of the given size. When <paramref name="fullScreen"/> is set the platform
+  ''' may choose another size (typically the monitor's); it reports it back through <paramref name="width"/> and <paramref name="height"/>.
+  ''' </summary>
+  Function CreateWindowPane(x As Integer, y As Integer, ByRef width As Integer, ByRef height As Integer, fullScreen As Boolean) As Boolean
+
+  ''' <summary>Sets the window title.</summary>
+  Sub SetWindowTitle(title As String)
+
+  ''' <summary>
+  ''' Runs the system's event loop on the main thread and returns when the window has closed. Platforms that
+  ''' pump events from <see cref="HandleSystemEvent"/> instead can return immediately.
+  ''' </summary>
+  Sub StartSystemEventLoop()
+
+  ''' <summary>Called once per frame on the engine thread, so a platform can drain its event queue there.</summary>
+  Sub HandleSystemEvent()
+
+End Interface
+
+''' <summary>The size of the view the renderer draws into, in window client pixels.</summary>
+Public Structure RenderView
+
+  ''' <summary>The window's client size.</summary>
+  Public WindowWidth As Integer
+  Public WindowHeight As Integer
+
+  ''' <summary>The rectangle of the window the screen fills (the screen is letterboxed to keep its aspect ratio).</summary>
+  Public ViewX As Integer
+  Public ViewY As Integer
+  Public ViewWidth As Integer
+  Public ViewHeight As Integer
+
+  ''' <summary>The sub pixel offset requested through <see cref="PixelGameEngine.SetSubPixelOffset"/>, in clip space.</summary>
+  Public SubPixelOffsetX As Single
+  Public SubPixelOffsetY As Single
+
+End Structure
+
+''' <summary>
+''' The drawing surface. A renderer is given the platform it will draw into; it can ask for whatever it needs from that
+''' platform by testing for interfaces such as <see cref="IWin32Window"/> or <see cref="IX11Window"/>, and refuse (return False)
+''' when it cannot work with it.
+''' </summary>
+Public Interface IRenderer
+
+  ''' <summary>Called on the engine thread once the window exists. Return False if the device cannot be created.</summary>
+  Function CreateDevice(platform As IPlatform, screenWidth As Integer, screenHeight As Integer, fullScreen As Boolean, vsync As Boolean) As Boolean
+
+  ''' <summary>Called on the engine thread when the engine stops.</summary>
+  Sub DestroyDevice()
+
+  ''' <summary>Shows a frame. <paramref name="frame"/> holds RGBA pixels, left to right, top to bottom.</summary>
+  Sub DisplayFrame(frame As Sprite, view As RenderView)
+
+  ''' <summary>Clears the display (both buffers, if there are two).</summary>
+  Sub ClearBuffer()
+
+End Interface
+
+''' <summary>Optional: a platform that can report and change its window.</summary>
+Public Interface IWindowControl
+
+  ReadOnly Property IsFullScreen As Boolean
+
+  Sub ToggleFullScreen()
+
+  ''' <summary>The size of the monitor the window is on, in pixels.</summary>
+  Function GetMonitorSize() As (Width As Integer, Height As Integer)
+
+  ''' <summary>Resizes the window so that its client area has the given size.</summary>
+  Sub SetWindowClientSize(width As Integer, height As Integer)
+
+End Interface
+
+''' <summary>The keyboard's lock keys.</summary>
+Public Enum LockKey
+  CapsLock
+  NumLock
+End Enum
+
+''' <summary>Optional: a platform that can read the state of the keyboard's lock keys.</summary>
+Public Interface ILockKeys
+
+  ''' <summary>Reads a lock key's state. Returns False when the state cannot be determined.</summary>
+  Function TryGetLockKeyState(lockKey As LockKey, ByRef isOn As Boolean) As Boolean
+
+End Interface
+
+''' <summary>Implemented by a platform whose window is a Win32 window (HWND).</summary>
+Public Interface IWin32Window
+
+  ReadOnly Property WindowHandle As IntPtr
+
+End Interface
+
+''' <summary>Implemented by a platform whose window is an X11 window.</summary>
+Public Interface IX11Window
+
+  ReadOnly Property Display As IntPtr
+
+  ReadOnly Property Window As IntPtr
+
+  ''' <summary>The visual the window was created with.</summary>
+  ReadOnly Property Visual As IntPtr
+
+  ReadOnly Property Depth As Integer
+
+End Interface

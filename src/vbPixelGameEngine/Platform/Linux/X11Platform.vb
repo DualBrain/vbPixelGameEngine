@@ -1,0 +1,344 @@
+Imports System.Runtime.InteropServices
+Imports Key = VbPixelGameEngine.PixelGameEngine.Key
+
+''' <summary>
+''' The built-in Linux platform: an X11 window and its keyboard and mouse events. It pairs with
+''' <see cref="XRenderRenderer"/>, which draws into its window without needing OpenGL.
+''' Events are drained on the engine thread, from <see cref="HandleSystemEvent"/>.
+''' </summary>
+Public Class X11Platform
+  Implements IPlatform, IWindowControl, ILockKeys, IX11Window
+
+  Private ReadOnly m_keyMap As New Dictionary(Of Integer, Key)
+
+  Private m_host As IEngineHost
+  Private m_display As IntPtr
+  Private m_windowRoot As IntPtr
+  Private m_window As IntPtr
+  Private m_colorMap As IntPtr
+  Private m_setWindowAttribs As X11.XSetWindowAttributes
+  Private m_visual As IntPtr
+  Private m_depth As Integer
+  Private m_eventBuffer As IntPtr
+  Private m_fullScreen As Boolean
+
+  Public ReadOnly Property Display As IntPtr Implements IX11Window.Display
+    Get
+      Return m_display
+    End Get
+  End Property
+
+  Public ReadOnly Property Window As IntPtr Implements IX11Window.Window
+    Get
+      Return m_window
+    End Get
+  End Property
+
+  Public ReadOnly Property Visual As IntPtr Implements IX11Window.Visual
+    Get
+      Return m_visual
+    End Get
+  End Property
+
+  Public ReadOnly Property Depth As Integer Implements IX11Window.Depth
+    Get
+      Return m_depth
+    End Get
+  End Property
+
+#Region "IPlatform"
+
+  Public Function ApplicationStartUp(host As IEngineHost) As Boolean Implements IPlatform.ApplicationStartUp
+    m_host = host
+    Return True
+  End Function
+
+  Public Sub ApplicationCleanUp() Implements IPlatform.ApplicationCleanUp
+  End Sub
+
+  Public Function ThreadStartUp() As Boolean Implements IPlatform.ThreadStartUp
+    m_eventBuffer = Marshal.AllocHGlobal(Marshal.SizeOf(GetType(X11.XEvent)))
+    Return True
+  End Function
+
+  Public Sub ThreadCleanUp() Implements IPlatform.ThreadCleanUp
+    If m_eventBuffer <> IntPtr.Zero Then
+      Marshal.FreeHGlobal(m_eventBuffer)
+      m_eventBuffer = IntPtr.Zero
+    End If
+    X11.XDestroyWindow(m_display, m_window)
+    X11.XCloseDisplay(m_display)
+  End Sub
+
+  Public Function CreateWindowPane(x As Integer, y As Integer, ByRef width As Integer, ByRef height As Integer, fullScreen As Boolean) As Boolean Implements IPlatform.CreateWindowPane
+
+    m_fullScreen = fullScreen
+
+    Dim rslt = X11.XInitThreads()
+
+    ' Grab the default display and window
+    m_display = X11.XOpenDisplay(Nothing)
+    If m_display = IntPtr.Zero Then
+      Console.WriteLine("ERROR: Unable to open the X display.")
+      Return False
+    End If
+    m_windowRoot = X11.XDefaultRootWindow(m_display)
+
+    ' Choose a TrueColor visual
+    Dim vi As X11.XVisualInfo
+    Dim screen = X11.XDefaultScreen(m_display)
+    If X11.XMatchVisualInfo(m_display, screen, 24, X11.TrueColor, vi) = 0 AndAlso
+       X11.XMatchVisualInfo(m_display, screen, 32, X11.TrueColor, vi) = 0 Then
+      Console.WriteLine("ERROR: No suitable visual found.")
+      Return False
+    End If
+    m_visual = vi.Visual
+    m_depth = vi.Depth
+    m_colorMap = X11.XCreateColormap(m_display, m_windowRoot, vi.Visual, AllocNone)
+    m_setWindowAttribs.Colormap = m_colorMap
+
+    ' Register which events we are interested in receiving
+    m_setWindowAttribs.EventMask = X11.XEventMask.ExposureMask Or
+                                   X11.XEventMask.KeyPressMask Or
+                                   X11.XEventMask.KeyReleaseMask Or
+                                   X11.XEventMask.ButtonPressMask Or
+                                   X11.XEventMask.ButtonReleaseMask Or
+                                   X11.XEventMask.PointerMotionMask Or
+                                   X11.XEventMask.FocusChangeMask Or
+                                   X11.XEventMask.StructureNotifyMask
+
+    ' Create the window
+    m_window = X11.XCreateWindow(m_display, m_windowRoot, x, y, width, height, 0, vi.Depth, InputOutput, vi.Visual, X11.XWindowAttributeFlags.CWColormap Or X11.XWindowAttributeFlags.CWEventMask, m_setWindowAttribs)
+
+    Dim wmDelete = X11.XInternAtom(m_display, "WM_DELETE_WINDOW", True)
+    X11.XSetWMProtocols(m_display, m_window, {wmDelete}, 1)
+
+    X11.XMapWindow(m_display, m_window)
+    X11.XStoreName(m_display, m_window, "vbPixelGameEngine")
+
+    If fullScreen Then ' Thanks DragonEye, again :D
+      Dim wm_state = X11.XInternAtom(m_display, "_NET_WM_STATE", False)
+      Dim fullscreenAtom = CByte(X11.XInternAtom(m_display, "_NET_WM_STATE_FULLSCREEN", False))
+      Dim xev As X11.XClientMessageEvent ' = Nothing
+      xev.Type = X11.XEventType.ClientMessage
+      xev.Window = m_window
+      xev.Message_Type = CULng(wm_state)
+      xev.Format = 32
+      xev.L0 = 1 ' the action (0: off, 1: on, 2: toggle)
+      xev.L1 = fullscreenAtom ' first property to alter
+      xev.L2 = 0 ' second property to alter
+      xev.L3 = 0 ' source indication
+      X11.XMapWindow(m_display, m_window)
+      Dim eventSend = Marshal.AllocHGlobal(Marshal.SizeOf(xev))
+      Marshal.StructureToPtr(xev, eventSend, False)
+      rslt = X11.XSendEvent(m_display, X11.XDefaultRootWindow(m_display), False, X11.XEventMask.SubstructureRedirectMask Or X11.XEventMask.SubstructureNotifyMask, eventSend)
+      Marshal.FreeHGlobal(eventSend)
+      rslt = X11.XFlush(m_display)
+      Dim gwa As X11.XWindowAttributes
+      rslt = X11.XGetWindowAttributes(m_display, m_window, gwa)
+      width = gwa.Width
+      height = gwa.Height
+    End If
+
+    ' Create Keyboard Mapping
+    m_keyMap(&H0) = Key.NONE
+    m_keyMap(&H61) = Key.A : m_keyMap(&H62) = Key.B : m_keyMap(&H63) = Key.C : m_keyMap(&H64) = Key.D : m_keyMap(&H65) = Key.E
+    m_keyMap(&H66) = Key.F : m_keyMap(&H67) = Key.G : m_keyMap(&H68) = Key.H : m_keyMap(&H69) = Key.I : m_keyMap(&H6A) = Key.J
+    m_keyMap(&H6B) = Key.K : m_keyMap(&H6C) = Key.L : m_keyMap(&H6D) = Key.M : m_keyMap(&H6E) = Key.N : m_keyMap(&H6F) = Key.O
+    m_keyMap(&H70) = Key.P : m_keyMap(&H71) = Key.Q : m_keyMap(&H72) = Key.R : m_keyMap(&H73) = Key.S : m_keyMap(&H74) = Key.T
+    m_keyMap(&H75) = Key.U : m_keyMap(&H76) = Key.V : m_keyMap(&H77) = Key.W : m_keyMap(&H78) = Key.X : m_keyMap(&H79) = Key.Y
+    m_keyMap(&H7A) = Key.Z
+
+    m_keyMap(XK_F1) = Key.F1 : m_keyMap(XK_F2) = Key.F2 : m_keyMap(XK_F3) = Key.F3 : m_keyMap(XK_F4) = Key.F4
+    m_keyMap(XK_F5) = Key.F5 : m_keyMap(XK_F6) = Key.F6 : m_keyMap(XK_F7) = Key.F7 : m_keyMap(XK_F8) = Key.F8
+    m_keyMap(XK_F9) = Key.F9 : m_keyMap(XK_F10) = Key.F10 : m_keyMap(XK_F11) = Key.F11 : m_keyMap(XK_F12) = Key.F12
+
+    m_keyMap(XK_Down) = Key.DOWN : m_keyMap(XK_Left) = Key.LEFT : m_keyMap(XK_Right) = Key.RIGHT : m_keyMap(XK_Up) = Key.UP
+    m_keyMap(XK_KP_Enter) = Key.ENTER : m_keyMap(XK_Return) = Key.ENTER
+
+    m_keyMap(XK_BackSpace) = Key.BACK : m_keyMap(XK_Escape) = Key.ESCAPE : m_keyMap(XK_Linefeed) = Key.ENTER : m_keyMap(XK_Pause) = Key.PAUSE
+    m_keyMap(XK_Scroll_Lock) = Key.SCROLL : m_keyMap(XK_Tab) = Key.TAB : m_keyMap(XK_Delete) = Key.DEL : m_keyMap(XK_Home) = Key.HOME
+    m_keyMap(XK_End) = Key.END : m_keyMap(XK_Page_Up) = Key.PGUP : m_keyMap(XK_Page_Down) = Key.PGDN : m_keyMap(XK_Insert) = Key.INS
+    m_keyMap(XK_Shift_L) = Key.SHIFT : m_keyMap(XK_Shift_R) = Key.SHIFT : m_keyMap(XK_Control_L) = Key.CTRL : m_keyMap(XK_Control_R) = Key.CTRL
+    m_keyMap(XK_Alt_L) = Key.ALT : m_keyMap(XK_Alt_R) = Key.ALT
+    m_keyMap(XK_space) = Key.SPACE
+
+    m_keyMap(XK_0) = Key.K0 : m_keyMap(XK_1) = Key.K1 : m_keyMap(XK_2) = Key.K2 : m_keyMap(XK_3) = Key.K3 : m_keyMap(XK_4) = Key.K4
+    m_keyMap(XK_5) = Key.K5 : m_keyMap(XK_6) = Key.K6 : m_keyMap(XK_7) = Key.K7 : m_keyMap(XK_8) = Key.K8 : m_keyMap(XK_9) = Key.K9
+
+    m_keyMap(XK_KP_0) = Key.NP0 : m_keyMap(XK_KP_1) = Key.NP1 : m_keyMap(XK_KP_2) = Key.NP2 : m_keyMap(XK_KP_3) = Key.NP3 : m_keyMap(XK_KP_4) = Key.NP4
+    m_keyMap(XK_KP_5) = Key.NP5 : m_keyMap(XK_KP_6) = Key.NP6 : m_keyMap(XK_KP_7) = Key.NP7 : m_keyMap(XK_KP_8) = Key.NP8 : m_keyMap(XK_KP_9) = Key.NP9
+    m_keyMap(XK_KP_Multiply) = Key.NP_MUL : m_keyMap(XK_KP_Add) = Key.NP_ADD : m_keyMap(XK_KP_Divide) = Key.NP_DIV : m_keyMap(XK_KP_Subtract) = Key.NP_SUB : m_keyMap(XK_KP_Decimal) = Key.NP_DECIMAL
+
+    m_keyMap(X11.XKeySym.XK_semicolon) = Key.OEM_1
+    m_keyMap(X11.XKeySym.XK_equal) = Key.EQUALS
+    m_keyMap(X11.XKeySym.XK_comma) = Key.COMMA
+    m_keyMap(X11.XKeySym.XK_minus) = Key.MINUS
+    m_keyMap(X11.XKeySym.XK_period) = Key.PERIOD
+    m_keyMap(X11.XKeySym.XK_slash) = Key.OEM_2
+    m_keyMap(X11.XKeySym.XK_grave) = Key.OEM_3
+    m_keyMap(X11.XKeySym.XK_bracketleft) = Key.OEM_4
+    m_keyMap(X11.XKeySym.XK_backslash) = Key.OEM_5
+    m_keyMap(X11.XKeySym.XK_bracketright) = Key.OEM_6
+    m_keyMap(X11.XKeySym.XK_apostrophe) = Key.OEM_7
+
+    m_keyMap(&HFFE5) = Key.CAPS_LOCK ' XK_Caps_Lock
+
+    Return True
+
+  End Function
+
+  Public Sub SetWindowTitle(title As String) Implements IPlatform.SetWindowTitle
+    X11.XStoreName(m_display, m_window, title)
+  End Sub
+
+  Public Sub StartSystemEventLoop() Implements IPlatform.StartSystemEventLoop
+    ' Events are handled on the engine thread, from HandleSystemEvent
+  End Sub
+
+  ' Handle Xlib Message Loop - we do this in the same thread that the renderer draws on,
+  ' so we don't need to worry too much about multithreading with X11
+  Public Sub HandleSystemEvent() Implements IPlatform.HandleSystemEvent
+
+    While X11.XPending(m_display) > 0
+
+      Dim status = X11.XNextEvent(m_display, m_eventBuffer)
+      Dim xevent = CType(Marshal.PtrToStructure(m_eventBuffer, GetType(X11.XEvent)), X11.XEvent)
+
+      Select Case xevent.Type
+        Case X11.XEventType.Expose
+          Dim gwa As X11.XWindowAttributes
+          Dim rslt = X11.XGetWindowAttributes(m_display, m_window, gwa)
+          m_host.UpdateWindowSize(gwa.Width, gwa.Height)
+        Case X11.XEventType.ConfigureNotify
+          Dim xce = CType(Marshal.PtrToStructure(m_eventBuffer, GetType(X11.XConfigureEvent)), X11.XConfigureEvent)
+          m_host.UpdateWindowSize(xce.Width, xce.Height)
+        Case X11.XEventType.KeyPress
+          Dim key = CType(Marshal.PtrToStructure(m_eventBuffer, GetType(X11.XKeyEvent)), X11.XKeyEvent)
+          Dim sym = X11.XLookupKeysym(key, 0)
+          Dim mapped As Key
+          If m_keyMap.TryGetValue(CInt(sym), mapped) Then m_host.UpdateKey(mapped, True)
+          ' Because DragonEye loves numpads: with NumLock on, the keypad digits only show up here
+          Dim numSym As Long
+          X11.XLookupString(key, IntPtr.Zero, 0, numSym, IntPtr.Zero)
+          If numSym <> sym AndAlso m_keyMap.TryGetValue(CInt(numSym), mapped) Then m_host.UpdateKey(mapped, True)
+        Case X11.XEventType.KeyRelease
+          Dim key = CType(Marshal.PtrToStructure(m_eventBuffer, GetType(X11.XKeyEvent)), X11.XKeyEvent)
+          Dim sym = X11.XLookupKeysym(key, 0)
+          Dim mapped As Key
+          If m_keyMap.TryGetValue(CInt(sym), mapped) Then m_host.UpdateKey(mapped, False)
+          Dim numSym As Long
+          X11.XLookupString(key, IntPtr.Zero, 0, numSym, IntPtr.Zero)
+          If numSym <> sym AndAlso m_keyMap.TryGetValue(CInt(numSym), mapped) Then m_host.UpdateKey(mapped, False)
+        Case X11.XEventType.ButtonPress
+          Dim btn = CType(Marshal.PtrToStructure(m_eventBuffer, GetType(X11.XButtonEvent)), X11.XButtonEvent)
+          Select Case btn.Button
+            Case 1 : m_host.UpdateMouseButton(0, True)
+            Case 2 : m_host.UpdateMouseButton(2, True)
+            Case 3 : m_host.UpdateMouseButton(1, True)
+            Case 4 : m_host.UpdateMouseWheel(120)
+            Case 5 : m_host.UpdateMouseWheel(-120)
+            Case Else
+          End Select
+        Case X11.XEventType.ButtonRelease
+          Dim btn = CType(Marshal.PtrToStructure(m_eventBuffer, GetType(X11.XButtonEvent)), X11.XButtonEvent)
+          Select Case btn.Button
+            Case 1 : m_host.UpdateMouseButton(0, False)
+            Case 2 : m_host.UpdateMouseButton(2, False)
+            Case 3 : m_host.UpdateMouseButton(1, False)
+            Case Else
+          End Select
+        Case X11.XEventType.MotionNotify
+          Dim motion = CType(Marshal.PtrToStructure(m_eventBuffer, GetType(X11.XMotionEvent)), X11.XMotionEvent)
+          m_host.UpdateMouse(motion.X, motion.Y)
+        Case X11.XEventType.FocusIn
+          m_host.UpdateKeyFocus(True)
+        Case X11.XEventType.FocusOut
+          m_host.UpdateKeyFocus(False)
+        Case X11.XEventType.ClientMessage
+          m_host.Terminate()
+        Case Else
+      End Select
+
+    End While
+
+  End Sub
+
+#End Region
+
+#Region "IWindowControl"
+
+  ' Only what the engine needs is provided: the window is a fixed size and its full screen state is set when it is created.
+
+  Public ReadOnly Property IsFullScreen As Boolean Implements IWindowControl.IsFullScreen
+    Get
+      Return m_fullScreen
+    End Get
+  End Property
+
+  Public Sub ToggleFullScreen() Implements IWindowControl.ToggleFullScreen
+    'TODO: Toggling full screen after the window exists is not implemented on X11
+  End Sub
+
+  Public Function GetMonitorSize() As (Width As Integer, Height As Integer) Implements IWindowControl.GetMonitorSize
+    Return (1920, 1080)
+  End Function
+
+  Public Sub SetWindowClientSize(width As Integer, height As Integer) Implements IWindowControl.SetWindowClientSize
+    'TODO: Resizing the window after it exists is not implemented on X11
+  End Sub
+
+#End Region
+
+#Region "ILockKeys"
+
+  Public Function TryGetLockKeyState(lockKey As LockKey, ByRef isOn As Boolean) As Boolean Implements ILockKeys.TryGetLockKeyState
+
+    If lockKey <> LockKey.CapsLock OrElse m_display = IntPtr.Zero Then Return False
+
+    ' Ask the X server's keyboard extension first; CapsLock is bit 0 of the indicator state
+    Dim statePtr = Marshal.AllocHGlobal(4)
+    Try
+      If X11.XkbGetIndicatorState(m_display, X11.XkbUseCoreKbd, statePtr) = 1 Then
+        isOn = (Marshal.ReadInt32(statePtr) And 1) <> 0
+        If isOn Then Return True
+      End If
+    Catch ex As Exception When TypeOf ex Is DllNotFoundException OrElse TypeOf ex Is EntryPointNotFoundException
+      ' Fall through to the LED
+    Finally
+      Marshal.FreeHGlobal(statePtr)
+    End Try
+
+    ' The keyboard LED is the most reliable source on modern Linux
+    Dim led As Boolean
+    If TryReadCapsLockLed(led) Then
+      isOn = led
+      Return True
+    End If
+
+    Return False
+
+  End Function
+
+  Private Shared Function TryReadCapsLockLed(ByRef isOn As Boolean) As Boolean
+    Try
+      Const root As String = "/sys/class/leds/"
+      If Not System.IO.Directory.Exists(root) Then Return False
+      For Each ledDir In System.IO.Directory.GetDirectories(root)
+        If ledDir.Contains("capslock", StringComparison.OrdinalIgnoreCase) Then
+          Dim brightnessPath = System.IO.Path.Combine(ledDir, "brightness")
+          If System.IO.File.Exists(brightnessPath) Then
+            isOn = System.IO.File.ReadAllText(brightnessPath).Trim() = "1"
+            Return True
+          End If
+        End If
+      Next
+    Catch ex As Exception When TypeOf ex Is System.IO.IOException OrElse TypeOf ex Is UnauthorizedAccessException
+      ' No LED to read
+    End Try
+    Return False
+  End Function
+
+#End Region
+
+End Class
