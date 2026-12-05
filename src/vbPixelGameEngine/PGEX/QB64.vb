@@ -125,8 +125,8 @@ Public Class QB64
     Return n * Math.PI / 180
   End Function
 
-  Public Shared Function _PI(Optional multiplier As Double = 1) As Double
-    Return Math.PI * multiplier
+  Public Shared Function _PI(Optional multiplier As Single = 1) As Single
+    Return MathF.PI * multiplier
   End Function
 
   Public Shared Function SIN(n As Single) As Single
