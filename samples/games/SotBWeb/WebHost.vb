@@ -8,7 +8,7 @@ Friend Module WebHost
 
   Sub Main()
     Backend.Fallback = BrowserPlatform.Backend
-    AudioBackend.Fallback = BrowserAudioEngine.Backend
+    AudioBackend.Fallback = BrowserAudioOutput.Backend
     Sprite.ImageLoader = New ManagedPngLoader
     ExtractAssets()
     ' The page shows the loading of the game's pictures, so the game reports it

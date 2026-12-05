@@ -102,6 +102,11 @@ function startSample(voice) {
   source.start()
 }
 
+// A stream the program mixes itself (BrowserAudioOutput.vb): blocks of 16-bit samples are turned into buffers and scheduled
+// one after another, and the program asks how much is queued so that it keeps about a third of a second ahead.
+const picked = { list: [], waiters: [] }
+const stream = { rate: 44100, channels: 2, next: 0 }
+
 function stopVoice(voice) {
   if (voice.audio) { voice.audio.pause(); sound.waiting.delete(voice.audio) }
   if (voice.node) { voice.node.onended = null; try { voice.node.stop() } catch { } }
@@ -179,6 +184,48 @@ globalThis.pge = {
     }).catch(() => {})
     return sound.items.length - 1
   },
+
+  audioOpen(rate, channels) {
+    stream.rate = rate
+    stream.channels = channels
+    stream.next = 0
+  },
+
+  audioWrite(bytes) {
+    const context = soundContext()
+    const channels = stream.channels
+    const frames = Math.floor(bytes.length / (2 * channels))
+    if (frames === 0) return
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+    const buffer = context.createBuffer(channels, frames, stream.rate)
+    for (let c = 0; c < channels; c++) {
+      const data = buffer.getChannelData(c)
+      for (let i = 0; i < frames; i++) data[i] = view.getInt16((i * channels + c) * 2, true) / 32768
+    }
+    const source = context.createBufferSource()
+    source.buffer = buffer
+    source.connect(context.destination)
+    // Behind the clock means the sound ran dry: start again a moment ahead
+    const at = Math.max(stream.next, context.currentTime + 0.02)
+    source.start(at)
+    stream.next = at + frames / stream.rate
+  },
+
+  audioQueued() {
+    return sound.context ? Math.max(0, stream.next - sound.context.currentTime) : 0
+  },
+
+  // Files the person picked in the page, for a program that plays or opens them (see Mp3DemoWeb): the page hands them over
+  // with offerFiles, the program waits for the first with waitForFiles and takes them by number
+  async offerFiles(files) {
+    for (const file of files) picked.list.push({ name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) })
+    for (const resume of picked.waiters.splice(0)) resume()
+  },
+
+  waitForFiles() { return picked.list.length ? Promise.resolve() : new Promise(resolve => picked.waiters.push(resolve)) },
+  pickedCount() { return picked.list.length },
+  pickedName(i) { return picked.list[i].name },
+  pickedBytes(i) { return picked.list[i].bytes },
 
   loadMusic(bytes) {
     sound.items.push({ kind: 'music', url: URL.createObjectURL(new Blob([bytes.slice()])) })

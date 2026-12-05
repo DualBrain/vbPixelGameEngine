@@ -20,6 +20,13 @@ Friend Module BrowserInterop
   Private ReadOnly m_progress As JSFunctionBinding = Bind("progress", JSMarshalerType.Void, JSMarshalerType.String, JSMarshalerType.Double)
   Private ReadOnly m_loadSample As JSFunctionBinding = Bind("loadSample", JSMarshalerType.Int32, JSMarshalerType.Array(JSMarshalerType.Byte))
   Private ReadOnly m_loadMusic As JSFunctionBinding = Bind("loadMusic", JSMarshalerType.Int32, JSMarshalerType.Array(JSMarshalerType.Byte))
+  Private ReadOnly m_audioOpen As JSFunctionBinding = Bind("audioOpen", JSMarshalerType.Void, JSMarshalerType.Int32, JSMarshalerType.Int32)
+  Private ReadOnly m_audioWrite As JSFunctionBinding = Bind("audioWrite", JSMarshalerType.Void, JSMarshalerType.Array(JSMarshalerType.Byte))
+  Private ReadOnly m_audioQueued As JSFunctionBinding = Bind("audioQueued", JSMarshalerType.Double)
+  Private ReadOnly m_waitForFiles As JSFunctionBinding = Bind("waitForFiles", JSMarshalerType.Task())
+  Private ReadOnly m_pickedCount As JSFunctionBinding = Bind("pickedCount", JSMarshalerType.Int32)
+  Private ReadOnly m_pickedName As JSFunctionBinding = Bind("pickedName", JSMarshalerType.String, JSMarshalerType.Int32)
+  Private ReadOnly m_pickedBytes As JSFunctionBinding = Bind("pickedBytes", JSMarshalerType.Array(JSMarshalerType.Byte), JSMarshalerType.Int32)
   Private ReadOnly m_play As JSFunctionBinding = Bind("play", JSMarshalerType.Void, JSMarshalerType.Int32, JSMarshalerType.Boolean, JSMarshalerType.Double)
   Private ReadOnly m_stopSound As JSFunctionBinding = Bind("stopSound", JSMarshalerType.Void, JSMarshalerType.Int32)
   Private ReadOnly m_stopAllSounds As JSFunctionBinding = Bind("stopAllSounds", JSMarshalerType.Void)
@@ -111,6 +118,30 @@ Friend Module BrowserInterop
     Return id
   End Function
 
+  '''<summary>Starts a stream of sound that the program mixes itself: 16-bit samples, interleaved by channel.</summary>
+  Public Sub AudioOpen(sampleRate As Integer, channels As Integer)
+    Dim a = Arguments(2)
+    a(2).ToJS(sampleRate)
+    a(3).ToJS(channels)
+    Invoke(m_audioOpen, a)
+  End Sub
+
+  '''<summary>Queues a block of the stream (16-bit samples, little endian, interleaved).</summary>
+  Public Sub AudioWrite(data As Byte())
+    Dim a = Arguments(1)
+    a(2).ToJS(data)
+    Invoke(m_audioWrite, a)
+  End Sub
+
+  '''<summary>How many seconds of the stream are queued and not yet played.</summary>
+  Public Function AudioQueued() As Double
+    Dim a = Arguments(0)
+    Invoke(m_audioQueued, a)
+    Dim seconds As Double
+    a(1).ToManaged(seconds)
+    Return seconds
+  End Function
+
   Public Sub Play(id As Integer, looping As Boolean, volume As Double)
     Dim a = Arguments(3)
     a(2).ToJS(id)
@@ -128,6 +159,42 @@ Friend Module BrowserInterop
   Public Sub StopAllSounds()
     Invoke(m_stopAllSounds, Arguments(0))
   End Sub
+
+  ''' <summary>A task that completes once the person has picked files in the page (the page hands them over with pge.offerFiles).</summary>
+  Public Function WaitForFiles() As Task
+    Dim a = Arguments(0)
+    Invoke(m_waitForFiles, a)
+    Dim picked As Task = Nothing
+    a(1).ToManaged(picked)
+    Return picked
+  End Function
+
+  ''' <summary>How many files the person has picked so far.</summary>
+  Public Function PickedCount() As Integer
+    Dim a = Arguments(0)
+    Invoke(m_pickedCount, a)
+    Dim count As Integer
+    a(1).ToManaged(count)
+    Return count
+  End Function
+
+  Public Function PickedName(index As Integer) As String
+    Dim a = Arguments(1)
+    a(2).ToJS(index)
+    Invoke(m_pickedName, a)
+    Dim name As String = Nothing
+    a(1).ToManaged(name)
+    Return If(name, "")
+  End Function
+
+  Public Function PickedBytes(index As Integer) As Byte()
+    Dim a = Arguments(1)
+    a(2).ToJS(index)
+    Invoke(m_pickedBytes, a)
+    Dim data As Byte() = Nothing
+    a(1).ToManaged(data)
+    Return If(data, Array.Empty(Of Byte)())
+  End Function
 
   ''' <summary>A task that completes at the browser's next frame.</summary>
   Public Function NextFrame() As Task

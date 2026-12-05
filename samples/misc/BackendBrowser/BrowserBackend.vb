@@ -83,6 +83,7 @@ Friend NotInheritable Class BrowserPlatform
   Private Async Sub RunFrames(runner As IFrameRunner, finished As Action)
     Try
       Do While runner.Frame()
+        Sound.Pump() ' a page has no sound thread: this mixes what the sound output is short of
         Await BrowserInterop.NextFrame()
       Loop
       finished()

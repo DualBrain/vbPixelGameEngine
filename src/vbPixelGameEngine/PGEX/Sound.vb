@@ -213,6 +213,12 @@ Public Class Sound
     Return InitialiseAudio(backend, sampleRate, channels, blocks, blockSamples)
   End Function
 
+  ''' <summary>For a system where the program has no sound thread (a web page): call this once per frame, or more often, to mix what the output wants. Does nothing when the engine has a thread.</summary>
+  Public Shared Sub Pump()
+    Dim engine = TryCast(m_engine, IPumpedAudioEngine)
+    If engine IsNot Nothing Then engine.Pump()
+  End Sub
+
   ''' <summary>Opens the sound engine of a backend you chose, for example your own.</summary>
   Public Shared Function InitialiseAudio(backend As AudioBackend, Optional sampleRate As Integer = 44100, Optional channels As Integer = 1, Optional blocks As Integer = 8, Optional blockSamples As Integer = 512) As Boolean
     ArgumentNullException.ThrowIfNull(backend)

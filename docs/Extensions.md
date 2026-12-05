@@ -102,6 +102,25 @@ Sound playback through a replaceable audio engine (port of olcPGEX_Sound v0.4, w
 
 Waves must be 16-bit PCM. See the `SoundDemo` sample.
 
+### ModPlayer
+
+Plays Amiga ProTracker modules (`.mod`), the tracker music of the early 1990s games: four channels of 8-bit samples and a pattern sheet, a few tens of kilobytes for minutes of music. This is a vbPixelGameEngine extension; olcPixelGameEngine has no equivalent.
+
+```vb
+Sound.AddDecoder(New ModDecoder)
+Sound.InitialiseAudio(44100, 2, 8, 2048)
+Dim music = Sound.LoadMusic("beast.mod")
+Sound.PlaySample(music, True)            ' loops where the song itself loops
+```
+
+The module is a decoder for the audio engine, so it plays like any other music, through whatever `IAudioEngine` is in use, and it is rendered as it plays. `ModSong` reads a file, `ModPlayer` plays one (use it directly to render to your own buffer, or to show `Order`, `Row` and `ChannelLevel` on screen) and `ModDecoder.Opened` hands you the player the engine is using.
+
+* Only the original format is supported: 4 channels, 31 samples (`M.K.`, `M!K!`, `4CHN`, `FLT4`). Other formats are refused.
+* All the ProTracker effects are played except E0 (the filter switch), E3 (glissando) and EF (invert loop), which are ignored.
+* `ModPlayer.Interpolate` and `StereoSeparation` choose between a smooth sound and the Amiga's rougher, hard-panned one.
+* Finetune periods are calculated rather than read from ProTracker's table, so a few can differ by one.
+* `samples/misc/ModDemo` plays the modules in a folder and shows the song position and a meter for each channel. It ships no modules; they are the property of their composers.
+
 ### Network
 A small TCP client/server messaging library (port of olcPGEX_Network v1.0). It does not need the engine.
 

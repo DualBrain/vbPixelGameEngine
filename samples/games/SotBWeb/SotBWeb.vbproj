@@ -15,8 +15,6 @@
     <OptionInfer>On</OptionInfer>
     <LangVersion>latest</LangVersion>
     <NoWarn>$(NoWarn);CA1416</NoWarn>
-    <!-- The game leaves out the MP3 decoder in the browser, which plays MP3 itself -->
-    <DefineConstants>$(DefineConstants),WEB=True</DefineConstants>
     <!-- Smaller download: no culture data -->
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
@@ -27,6 +25,7 @@
     <Compile Include="..\..\misc\BackendBrowser\BrowserBackend.vb" Link="Browser\BrowserBackend.vb" />
     <Compile Include="..\..\misc\BackendBrowser\BrowserInterop.vb" Link="Browser\BrowserInterop.vb" />
     <Compile Include="..\..\misc\BackendBrowser\BrowserAudio.vb" Link="Browser\BrowserAudio.vb" />
+    <Compile Include="..\..\misc\BackendBrowser\BrowserAudioOutput.vb" Link="Browser\BrowserAudioOutput.vb" />
     <Compile Include="..\..\misc\BackendBrowser\ManagedPngLoader.vb" Link="Browser\ManagedPngLoader.vb" />
 
     <!-- The page files (wwwroot) are in this project's own wwwroot folder, because the SDK only serves files that really are
@@ -36,7 +35,7 @@
     <!-- The game's pictures, built into the program; WebHost writes them out to the runtime's file system, where the game
          looks for them (assets/...) -->
     <EmbeddedResource Include="..\SotB\assets\*.png" LogicalName="assets/%(Filename)%(Extension)" />
-    <EmbeddedResource Include="..\SotB\assets\music.mp3" LogicalName="assets/music.mp3" />
+    <EmbeddedResource Include="..\SotB\assets\music.mod" LogicalName="assets/music.mod" />
   </ItemGroup>
 
   <ItemGroup>

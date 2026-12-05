@@ -68,6 +68,27 @@ Public Interface IUserSound
 
 End Interface
 
+''' <summary>
+''' An <see cref="Sound.IAudioOutput"/> for a system where a program has no thread of its own to feed the sound with (a web page
+''' is one): <see cref="SoftwareAudioEngine"/> then makes no thread and mixes when the program calls <see cref="Sound.Pump"/>,
+''' as often as it can (once per frame), for as long as the output wants more. <c>Write</c> must not wait.
+''' </summary>
+Public Interface IPumpedAudioOutput
+  Inherits Sound.IAudioOutput
+
+  '''<summary>True while the output has room for another block.</summary>
+  Function WantsBlock() As Boolean
+
+End Interface
+
+''' <summary>An <see cref="IAudioEngine"/> that mixes only when it is asked to, with <see cref="Sound.Pump"/>.</summary>
+Public Interface IPumpedAudioEngine
+  Inherits IAudioEngine
+
+  Sub Pump()
+
+End Interface
+
 ''' <summary>Decoded sound that is read a piece at a time, so that long sounds need no memory for the whole.</summary>
 Public Interface IAudioSource
   Inherits IDisposable

@@ -10,7 +10,7 @@ Imports VbPixelGameEngine.PixelGameEngine
 ''' <see cref="Sound.AddDecoder"/>.
 ''' </summary>
 Public NotInheritable Class SoftwareAudioEngine
-  Implements IAudioEngine, IUserSound
+  Implements IAudioEngine, IUserSound, IPumpedAudioEngine
 
   Private NotInheritable Class Entry
     Public Sample As Sound.AudioSample
@@ -41,6 +41,10 @@ Public NotInheritable Class SoftwareAudioEngine
 
   Private m_output As Sound.IAudioOutput
   Private m_thread As Thread
+  Private m_pumped As IPumpedAudioOutput
+  Private m_pumpBlock As Short()
+  Private m_pumpTime As Double
+  Private m_pumpBlocks As Integer
   Private m_running As Boolean
   Private m_sampleRate As Integer = 44100
   Private m_channels As Integer = 1
@@ -92,6 +96,13 @@ Public NotInheritable Class SoftwareAudioEngine
     m_sampleRate = settings.SampleRate
     m_channels = channels
     m_blockSamples = blockSamples
+    m_pumped = TryCast(output, IPumpedAudioOutput)
+    If m_pumped IsNot Nothing Then
+      ' No thread: the program calls Pump
+      m_pumpBlock = New Short(blockSamples - 1) {}
+      m_pumpBlocks = settings.Blocks
+      Return True
+    End If
     Volatile.Write(m_running, True)
     m_thread = New Thread(AddressOf AudioThread) With {.IsBackground = True, .Name = "Sound"}
     m_thread.Start()
@@ -418,6 +429,18 @@ Public NotInheritable Class SoftwareAudioEngine
     Next
     globalTime += timeStep * (m_blockSamples \ channels)
 
+  End Sub
+
+  ''' <summary>With an <see cref="IPumpedAudioOutput"/>: mixes blocks for as long as the output wants them (and no more than its queue holds). Does nothing otherwise, when the engine has a thread of its own.</summary>
+  Public Sub Pump() Implements IPumpedAudioEngine.Pump
+    Dim output = m_pumped
+    If output Is Nothing Then Return
+    Dim n = 0
+    While n < m_pumpBlocks AndAlso output.WantsBlock()
+      MixBlock(m_pumpBlock, m_pumpTime)
+      If Not output.Write(m_pumpBlock) Then Exit While
+      n += 1
+    End While
   End Sub
 
   ' Gives blocks to the output, which makes this wait when the device is full
