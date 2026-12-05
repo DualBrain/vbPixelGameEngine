@@ -58,7 +58,6 @@ Public Class Sprite
         Dim data = New Pixel(w * h - 1) {}
         For i = 0 To data.Length - 1
           data(i).N = BitConverter.ToUInt32(bytes, i * 4)
-          If OperatingSystem.IsLinux() Then data(i) = SwapRedBlue(data(i))
         Next
         Width = w
         Height = h
@@ -97,7 +96,6 @@ Public Class Sprite
       BitConverter.TryWriteBytes(bytes.AsSpan(4, 4), Height)
       For i = 0 To Width * Height - 1
         Dim p = m_pixelColData(i)
-        If OperatingSystem.IsLinux() Then p = SwapRedBlue(p)
         BitConverter.TryWriteBytes(bytes.AsSpan(8 + i * 4, 4), p.N)
       Next
       File.WriteAllBytes(imageFile, bytes)
@@ -204,17 +202,8 @@ Public Class Sprite
     m_modeSample = mode
   End Sub
 
-  ''' <summary>On Linux the pixel data is held with red and blue swapped (the channel order the renderer expects); this swaps a pixel in either direction.</summary>
-  Friend Shared Function SwapRedBlue(p As Pixel) As Pixel
-    Dim t = p.R
-    p.R = p.B
-    p.B = t
-    Return p
-  End Function
-
   Public Function SetPixel(x As Integer, y As Integer, p As Pixel) As Boolean
     If x >= 0 AndAlso x < Width AndAlso y >= 0 AndAlso y < Height Then
-      If OperatingSystem.IsLinux Then Dim t = p.R : p.R = p.B : p.B = t
       m_pixelColData(y * Width + x) = p
       Return True
     Else
@@ -226,14 +215,12 @@ Public Class Sprite
     If m_modeSample = Mode.Normal Then
       If x >= 0 AndAlso x < Width AndAlso y >= 0 AndAlso y < Height Then
         Dim p = m_pixelColData(y * Width + x)
-        If OperatingSystem.IsLinux Then Dim t = p.R : p.R = p.B : p.B = t
         Return p
       Else
         Return New Pixel(0, 0, 0, 0)
       End If
     Else
       Dim p = m_pixelColData(Math.Abs(y Mod Height) * Width + Math.Abs(x Mod Width))
-      If OperatingSystem.IsLinux Then Dim t = p.R : p.R = p.B : p.B = t
       Return p
     End If
   End Function

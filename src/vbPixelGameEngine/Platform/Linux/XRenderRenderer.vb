@@ -12,6 +12,7 @@ Public Class XRenderRenderer
   Private m_display As IntPtr
   Private m_window As IntPtr
   Private m_visual As IntPtr
+  Private m_bits As UInteger()
   Private m_depth As Integer
   Private m_renderFormat As IntPtr
   Private m_windowPicture As UInteger
@@ -67,7 +68,14 @@ Public Class XRenderRenderer
   Public Sub DisplayFrame(frame As Sprite, view As RenderView) Implements IRenderer.DisplayFrame
 
     ' XRender rendering
-    Dim pixel = GCHandle.Alloc(frame.GetData, GCHandleType.Pinned)
+    ' The engine's pixels are R,G,B,A bytes; X wants B,G,R,A
+    Dim pixels = frame.GetData
+    If m_bits Is Nothing OrElse m_bits.Length <> pixels.Length Then m_bits = New UInteger(pixels.Length - 1) {}
+    For i = 0 To pixels.Length - 1
+      Dim n = pixels(i).N
+      m_bits(i) = (n And &HFF00FF00UI) Or ((n And &HFFUI) << 16) Or ((n >> 16) And &HFFUI)
+    Next
+    Dim pixel = GCHandle.Alloc(m_bits, GCHandleType.Pinned)
     Try
       Try
         Dim pixmap = X11.XCreatePixmap(m_display, m_window, CUInt(frame.Width), CUInt(frame.Height), CUInt(m_depth))

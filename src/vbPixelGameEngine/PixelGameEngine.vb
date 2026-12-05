@@ -850,7 +850,6 @@ Public MustInherit Class PixelGameEngine
   Public Sub Clear(p As Pixel)
     Dim pixels = GetDrawTargetWidth() * GetDrawTargetHeight()
     Dim m() = GetDrawTarget().GetData()
-    If OperatingSystem.IsLinux() Then p = Sprite.SwapRedBlue(p)
     For i = 0 To pixels - 1
       m(i) = p
     Next
