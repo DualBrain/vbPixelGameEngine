@@ -1,12 +1,14 @@
 Imports VbPixelGameEngine
 
-' The engine on the Linux console, with no window system at all: it draws through the kernel's framebuffer (/dev/fb0) and
-' reads the keyboard and mouse from the kernel's input devices. The backend (FramebufferPlatform.vb and
-' FramebufferRenderer.vb) is outside the library. This is how a game can run on a device that has no desktop, such as a
-' Raspberry Pi in console mode.
+' The engine on the Linux console, with no window system at all. The backends (ConsolePlatform.vb and what derives from it,
+' FramebufferRenderer.vb) are outside the library. This is how a game can run on a device that has no desktop, such as a
+' Raspberry Pi in console mode. There are two ways to reach the screen, and the same renderer and input code serve both:
 '
-' It is only plugged in on a Linux console: when a desktop session is running (DISPLAY or WAYLAND_DISPLAY is set) the
-' sample uses the library's default backend instead, unless "--fb" is given. Every other system uses its default backend.
+'   DrmPlatform          DRM/KMS: the graphics driver's own interface (/dev/dri/card0). Preferred where it exists.
+'   FramebufferPlatform  the older framebuffer device (/dev/fb0).
+'
+' Either is only plugged in on a console: when a desktop session is running (DISPLAY or WAYLAND_DISPLAY is set) the sample
+' uses the library's default backend instead, unless "--drm" or "--fbdev" asks for one. Every other system uses its default.
 
 Friend Module Program
 
@@ -16,10 +18,19 @@ Friend Module Program
 
     Dim onDesktop = Not String.IsNullOrEmpty(Environment.GetEnvironmentVariable("DISPLAY")) OrElse
                     Not String.IsNullOrEmpty(Environment.GetEnvironmentVariable("WAYLAND_DISPLAY"))
-    If FramebufferPlatform.IsAvailable() AndAlso (Not onDesktop OrElse args.Contains("--fb")) Then
-      game.Backend = New Backend("Linux framebuffer", Function() New FramebufferPlatform, Function() New FramebufferRenderer)
-    ElseIf Backend.Default Is Nothing Then
-      Console.WriteLine("There is no framebuffer here and this system has no built-in backend.")
+    Dim forced = args.Contains("--drm") OrElse args.Contains("--fbdev")
+    Dim testFile = Not String.IsNullOrEmpty(Environment.GetEnvironmentVariable("VBPGE_FB_FILE"))
+
+    If Not onDesktop OrElse forced OrElse testFile Then
+      If args.Contains("--drm") OrElse (Not args.Contains("--fbdev") AndAlso Not testFile AndAlso DrmPlatform.IsAvailable()) Then
+        game.Backend = New Backend("Linux DRM/KMS", Function() New DrmPlatform, Function() New FramebufferRenderer)
+      ElseIf FramebufferPlatform.IsAvailable() Then
+        game.Backend = New Backend("Linux framebuffer", Function() New FramebufferPlatform, Function() New FramebufferRenderer)
+      End If
+    End If
+
+    If game.Backend Is Nothing AndAlso Backend.Default Is Nothing Then
+      Console.WriteLine("There is no DRM or framebuffer device here and this system has no built-in backend.")
       Return
     End If
     game.Start()
@@ -58,7 +69,7 @@ Friend Class FramebufferDemo
     FillRect(ScreenWidth - 24, 4, 10, 10, Presets.Green)
     FillRect(ScreenWidth - 12, 4, 10, 10, Presets.Blue)
 
-    DrawString(4, 4, "Drawn to the framebuffer", Presets.White)
+    DrawString(4, 4, "Drawn on the console", Presets.White)
     DrawString(4, 16, "Backend: " & If(Backend, VbPixelGameEngine.Backend.Default).Name, Presets.Grey)
     DrawString(4, ScreenHeight - 12, "Esc quits", Presets.Grey)
 
