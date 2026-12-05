@@ -60,6 +60,7 @@ End Sub
 - [Vf2d Structure](Vf2d.md) - Float 2D vector
 - [ResourcePack Class](ResourcePack.md) - Resource management
 - [Extensions (PGEX)](Extensions.md) - Additional functionality
+- [Backends](Backends.md) - Choosing a window and graphics backend, and writing your own
 - [Examples](Examples.md) - Sample code and usage patterns
 
 ## License

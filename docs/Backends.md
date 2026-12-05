@@ -1,0 +1,108 @@
+# Backends
+
+A **backend** is everything the engine needs from the operating system: a window, keyboard and mouse input, and a way to put the finished frame on the screen. The engine itself (drawing, text, sprites, input state, the game loop) knows nothing about any of that. It talks to a backend through a few interfaces, so you can choose one of the built-in backends or write your own, for any window system or graphics library.
+
+A backend is made of two parts, as in olcPixelGameEngine's `Platform` and `Renderer`:
+
+| Part | Interface | Owns |
+|---|---|---|
+| Platform | `IPlatform` | The window, its events, the title |
+| Renderer | `IRenderer` | The drawing surface: showing a frame |
+
+One class can be both (SDL2 is a good example), or each can be separate (X11 plus XRender, or X11 plus a future OpenGL renderer).
+
+## Choosing a backend
+
+```vb
+Dim game As New MyGame
+If game.Construct(256, 240, 3, 3) Then
+  game.Backend = Backend.LinuxXRender ' optional; the default depends on the operating system
+  game.Start()
+End If
+```
+
+Built-in backends only use what the operating system already has, so they add nothing to ship with a game:
+
+| Backend | Platform | Renderer | Needs |
+|---|---|---|---|
+| `Backend.WindowsOpenGL` | `WindowsPlatform` (Win32) | `WglRenderer` (OpenGL, fixed-function) | Windows |
+| `Backend.LinuxXRender` | `X11Platform` | `XRenderRenderer` | libX11, libXrender; no OpenGL |
+
+`Backend.Available` lists the ones that can run on the current system and `Backend.Default` is the first of those. A backend that needs a library of its own (SDL2, for one) lives in your project and brings that library with it.
+
+To plug in your own:
+
+```vb
+game.Backend = New Backend("My backend", Function() New MyPlatform, Function() New MyRenderer)
+```
+
+The factories are called each time an engine starts, so a backend can be used by more than one engine in turn. If one class is both parts, have the second factory return the object the first created (see `samples/misc/BackendSdl2`).
+
+You can also mix built-in parts, such as `New Backend("X11 + mine", Function() New X11Platform, Function() New MyRenderer)`. A renderer asks the platform for what it needs by testing for an interface (`IWin32Window` or `IX11Window` for the built-in platforms) and refuses to start if the platform cannot give it.
+
+## What a backend must do
+
+### `IPlatform`
+
+The engine calls these in this order:
+
+| Call | Thread | What to do |
+|---|---|---|
+| `ApplicationStartUp(host)` | main | Keep `host`; everything the platform learns is reported through it |
+| `CreateWindowPane(x, y, ByRef width, ByRef height, fullScreen)` | main | Create the window with that client size. For full screen you may change `width` and `height` to the size you got |
+| `StartSystemEventLoop()` | main | Run the system's event loop until the window closes, or return at once if events are polled elsewhere |
+| `ThreadStartUp()` | engine | Last chance to prepare the thread that draws; return False to stop |
+| `HandleSystemEvent()` | engine | Once per frame: drain the event queue here if that is how the platform works |
+| `SetWindowTitle(title)` | engine | About once a second |
+| `ThreadCleanUp()` | engine | After the renderer's device is destroyed: close the window |
+| `ApplicationCleanUp()` | main | Last call |
+
+Two threads are involved. The **main thread** is the one that called `Start`; the **engine thread** runs your game's `OnUserUpdate` and draws. Windows delivers a window's messages to the thread that created it, so the built-in Windows backend creates its window on the main thread and runs the message loop in `StartSystemEventLoop`, while X11 and SDL2 handle events on the engine thread in `HandleSystemEvent`. Choose whichever suits your window system. (A window system that insists everything runs on the main thread, as macOS does, is not supported yet.)
+
+### Reporting input: `IEngineHost`
+
+The host is the engine. Call it from wherever your events arrive:
+
+| Call | Meaning |
+|---|---|
+| `UpdateMouse(x, y)` | Mouse position in window client pixels (the engine maps it to screen pixels) |
+| `UpdateMouseButton(button, pressed)` | 0 left, 1 right, 2 middle |
+| `UpdateMouseWheel(delta)` | 120 per notch forward, -120 back |
+| `UpdateKey(key, pressed)` | Translate your key code to `PixelGameEngine.Key` first. Do not generate key repeats; the engine makes its own |
+| `UpdateKeyFocus(hasFocus)`, `UpdateMouseFocus(hasFocus)` | The window gained or lost the keyboard, or the mouse entered or left |
+| `UpdateWindowSize(width, height)` | The client area changed; call it once after creating the window as well |
+| `Terminate()` | The user closed the window |
+
+### `IRenderer`
+
+| Call | What to do |
+|---|---|
+| `CreateDevice(platform, screenWidth, screenHeight, fullScreen, vsync)` | Called on the engine thread once the window exists (an OpenGL context belongs to one thread). Return False if you cannot draw into `platform` |
+| `DisplayFrame(frame, view)` | Show the frame. `frame.GetData()` is RGBA bytes, row by row. `view` is the part of the window the screen fills: draw the frame into `ViewX, ViewY, ViewWidth, ViewHeight` and leave the rest black |
+| `ClearBuffer()` | Clear the display (both buffers, if there are two) |
+| `DestroyDevice()` | Release what `CreateDevice` made |
+
+`RenderView` also carries the window size and the sub pixel offset from `SetSubPixelOffset`.
+
+### Optional interfaces
+
+Implement these on the platform when the window system supports them; the engine uses them when present.
+
+| Interface | Gives the engine |
+|---|---|
+| `IWindowControl` | Full screen toggling (F11), monitor size, window resizing (`IncreasePixelSize`) |
+| `ILockKeys` | The real state of Caps Lock and Num Lock |
+| `IWin32Window`, `IX11Window` | Native handles, for renderers that need them |
+
+## Examples
+
+Both samples live outside the library and use only the public interfaces:
+
+* `samples/misc/BackendHeadless` has no window at all. It feeds scripted key presses to a game and prints the frame it drew. It is the smallest complete backend, and a handy way to test a game.
+* `samples/misc/BackendSdl2` is a full backend on SDL2, using the `ppy.SDL2-CS` NuGet package (which includes the native library for Windows, Linux and macOS). The library knows nothing about SDL2.
+
+A new backend is best written as an example like these first. If it turns out to be broadly useful and needs nothing that has to ship with the library, it can move into the library later.
+
+## Compatibility with olcPixelGameEngine 2.x
+
+The interfaces follow olcPixelGameEngine's `Platform` and `Renderer`, and the callbacks follow its `olc_Update*` functions, so a backend written for one maps closely to the other. The 2.x renderer features (layers, decals, GPU tasks) are not part of 1.24 and are not required of a backend yet; when they arrive they will be optional interfaces, so existing backends keep working.
