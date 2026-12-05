@@ -189,3 +189,19 @@ Public Interface IFrameDriver
   Sub RunFrames(runner As IFrameRunner)
 
 End Interface
+
+''' <summary>
+''' Optional: a platform whose loop cannot be run by the program, because it must not block: a web browser, where the page
+''' calls the program back once per displayed frame. When a platform implements this the engine starts everything on the main
+''' thread and <see cref="PixelGameEngine.Start"/> returns as soon as the frames are scheduled, while the game goes on running.
+''' </summary>
+Public Interface IFrameCallbackDriver
+
+  ''' <summary>
+  ''' Called on the main thread once the window exists and the game has been created. Arrange for
+  ''' <see cref="IFrameRunner.Frame"/> to be called once per frame and return at once. When it returns False, stop calling it
+  ''' and call <paramref name="finished"/>, which shuts the game down.
+  ''' </summary>
+  Sub StartFrames(runner As IFrameRunner, finished As Action)
+
+End Interface

@@ -358,8 +358,22 @@ Public MustInherit Class PixelGameEngine
     Pge_UpdateViewport()
 
     Singleton.AtomActive = True
+    Dim callbackDriver = TryCast(m_platform, IFrameCallbackDriver)
     Dim driver = TryCast(m_platform, IFrameDriver)
-    If driver IsNot Nothing Then
+    If callbackDriver IsNot Nothing Then
+
+      ' The platform cannot be blocked (a web browser): it calls back for each frame, so Start returns as soon as the first
+      ' frame is scheduled, and the game is shut down from the callback when it finishes
+      If EngineStartUp() Then
+        callbackDriver.StartFrames(Me, Sub()
+                                         EngineShutDown()
+                                         m_platform.ApplicationCleanUp()
+                                       End Sub)
+        Return RCode.Ok
+      End If
+      EngineShutDown()
+
+    ElseIf driver IsNot Nothing Then
 
       ' The platform owns the loop (GLUT, or any system that needs the main thread): everything runs here
       If EngineStartUp() Then driver.RunFrames(Me)
@@ -850,9 +864,7 @@ Public MustInherit Class PixelGameEngine
   Public Sub Clear(p As Pixel)
     Dim pixels = GetDrawTargetWidth() * GetDrawTargetHeight()
     Dim m() = GetDrawTarget().GetData()
-    For i = 0 To pixels - 1
-      m(i) = p
-    Next
+    Array.Fill(m, p, 0, pixels)
   End Sub
 
   Public Sub FillRect(pos As Vi2d, size As Vi2d)

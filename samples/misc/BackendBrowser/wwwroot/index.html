@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>vbPixelGameEngine in the browser</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    html, body { margin: 0; height: 100%; background: #111; overflow: hidden; }
+    body { display: flex; align-items: center; justify-content: center; }
+    canvas { display: block; image-rendering: pixelated; outline: none; background: #000; }
+    #status { position: fixed; top: 8px; left: 8px; color: #888; font: 14px monospace; }
+  </style>
+</head>
+<body>
+  <canvas id="pge" tabindex="0"></canvas>
+  <div id="status">Loading .NET...</div>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

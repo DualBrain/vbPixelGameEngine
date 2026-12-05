@@ -1,0 +1,89 @@
+Imports System.Runtime.InteropServices.JavaScript
+
+' The calls from the program into the page's JavaScript (wwwroot/pge.js). C# programs write these as [JSImport] methods and a
+' source generator writes the code that passes the arguments; Visual Basic has no source generators, so this module does by
+' hand what the generated code does: bind each JavaScript function once, then to call it fill in an array of arguments
+' (the first two slots are for an exception and the result) and invoke the binding.
+'
+' Nothing goes the other way: the page queues its events and the program collects them with DrainEvents, and the program
+' waits for the next displayed frame with a promise, so no [JSExport] is needed either.
+
+Friend Module BrowserInterop
+
+  Private ReadOnly m_init As JSFunctionBinding = Bind("init", JSMarshalerType.Void, JSMarshalerType.Int32, JSMarshalerType.Int32)
+  Private ReadOnly m_present As JSFunctionBinding = Bind("present", JSMarshalerType.Void, JSMarshalerType.Array(JSMarshalerType.Byte),
+                                                         JSMarshalerType.Int32, JSMarshalerType.Int32, JSMarshalerType.Int32,
+                                                         JSMarshalerType.Int32, JSMarshalerType.Int32, JSMarshalerType.Int32)
+  Private ReadOnly m_clear As JSFunctionBinding = Bind("clear", JSMarshalerType.Void)
+  Private ReadOnly m_setTitle As JSFunctionBinding = Bind("setTitle", JSMarshalerType.Void, JSMarshalerType.String)
+  Private ReadOnly m_drainEvents As JSFunctionBinding = Bind("drainEvents", JSMarshalerType.Array(JSMarshalerType.Int32))
+  Private ReadOnly m_nextFrame As JSFunctionBinding = Bind("nextFrame", JSMarshalerType.Task())
+
+  ' The first type is the result's, the others are the arguments'
+  Private Function Bind(name As String, ParamArray types As JSMarshalerType()) As JSFunctionBinding
+    Return JSFunctionBinding.BindJSFunction("globalThis.pge." & name, Nothing, types)
+  End Function
+
+  ' Slots 0 (exception) and 1 (result) come first, then one for each argument
+  Private Function Arguments(count As Integer) As JSMarshalerArgument()
+    Dim slots(count + 1) As JSMarshalerArgument
+    For i = 0 To slots.Length - 1
+      slots(i).Initialize()
+    Next
+    Return slots
+  End Function
+
+  Private Sub Invoke(binding As JSFunctionBinding, slots As JSMarshalerArgument())
+    JSFunctionBinding.InvokeJS(binding, slots.AsSpan())
+  End Sub
+
+  ''' <summary>Sizes the canvas and starts listening for input.</summary>
+  Public Sub Init(width As Integer, height As Integer)
+    Dim a = Arguments(2)
+    a(2).ToJS(width)
+    a(3).ToJS(height)
+    Invoke(m_init, a)
+  End Sub
+
+  ''' <summary>Shows a frame of RGBA bytes inside the given rectangle of the canvas.</summary>
+  Public Sub Present(bytes As Byte(), width As Integer, height As Integer, viewX As Integer, viewY As Integer, viewWidth As Integer, viewHeight As Integer)
+    Dim a = Arguments(7)
+    a(2).ToJS(bytes)
+    a(3).ToJS(width)
+    a(4).ToJS(height)
+    a(5).ToJS(viewX)
+    a(6).ToJS(viewY)
+    a(7).ToJS(viewWidth)
+    a(8).ToJS(viewHeight)
+    Invoke(m_present, a)
+  End Sub
+
+  Public Sub Clear()
+    Invoke(m_clear, Arguments(0))
+  End Sub
+
+  Public Sub SetTitle(title As String)
+    Dim a = Arguments(1)
+    a(2).ToJS(title)
+    Invoke(m_setTitle, a)
+  End Sub
+
+  ''' <summary>The events since the last call, as a flat list of (type, a, b).</summary>
+  Public Function DrainEvents() As Integer()
+    Dim a = Arguments(0)
+    Invoke(m_drainEvents, a)
+    Dim events As Integer() = Nothing
+    a(1).ToManaged(events)
+    Return If(events, Array.Empty(Of Integer)())
+  End Function
+
+  ''' <summary>A task that completes at the browser's next frame.</summary>
+  Public Function NextFrame() As Task
+    Dim a = Arguments(0)
+    Invoke(m_nextFrame, a)
+    Dim frame As Task = Nothing
+    a(1).ToManaged(frame)
+    Return frame
+  End Function
+
+End Module
