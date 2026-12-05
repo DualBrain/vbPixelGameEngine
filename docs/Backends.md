@@ -96,10 +96,11 @@ Implement these on the platform when the window system supports them; the engine
 
 ## Examples
 
-Both samples live outside the library and use only the public interfaces:
+These samples live outside the library and use only the public interfaces:
 
 * `samples/misc/BackendHeadless` has no window at all. It feeds scripted key presses to a game and prints the frame it drew. It is the smallest complete backend, and a handy way to test a game.
 * `samples/misc/BackendSdl2` is a full backend on SDL2, using the `ppy.SDL2-CS` NuGet package (which includes the native library for Windows, Linux and macOS). The library knows nothing about SDL2.
+* `samples/misc/BackendX11Gl` pairs the library's own `X11Platform` with an OpenGL (GLX) renderer, the combination olcPixelGameEngine uses on Linux. It shows a renderer taking its window from a platform through `IX11Window`. Linux only.
 
 A new backend is best written as an example like these first. If it turns out to be broadly useful and needs nothing that has to ship with the library, it can move into the library later.
 
