@@ -57,7 +57,20 @@ The engine calls these in this order:
 | `ThreadCleanUp()` | engine | After the renderer's device is destroyed: close the window |
 | `ApplicationCleanUp()` | main | Last call |
 
-Two threads are involved. The **main thread** is the one that called `Start`; the **engine thread** runs your game's `OnUserUpdate` and draws. Windows delivers a window's messages to the thread that created it, so the built-in Windows backend creates its window on the main thread and runs the message loop in `StartSystemEventLoop`, while X11 and SDL2 handle events on the engine thread in `HandleSystemEvent`. Choose whichever suits your window system. (A window system that insists everything runs on the main thread, as macOS does, is not supported yet.)
+Two threads are involved. The **main thread** is the one that called `Start`; the **engine thread** runs your game's `OnUserUpdate` and draws. Windows delivers a window's messages to the thread that created it, so the built-in Windows backend creates its window on the main thread and runs the message loop in `StartSystemEventLoop`, while X11 and SDL2 handle events on the engine thread in `HandleSystemEvent`. Choose whichever suits your window system. A window system that insists everything runs on the main thread, as macOS does, or that owns the main loop and calls back into the program, as GLUT does, uses the other mode described next.
+
+### Platforms that drive the frames: `IFrameDriver`
+
+A platform can implement `IFrameDriver` to own the loop. The engine then creates no second thread: `ThreadStartUp`, `CreateDevice`, `OnUserCreate`, every frame and the shutdown all run on the main thread, and `StartSystemEventLoop` is not called. The engine calls `RunFrames(runner)` once the window exists; run the system's loop there and call `runner.Frame()` once per iteration (from an idle callback, say), returning when it gives False.
+
+```vb
+Public Sub RunFrames(runner As IFrameRunner) Implements IFrameDriver.RunFrames
+  While runner.Frame() ' a platform that polls: events are read in HandleSystemEvent
+  End While
+End Sub
+```
+
+A callback-based platform such as GLUT leaves `HandleSystemEvent` empty and reports input from its callbacks, which now arrive on the same thread as the game. See `samples/misc/BackendGlut`.
 
 ### Reporting input: `IEngineHost`
 
@@ -101,6 +114,7 @@ These samples live outside the library and use only the public interfaces:
 * `samples/misc/BackendHeadless` has no window at all. It feeds scripted key presses to a game and prints the frame it drew. It is the smallest complete backend, and a handy way to test a game.
 * `samples/misc/BackendSdl2` is a full backend on SDL2, using the `ppy.SDL2-CS` NuGet package (which includes the native library for Windows, Linux and macOS). The library knows nothing about SDL2.
 * `samples/misc/BackendGl1x` is one sample for Windows and Linux: the fixed-function OpenGL renderer olcPixelGameEngine uses, with a small `IGlContext` per window system (WGL for `WindowsPlatform`, GLX for `X11Platform`). It shows a renderer taking its window from a platform through `IWin32Window` or `IX11Window`.
+* `samples/misc/BackendGlut` runs on GLUT (freeglut on Linux and Windows, GLUT.framework on macOS): the platform owns the window, the input and the main loop and implements `IFrameDriver`, so the whole game runs on the main thread. GLUT is not part of the library; the sample needs it installed. The macOS path has not been tested.
 * `samples/misc/BackendGl33` is one sample for Windows and Linux: an OpenGL 3.3 core profile renderer (shaders and a vertex array) written once, with a small `IGlContext` per window system (WGL for `WindowsPlatform`, GLX for `X11Platform`). Another system's context, such as EGL, would be one more class.
 
 A new backend is best written as an example like these first. If it turns out to be broadly useful and needs nothing that has to ship with the library, it can move into the library later.
