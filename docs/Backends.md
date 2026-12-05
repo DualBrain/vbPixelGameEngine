@@ -136,6 +136,24 @@ A new backend is best written as an example like these first. If it turns out to
 
 Sprites load image files with what the system offers: GDI+ on Windows, libpng on Linux. Set `Sprite.ImageLoader` to an `IImageLoader` (one method, `Decode`, from file bytes to RGBA pixels) to use another decoder or to load images where the system has none, as `samples/misc/BackendBrowser` does with a managed PNG decoder. `Backend.Fallback` is the backend a program gets on a system with no built-in one, when it did not choose a backend: set it once at start up and a game that never mentions backends runs unchanged.
 
+## Audio engines
+
+Sound is pluggable the same way. `Sound` (in `PGEX/Sound.vb`) is a facade over an `IAudioEngine`: load a sample, load music, play (looping, with a volume), stop. The engine comes from `AudioBackend`, which works like `Backend`: `AudioBackend.Software` is the built-in engine, `Default` is the first of `Available` that works, and `Fallback` is what a system with no built-in output gets (set it once at start up, as `Backend.Fallback`). To replace sound completely, write an `IAudioEngine` and make an `AudioBackend` for it.
+
+Most programs only want another way to reach the speakers or another file format, and the built-in `SoftwareAudioEngine` keeps those separate:
+
+| Interface | Gives the engine |
+|---|---|
+| `IAudioOutput` | The sound card: waveOut on Windows and ALSA on Linux are built in; pass your own to `Sound.InitialiseAudio` |
+| `IAudioDecoder` | A file format. WAV is built in; `Sound.AddDecoder` adds more, such as MP3 |
+| `IAudioSource` | What a decoder returns: sample rate, channels, `Read` and `Rewind`. Music is streamed from it, never decoded whole |
+| `IUserSound` | The synthesizer and filter hooks of olcPGEX_Sound, applied to the mix |
+
+The queue depth matters: Windows' waveOut breaks up when less than about 100 ms is queued, so `InitialiseAudio(44100, 2, 8, 4096)` (8 blocks of 4096 values, about 370 ms) is a safe choice for music, and a smaller queue trades that safety for a quicker response.
+
+* `samples/games/SotB` plays its music through `SoftwareAudioEngine` with an `IAudioDecoder` (`Mp3Decoder.vb`) built on NLayer, a managed MP3 decoder. It works with native AOT and adds no file to deploy.
+* `samples/misc/BackendBrowser/BrowserAudio.vb` is an `IAudioEngine` for the browser, used by `SotBWeb`: music goes to an `<audio>` element (the browser decodes the MP3 itself), samples go through Web Audio's `decodeAudioData`, and `pge.js` starts it on the first click or key press, because browsers do not allow sound before then. `pge.soundState()` in the page's console shows what is playing.
+
 ## Compatibility with olcPixelGameEngine 2.x
 
 The interfaces follow olcPixelGameEngine's `Platform` and `Renderer`, and the callbacks follow its `olc_Update*` functions, so a backend written for one maps closely to the other. The 2.x renderer features (layers, decals, GPU tasks) are not part of 1.24 and are not required of a backend yet; when they arrive they will be optional interfaces, so existing backends keep working.

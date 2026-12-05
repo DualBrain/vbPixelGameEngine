@@ -45,14 +45,15 @@ Friend Class SoundDemo
 
   Protected Overrides Function OnUserCreate() As Boolean
 
-    ' 4 blocks of 256 samples keeps about 23 ms of sound queued; the default of 8 blocks of 512 is about 93 ms,
-    ' which is noticeable when a key press should make a note. Smaller queues risk clicks if the machine is busy.
-    m_audioOk = Sound.InitialiseAudio(SampleRate, 1, 4, 256)
+    ' 6 blocks of 1024 samples keep about 140 ms of sound queued. Windows' waveOut breaks up when less than about
+    ' 100 ms is queued, so this is the shallowest queue that is safe everywhere; the price is that a key press is heard
+    ' that much later. A game that needs a quicker response can try a smaller queue on the systems it targets.
+    m_audioOk = Sound.InitialiseAudio(SampleRate, 1, 6, 1024)
     If Not m_audioOk Then Return True ' the window still opens, and says why there is no sound
 
-    m_ping = Sound.LoadAudioSample(MakeWave(0.4, Function(t) Math.Sin(2 * Math.PI * 880 * t) * Math.Exp(-9 * t) * 0.6))
+    m_ping = Sound.LoadAudioSample(MakeWave(0.4, Function(t) Math.Sin(2 * Math.PI * 880 * t) * Math.Exp(-9 * t) * 1.0))
     ' 110 cycles in exactly one second, so the loop has no seam
-    m_hum = Sound.LoadAudioSample(MakeWave(1.0, Function(t) (Math.Sin(2 * Math.PI * 110 * t) + 0.4 * Math.Sin(2 * Math.PI * 220 * t) + 0.2 * Math.Sin(2 * Math.PI * 330 * t)) * 0.2))
+    m_hum = Sound.LoadAudioSample(MakeWave(1.0, Function(t) (Math.Sin(2 * Math.PI * 110 * t) + 0.4 * Math.Sin(2 * Math.PI * 220 * t) + 0.2 * Math.Sin(2 * Math.PI * 330 * t)) * 0.6))
 
     Sound.SetUserSynthFunction(AddressOf Synth)
     Sound.SetUserFilterFunction(AddressOf Filter)
@@ -76,7 +77,7 @@ Friend Class SoundDemo
       m_level(i) += Math.Clamp(m_target(i) - m_level(i), -rate, rate)
       If m_level(i) > 0.0F Then
         m_phase(i) = (m_phase(i) + 2 * Math.PI * NoteFrequencies(i) * timeStep) Mod (2 * Math.PI)
-        sum += CSng(Math.Sin(m_phase(i))) * m_level(i) * 0.15F
+        sum += CSng(Math.Sin(m_phase(i))) * m_level(i) * 0.4F
       End If
     Next
     Return sum
@@ -86,9 +87,10 @@ Friend Class SoundDemo
   ' (channel, time, the mixed sample) -> the sample to play
   Private Function Filter(channel As Integer, time As Single, mixed As Single) As Single
 
-    Dim result = mixed
+    ' A soft clip keeps loud chords from distorting harshly (the engine's own limit is a hard one)
+    Dim result = CSng(Math.Tanh(mixed))
     If m_filterOn Then
-      m_lowPass += (mixed - m_lowPass) * 0.08F
+      m_lowPass += (result - m_lowPass) * 0.08F
       result = m_lowPass
     End If
 
