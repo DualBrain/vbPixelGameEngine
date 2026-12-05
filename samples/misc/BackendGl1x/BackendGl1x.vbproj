@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <RootNamespace>BackendX11Gl</RootNamespace>
+    <RootNamespace>BackendGl1x</RootNamespace>
     <TargetFramework>net10.0</TargetFramework>
     <OptionExplicit>On</OptionExplicit>
     <OptionStrict>On</OptionStrict>
