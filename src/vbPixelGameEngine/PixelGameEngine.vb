@@ -1147,30 +1147,53 @@ next4:
 
   Public Sub DrawSprite(x As Integer, y As Integer, sprite As Sprite, Optional scale As Integer = 1)
 
-    If sprite Is Nothing Then Return
+    If sprite Is Nothing OrElse m_drawTarget Is Nothing OrElse scale < 1 Then Return
 
-    If scale > 1 Then
-      For i = 0 To sprite.Width - 1
-        For j = 0 To sprite.Height - 1
+    ' Only the part of the sprite that lands on the draw target matters. A sprite can be far bigger than the screen (a scrolling
+    ' background, say), and looping over all of it for every frame would cost far more than drawing what shows.
+    Dim targetWidth = m_drawTarget.Width, targetHeight = m_drawTarget.Height
+    Dim i0 = Math.Max(0, FloorDiv(-x, scale)), i1 = Math.Min(sprite.Width - 1, FloorDiv(targetWidth - x - 1, scale))
+    Dim j0 = Math.Max(0, FloorDiv(-y, scale)), j1 = Math.Min(sprite.Height - 1, FloorDiv(targetHeight - y - 1, scale))
+    If i0 > i1 OrElse j0 > j1 Then Return
+
+    If scale = 1 AndAlso (m_pixelMode = Pixel.Mode.Normal OrElse m_pixelMode = Pixel.Mode.Mask) Then
+
+      ' The common case, straight into the pixel arrays: a copy, or a copy of the opaque pixels
+      Dim source = sprite.GetData(), target = m_drawTarget.GetData()
+      Dim count = i1 - i0 + 1
+      For j = j0 To j1
+        Dim s = j * sprite.Width + i0
+        Dim t = (y + j) * targetWidth + x + i0
+        If m_pixelMode = Pixel.Mode.Normal Then
+          Array.Copy(source, s, target, t, count)
+        Else
+          For i = 0 To count - 1
+            If source(s + i).A = 255 Then target(t + i) = source(s + i)
+          Next
+        End If
+      Next
+
+    Else
+
+      For i = i0 To i1
+        For j = j0 To j1
+          Dim p = sprite.GetPixel(i, j)
           For iIs = 0 To scale - 1
             For js = 0 To scale - 1
-              Dim dx = x + (i * scale) + iIs
-              Dim dy = y + (j * scale) + js
-              Draw(dx, dy, sprite.GetPixel(i, j))
+              Draw(x + (i * scale) + iIs, y + (j * scale) + js, p)
             Next
           Next
         Next
       Next
-    Else
-      For i = 0 To sprite.Width - 1
-        For j = 0 To sprite.Height - 1
-          Dim dx = x + i, dy = y + j
-          Draw(dx, dy, sprite.GetPixel(i, j))
-        Next
-      Next
+
     End If
 
   End Sub
+
+  ''' <summary>Integer division that rounds toward negative infinity (the \ operator rounds toward zero).</summary>
+  Private Shared Function FloorDiv(a As Integer, b As Integer) As Integer
+    Return If(a >= 0, a \ b, -((-a + b - 1) \ b))
+  End Function
 
   Public Sub DrawPartialSprite(pos As Vi2d, sprite As Sprite, sourcepos As Vi2d, size As Vi2d, Optional scale As Integer = 1)
     DrawPartialSprite(pos.x, pos.y, sprite, sourcepos.x, sourcepos.y, size.x, size.y, scale)

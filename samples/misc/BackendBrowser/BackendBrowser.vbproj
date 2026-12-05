@@ -9,6 +9,8 @@
     <OptionInfer>On</OptionInfer>
     <LangVersion>latest</LangVersion>
     <NoWarn>$(NoWarn);CA1416</NoWarn>
+    <!-- Smaller download: no culture data -->
+    <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
 
   <ItemGroup>

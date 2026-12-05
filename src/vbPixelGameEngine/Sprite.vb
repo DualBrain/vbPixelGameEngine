@@ -15,6 +15,9 @@ Public Class Sprite
   Public Property Width As Integer
   Public Property Height As Integer
 
+  ''' <summary>The decoder used to load image files. Nothing (the default) means the system's own: GDI+ on Windows, libpng on Linux.</summary>
+  Public Shared Property ImageLoader As IImageLoader
+
   Public Sub New()
     m_pixelColData = Nothing
     Width = 0
@@ -111,6 +114,7 @@ Public Class Sprite
 
     If String.IsNullOrWhiteSpace(imageFile) Then Return PixelGameEngine.RCode.Ok
 
+    If ImageLoader IsNot Nothing Then Return LoadFromFileWith(imageFile, pack, AddressOf ImageLoader.Decode)
     If OperatingSystem.IsWindowsVersionAtLeast(7) Then Return LoadFromFileWindows(imageFile, pack)
     If OperatingSystem.IsLinux() Then Return LoadFromFileLinux(imageFile, pack)
 
@@ -154,8 +158,23 @@ Public Class Sprite
 
   End Function
 
+  Private Delegate Function DecodeFunction(data As Byte(), ByRef width As Integer, ByRef height As Integer) As Byte()
+
   ''' <summary>Loads a PNG through libpng, like olcPixelGameEngine 1.24 does on Linux. Other image formats are not supported there.</summary>
   Private Function LoadFromFileLinux(imageFile As String, pack As ResourcePack) As PixelGameEngine.RCode
+    Return LoadFromFileWith(imageFile, pack, AddressOf DecodeWithLibPng)
+  End Function
+
+  Private Shared Function DecodeWithLibPng(data As Byte(), ByRef width As Integer, ByRef height As Integer) As Byte()
+    Try
+      Return LibPng.DecodeRgba(data, width, height)
+    Catch ex As Exception When TypeOf ex Is DllNotFoundException OrElse TypeOf ex Is EntryPointNotFoundException
+      Return Nothing
+    End Try
+  End Function
+
+  ''' <summary>Reads the file (or the resource pack's copy of it) and decodes it into RGBA pixels with the given decoder.</summary>
+  Private Function LoadFromFileWith(imageFile As String, pack As ResourcePack, decode As DecodeFunction) As PixelGameEngine.RCode
 
     Dim bytes As Byte()
     Try
@@ -170,12 +189,7 @@ Public Class Sprite
     End Try
 
     Dim w As Integer, h As Integer
-    Dim rgba As Byte() = Nothing
-    Try
-      rgba = LibPng.DecodeRgba(bytes, w, h)
-    Catch ex As Exception When TypeOf ex Is DllNotFoundException OrElse TypeOf ex Is EntryPointNotFoundException
-      rgba = Nothing
-    End Try
+    Dim rgba = decode(bytes, w, h)
 
     If rgba Is Nothing Then
       Width = 0

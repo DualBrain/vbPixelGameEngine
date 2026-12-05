@@ -55,11 +55,17 @@ Public NotInheritable Class Backend
     End Get
   End Property
 
-  ''' <summary>The backend used when none is chosen: the first of <see cref="Available"/>, or Nothing on an unsupported system.</summary>
+  ''' <summary>
+  ''' The backend a program gets when it does not choose one on a system with no built-in backend (a web browser, for one):
+  ''' set it once at start up and a game written without any thought for backends runs unchanged. Nothing by default.
+  ''' </summary>
+  Public Shared Property Fallback As Backend
+
+  ''' <summary>The backend used when none is chosen: the first of <see cref="Available"/>, otherwise <see cref="Fallback"/> (Nothing unless set).</summary>
   Public Shared ReadOnly Property [Default] As Backend
     Get
       Dim list = Available
-      Return If(list.Count > 0, list(0), Nothing)
+      Return If(list.Count > 0, list(0), Fallback)
     End Get
   End Property
 

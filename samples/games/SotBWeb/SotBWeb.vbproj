@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+  <!--
+    Shadow of the Beast in a web page. The game is the unchanged SotB project's source (it still builds for Windows and
+    Linux as before); this project only adds the browser backend around it. See samples/misc/BackendBrowser.
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>SotBWeb</RootNamespace>
+    <StartupObject>SotBWeb.WebHost</StartupObject>
+    <TargetFramework>net10.0</TargetFramework>
+    <OptionExplicit>On</OptionExplicit>
+    <OptionStrict>On</OptionStrict>
+    <OptionInfer>On</OptionInfer>
+    <LangVersion>latest</LangVersion>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+    <!-- Smaller download: no culture data -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The game itself, and the browser backend -->
+    <Compile Include="..\SotB\Program.vb" Link="SotB\Program.vb" />
+    <Compile Include="..\..\misc\BackendBrowser\BrowserBackend.vb" Link="Browser\BrowserBackend.vb" />
+    <Compile Include="..\..\misc\BackendBrowser\BrowserInterop.vb" Link="Browser\BrowserInterop.vb" />
+    <Compile Include="..\..\misc\BackendBrowser\ManagedPngLoader.vb" Link="Browser\ManagedPngLoader.vb" />
+
+    <!-- The page and its script (wwwroot) are copies of samples/misc/BackendBrowser/wwwroot: the SDK only serves files that
+         really are in this project's own wwwroot folder. Change them there first, then copy. -->
+
+    <!-- The game's pictures, built into the program; WebHost writes them out to the runtime's file system, where the game
+         looks for them (assets/...) -->
+    <EmbeddedResource Include="..\SotB\assets\*.png" LogicalName="assets/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\vbPixelGameEngine\vbPixelGameEngine.vbproj" />
+  </ItemGroup>
+
+</Project>

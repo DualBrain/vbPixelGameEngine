@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.svg" alt="vbPixelGameEngine" width="480"></p>
+
 # vbPixelGameEngine
 
 The official distribution of *vbPixelGameEngine*.

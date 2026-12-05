@@ -11,6 +11,7 @@ Friend Module Program
     Dim game As New BrowserDemo
     If Not game.Construct(320, 200, 3, 3) Then Return
     game.Backend = BrowserPlatform.Backend
+    Sprite.ImageLoader = New ManagedPngLoader ' a browser has no image decoder of its own
 
     ' Start returns at once: from here the browser calls the game back for every frame (main.js keeps the runtime alive
     ' after Main has returned)

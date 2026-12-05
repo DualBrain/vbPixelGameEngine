@@ -28,6 +28,27 @@ function fitCanvas() {
   canvas.style.height = Math.floor(canvas.height * scale) + 'px'
 }
 
+// A small readout in the top right corner: frames shown per second, the time the game takes to make a frame, and the time
+// the canvas takes to show it. It updates once a second.
+const stats = { element: null, frames: 0, since: performance.now(), work: 0, workFrames: 0, show: 0, resolvedAt: 0 }
+
+function startStats() {
+  const element = document.createElement('div')
+  element.style.cssText = 'position:fixed;top:6px;right:8px;padding:2px 8px;background:rgba(0,0,0,0.65);color:#7f7;' +
+    'font:13px monospace;pointer-events:none;z-index:10;white-space:pre'
+  document.body.appendChild(element)
+  stats.element = element
+  setInterval(() => {
+    const now = performance.now()
+    const seconds = (now - stats.since) / 1000
+    const fps = stats.frames / seconds
+    const work = stats.workFrames ? stats.work / stats.workFrames : 0
+    const show = stats.frames ? stats.show / stats.frames : 0
+    element.textContent = fps.toFixed(1) + ' fps   game ' + work.toFixed(1) + ' ms   canvas ' + show.toFixed(1) + ' ms'
+    stats.frames = 0; stats.work = 0; stats.workFrames = 0; stats.show = 0; stats.since = now
+  }, 1000)
+}
+
 function post(type, a, b) {
   state.events.push(type, a, b)
 }
@@ -79,10 +100,13 @@ globalThis.pge = {
     window.addEventListener('keyup', e => post(KEY, e.keyCode, 0))
     canvas.focus()
     post(KEY_FOCUS, 1, 0)
+    startStats()
   },
 
   // Shows a frame: width * height RGBA bytes, scaled into the rectangle (the rest of the canvas is black)
   present(bytes, width, height, viewX, viewY, viewWidth, viewHeight) {
+    const began = performance.now()
+    document.body.classList.add('running')
     if (!state.frame || state.frame.width !== width || state.frame.height !== height) {
       state.frame = document.createElement('canvas')
       state.frame.width = width
@@ -94,6 +118,8 @@ globalThis.pge = {
     black()
     state.context.imageSmoothingEnabled = false
     state.context.drawImage(state.frame, 0, 0, width, height, viewX, viewY, viewWidth, viewHeight)
+    stats.frames++
+    stats.show += performance.now() - began
   },
 
   clear() { black() },
@@ -108,5 +134,9 @@ globalThis.pge = {
   },
 
   // A promise that is kept at the browser's next frame
-  nextFrame() { return new Promise(resolve => requestAnimationFrame(() => resolve())) }
+  nextFrame() {
+    // The game's work on the last frame: from the browser calling it back until it asks for the next
+    if (stats.resolvedAt) { stats.work += performance.now() - stats.resolvedAt; stats.workFrames++ }
+    return new Promise(resolve => requestAnimationFrame(() => { stats.resolvedAt = performance.now(); resolve() }))
+  }
 }
