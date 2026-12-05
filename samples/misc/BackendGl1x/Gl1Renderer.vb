@@ -3,8 +3,8 @@ Imports VbPixelGameEngine
 
 ' A fixed-function OpenGL (1.x) renderer, the first renderer olcPixelGameEngine ships, written once for every
 ' platform: the frame becomes a texture drawn on one quad. Everything that depends on the window system (making
-' the context, swapping buffers) sits behind IGlContext, with one implementation for Windows (WGL) and one for
-' X11 (GLX). It lives outside the library: the window comes from the platform through IWin32Window or IX11Window.
+' the context, swapping buffers) sits behind IGlContext, with an implementation for X11 (GLX). It lives outside the
+' library: the window comes from the platform through IX11Window.
 
 ''' <summary>Draws the screen as a texture on a quad into the platform's window, using fixed-function OpenGL.</summary>
 Friend NotInheritable Class Gl1Renderer
@@ -58,7 +58,7 @@ Friend NotInheritable Class Gl1Renderer
   Private m_textureHeight As Integer
 
   Shared Sub New()
-    ' One declaration serves every system: "gl" means opengl32 on Windows and libGL on Linux
+    ' One declaration serves every system: "gl" means libGL on Linux (opengl32 on Windows)
     NativeLibrary.SetDllImportResolver(GetType(Gl1Renderer).Assembly,
       Function(name, assembly, path) As IntPtr
         If name <> "gl" Then Return IntPtr.Zero
@@ -66,7 +66,7 @@ Friend NotInheritable Class Gl1Renderer
       End Function)
   End Sub
 
-  ''' <param name="context">The window system's part: <see cref="WglContext"/> or <see cref="GlxContext"/>.</param>
+  ''' <param name="context">The window system's part: <see cref="GlxContext"/>.</param>
   Public Sub New(context As IGlContext)
     m_context = context
   End Sub

@@ -118,6 +118,8 @@ These samples live outside the library and use only the public interfaces:
 * `samples/misc/BackendGdi` pairs `WindowsPlatform` with a renderer that copies each frame to the window with GDI's `StretchDIBits`: no OpenGL and no graphics library, the Windows counterpart of the XRender backend. Windows only, as GDI is.
 * `samples/misc/BackendGl33` is one sample for Windows and Linux: an OpenGL 3.3 core profile renderer (shaders and a vertex array) written once, with a small `IGlContext` per window system (WGL for `WindowsPlatform`, GLX for `X11Platform`). Another system's context, such as EGL, would be one more class.
 
+Every sample builds on every system. Each one plugs in its backend only on the systems where it applies and otherwise runs on the library's default (`BackendGdi` on Linux runs XRender, `BackendGl1x` on Windows runs the built-in OpenGL backend, `BackendGlut` on Windows needs `freeglut.dll` beside the program and otherwise falls back), and says so when there is nothing to fall back to.
+
 A new backend is best written as an example like these first. If it turns out to be broadly useful and needs nothing that has to ship with the library, it can move into the library later.
 
 ## Compatibility with olcPixelGameEngine 2.x

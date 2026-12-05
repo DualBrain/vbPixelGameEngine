@@ -1,7 +1,8 @@
 Imports VbPixelGameEngine
 
-' One sample for every system: the library's own window (Win32 or X11) drawn with an OpenGL 3.3 core profile.
-' The renderer (Gl33Renderer.vb) is written once; GlContext.vb holds the small part that differs per window system.
+' One sample for every system: the library's own window (Win32 or X11) drawn with an OpenGL 3.3 core profile, which the
+' built-in backends do not offer. The renderer (Gl33Renderer.vb) is written once; GlContext.vb holds the small part that
+' differs per window system. Other systems fall back to the library's default backend, if it has one.
 
 Friend Module Program
 
@@ -13,8 +14,8 @@ Friend Module Program
       game.Backend = New Backend("Windows + OpenGL 3.3 (WGL)", Function() New WindowsPlatform, Function() New Gl33Renderer(New WglContext))
     ElseIf OperatingSystem.IsLinux() Then
       game.Backend = New Backend("X11 + OpenGL 3.3 (GLX)", Function() New X11Platform, Function() New Gl33Renderer(New GlxContext))
-    Else
-      Console.WriteLine("This sample has an OpenGL context for Windows and for Linux with X11.")
+    ElseIf Backend.Default Is Nothing Then
+      Console.WriteLine("This system has no built-in backend and this sample has no OpenGL context for it.")
       Return
     End If
     game.Start()
@@ -49,6 +50,7 @@ Friend Class Gl33Demo
     FillCircle(GetMouseX(), GetMouseY(), 4, Presets.Yellow)
 
     DrawString(4, 4, "Drawn with OpenGL 3.3 core", Presets.White)
+    DrawString(4, 16, "Backend: " & If(Backend, VbPixelGameEngine.Backend.Default).Name, Presets.Grey)
     DrawString(4, ScreenHeight - 12, "Esc quits", Presets.Grey)
 
     Return Not GetKey(Key.ESCAPE).Pressed

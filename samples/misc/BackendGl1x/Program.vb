@@ -1,6 +1,7 @@
 Imports VbPixelGameEngine
 
-' One sample for every system: the library's own window (Win32 or X11) drawn with an fixed-function OpenGL.
+' One sample for every system. Linux gets the OpenGL 1.x backend written here (the library's X11 window drawn with GLX);
+' Windows keeps the library's own backend, which is already fixed-function OpenGL, so there is nothing to plug in.
 ' The renderer (Gl1Renderer.vb) is written once; GlContext.vb holds the small part that differs per window system.
 
 Friend Module Program
@@ -9,12 +10,10 @@ Friend Module Program
     Dim game As New Gl1Demo
     If Not game.Construct(320, 200, 3, 3) Then Return
 
-    If OperatingSystem.IsWindows() Then
-      game.Backend = New Backend("Windows + OpenGL 1.x (WGL)", Function() New WindowsPlatform, Function() New Gl1Renderer(New WglContext))
-    ElseIf OperatingSystem.IsLinux() Then
+    If OperatingSystem.IsLinux() Then
       game.Backend = New Backend("X11 + OpenGL 1.x (GLX)", Function() New X11Platform, Function() New Gl1Renderer(New GlxContext))
-    Else
-      Console.WriteLine("This sample has an OpenGL context for Windows and for Linux with X11.")
+    ElseIf Backend.Default Is Nothing Then
+      Console.WriteLine("This system has no built-in backend and this sample has no OpenGL context for it.")
       Return
     End If
     game.Start()
@@ -49,6 +48,7 @@ Friend Class Gl1Demo
     FillCircle(GetMouseX(), GetMouseY(), 4, Presets.Yellow)
 
     DrawString(4, 4, "Drawn with fixed-function OpenGL", Presets.White)
+    DrawString(4, 16, "Backend: " & If(Backend, VbPixelGameEngine.Backend.Default).Name, Presets.Grey)
     DrawString(4, ScreenHeight - 12, "Esc quits", Presets.Grey)
 
     Return Not GetKey(Key.ESCAPE).Pressed

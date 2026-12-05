@@ -1,20 +1,22 @@
 Imports VbPixelGameEngine
 
 ' The library's own Windows window with the frame copied to it by GDI: no OpenGL, no graphics library of any kind.
-' The renderer is in GdiRenderer.vb, outside the library. Windows only, as GDI is.
+' The renderer is in GdiRenderer.vb, outside the library. GDI only exists on Windows; every other system keeps the
+' library's default backend (on Linux that is X11 with XRender, the same idea without OpenGL).
 
 Friend Module Program
 
   Sub Main()
-    If Not OperatingSystem.IsWindows() Then
-      Console.WriteLine("GDI only exists on Windows. On Linux, the library's XRender backend is the same idea.")
+    Dim game As New GdiDemo
+    If Not game.Construct(320, 200, 3, 3) Then Return
+
+    If OperatingSystem.IsWindows() Then
+      game.Backend = New Backend("Windows + GDI", Function() New WindowsPlatform, Function() New GdiRenderer)
+    ElseIf Backend.Default Is Nothing Then
+      Console.WriteLine("This system has no built-in backend and GDI only exists on Windows.")
       Return
     End If
-    Dim game As New GdiDemo
-    If game.Construct(320, 200, 3, 3) Then
-      game.Backend = New Backend("Windows + GDI", Function() New WindowsPlatform, Function() New GdiRenderer)
-      game.Start()
-    End If
+    game.Start()
   End Sub
 
 End Module
@@ -46,6 +48,7 @@ Friend Class GdiDemo
     FillCircle(GetMouseX(), GetMouseY(), 4, Presets.Yellow)
 
     DrawString(4, 4, "Drawn with GDI", Presets.White)
+    DrawString(4, 16, "Backend: " & If(Backend, VbPixelGameEngine.Backend.Default).Name, Presets.Grey)
     DrawString(4, ScreenHeight - 12, "Esc quits   F11 toggles full screen", Presets.Grey)
 
     Return Not GetKey(Key.ESCAPE).Pressed
