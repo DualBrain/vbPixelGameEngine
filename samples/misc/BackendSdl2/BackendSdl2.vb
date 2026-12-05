@@ -8,14 +8,15 @@ Imports Key = VbPixelGameEngine.PixelGameEngine.Key
 ' SDL2 comes from the ppy.SDL2-CS NuGet package, which carries the native library for Windows, Linux and macOS.
 '
 ' Everything that touches SDL runs on the engine thread, because on Windows a window's events go to the thread that
-' created it. (macOS wants SDL on the main thread, which this engine's threading does not offer yet.)
+' created it. macOS wants SDL on the main thread instead, so there the backend is Sdl2MainThread (below), which asks the
+' engine to run on the main thread with IFrameDriver.
 
 ''' <summary>An SDL2 window drawn with an SDL renderer. Choose it with <c>game.Backend = BackendSdl2.Backend</c>.</summary>
-Friend NotInheritable Class BackendSdl2
+Friend Class BackendSdl2
   Implements IPlatform, IRenderer, IWindowControl, ILockKeys
 
   ''' <summary>The backend to give to the engine.</summary>
-  Public Shared ReadOnly Property Backend As New Backend("SDL2", Function() New BackendSdl2, Function() CType(s_current, IRenderer))
+  Public Shared ReadOnly Property Backend As New Backend("SDL2", Function() If(OperatingSystem.IsMacOS(), New Sdl2MainThread, New BackendSdl2), Function() CType(s_current, IRenderer))
 
   ' The platform and the renderer are the same object, so the second factory hands back the first one's result
   Private Shared s_current As BackendSdl2
@@ -286,6 +287,21 @@ Friend NotInheritable Class BackendSdl2
     m_keyMap(49) = Key.OEM_5 : m_keyMap(51) = Key.OEM_1 : m_keyMap(52) = Key.OEM_7 : m_keyMap(53) = Key.OEM_3
     m_keyMap(54) = Key.COMMA : m_keyMap(55) = Key.PERIOD : m_keyMap(56) = Key.OEM_2
 
+  End Sub
+
+End Class
+
+''' <summary>
+''' The same backend for systems that need SDL on the main thread (macOS): by implementing <see cref="IFrameDriver"/> it makes
+''' the engine run the window, the events and the game on one thread. SDL polls its events inside every frame, so the loop is trivial.
+''' </summary>
+Friend NotInheritable Class Sdl2MainThread
+  Inherits BackendSdl2
+  Implements IFrameDriver
+
+  Public Sub RunFrames(runner As IFrameRunner) Implements IFrameDriver.RunFrames
+    While runner.Frame()
+    End While
   End Sub
 
 End Class
