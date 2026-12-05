@@ -10,6 +10,7 @@ End Module
 
 Public MustInherit Class PixelGameEngine
   Implements IEngineHost
+  Implements IFrameRunner
 
 
   Public Delegate Function PixelModeDelegate(x As Integer, y As Integer, p1 As Pixel, p2 As Pixel) As Pixel
@@ -45,6 +46,7 @@ Public MustInherit Class PixelGameEngine
 
   Private ReadOnly m_keyNewState(255) As Boolean
   Private ReadOnly m_keyOldState(255) As Boolean
+  Private m_frameStamp As Long
   Private m_f11WasHeld As Boolean
   Private ReadOnly m_keyboardState(255) As HwButton
   Private m_capsLockState As Boolean = False ' Tracks CapsLock lock state, not key press state
@@ -355,16 +357,27 @@ Public MustInherit Class PixelGameEngine
     m_windowHeight = height
     Pge_UpdateViewport()
 
-    ' Start the thread
     Singleton.AtomActive = True
-    Dim t As New Thread(AddressOf EngineThread)
-    t.Start()
+    Dim driver = TryCast(m_platform, IFrameDriver)
+    If driver IsNot Nothing Then
 
-    ' Run the system's event loop (if the platform has one) until the window has closed
-    m_platform.StartSystemEventLoop()
+      ' The platform owns the loop (GLUT, or any system that needs the main thread): everything runs here
+      If EngineStartUp() Then driver.RunFrames(Me)
+      EngineShutDown()
 
-    ' Wait for the engine thread to exit
-    t.Join()
+    Else
+
+      ' Start the thread
+      Dim t As New Thread(AddressOf EngineThread)
+      t.Start()
+
+      ' Run the system's event loop (if the platform has one) until the window has closed
+      m_platform.StartSystemEventLoop()
+
+      ' Wait for the engine thread to exit
+      t.Join()
+
+    End If
 
     m_platform.ApplicationCleanUp()
 
@@ -1581,7 +1594,19 @@ next4:
 
 #End Region
 
+  ''' <summary>Runs the game on a thread of its own, the way platforms with an event loop of their own need it.</summary>
   Private Sub EngineThread()
+
+    If EngineStartUp() Then
+      While EngineFrame()
+      End While
+    End If
+    EngineShutDown()
+
+  End Sub
+
+  ''' <summary>Prepares the thread that draws and runs <see cref="OnUserCreate"/>. Returns False if the engine cannot run.</summary>
+  Private Function EngineStartUp() As Boolean
 
     ' Let the platform set up this thread, then create the drawing surface on it (an OpenGL context is owned by one thread)
     If Not m_platform.ThreadStartUp() Then
@@ -1599,139 +1624,147 @@ next4:
       Singleton.AtomActive = False
     End If
 
-    Dim tp1 = Stopwatch.GetTimestamp()
+    m_frameStamp = Stopwatch.GetTimestamp()
+    Return Singleton.AtomActive
 
-      While Singleton.AtomActive
+  End Function
 
-        ' Run as fast as possible
-        While Singleton.AtomActive
+  ''' <summary>Runs one frame. Returns False when the game has finished and allowed itself to be destroyed.</summary>
+  Private Function EngineFrame() As Boolean
 
-          ' Handle Timing
-          Dim tp2 = Stopwatch.GetTimestamp()
-          Dim elapsedTime = CSng(Stopwatch.GetElapsedTime(tp1, tp2).TotalSeconds)
-          tp1 = tp2
+  ' Handle Timing
+  Dim tp2 = Stopwatch.GetTimestamp()
+  Dim elapsedTime = CSng(Stopwatch.GetElapsedTime(m_frameStamp, tp2).TotalSeconds)
+  m_frameStamp = tp2
 
-          ' Let the platform deliver its events
-          m_platform.HandleSystemEvent()
+  ' Let the platform deliver its events
+  m_platform.HandleSystemEvent()
 
-          ' Handle User Input - Keyboard
-          For i = 0 To 255
-            m_keyboardState(i).Pressed = False
-            m_keyboardState(i).Released = False
-            If m_keyNewState(i) <> m_keyOldState(i) Then
-              If m_keyNewState(i) Then
-                m_keyboardState(i).Pressed = Not m_keyboardState(i).Held
-                m_keyboardState(i).Held = True
-              Else
-                m_keyboardState(i).Released = True
-                m_keyboardState(i).Held = False
-              End If
-            End If
-            m_keyOldState(i) = m_keyNewState(i)
-            ' Handle Keyboard Repeat (Rate)
-            ' Setting to approximately 2-3 10th's of a second
-            ' delay (for the initial delay) with a little less
-            ' than 10th of a second for continued repeats...
-            If m_keyboardState(i).Pressed OrElse m_keyboardState(i).Held Then
-              m_keyboardState(i).ElapsedTime += elapsedTime
-              If m_keyboardState(i).Held AndAlso
-                 m_keyboardState(i).ElapsedTime > 0.275 Then
-                m_keyboardState(i).ElapsedTime -= 0.075!
-                m_keyboardState(i).Pressed = True
-              End If
-            Else
-              m_keyboardState(i).ElapsedTime = 0
-            End If
-          Next
+  ' Handle User Input - Keyboard
+  For i = 0 To 255
+    m_keyboardState(i).Pressed = False
+    m_keyboardState(i).Released = False
+    If m_keyNewState(i) <> m_keyOldState(i) Then
+      If m_keyNewState(i) Then
+        m_keyboardState(i).Pressed = Not m_keyboardState(i).Held
+        m_keyboardState(i).Held = True
+      Else
+        m_keyboardState(i).Released = True
+        m_keyboardState(i).Held = False
+      End If
+    End If
+    m_keyOldState(i) = m_keyNewState(i)
+    ' Handle Keyboard Repeat (Rate)
+    ' Setting to approximately 2-3 10th's of a second
+    ' delay (for the initial delay) with a little less
+    ' than 10th of a second for continued repeats...
+    If m_keyboardState(i).Pressed OrElse m_keyboardState(i).Held Then
+      m_keyboardState(i).ElapsedTime += elapsedTime
+      If m_keyboardState(i).Held AndAlso
+         m_keyboardState(i).ElapsedTime > 0.275 Then
+        m_keyboardState(i).ElapsedTime -= 0.075!
+        m_keyboardState(i).Pressed = True
+      End If
+    Else
+      m_keyboardState(i).ElapsedTime = 0
+    End If
+  Next
 
-          ' Handle User Input - Mouse
-          For i = 0 To 4
-            m_mouseState(i).Pressed = False
-            m_mouseState(i).Released = False
-            If m_mouseNewState(i) <> m_mouseOldState(i) Then
-              If m_mouseNewState(i) Then
-                m_mouseState(i).Pressed = Not m_mouseState(i).Held
-                m_mouseState(i).Held = True
-              Else
-                m_mouseState(i).Released = True
-                m_mouseState(i).Held = False
-              End If
-            End If
-            m_mouseOldState(i) = m_mouseNewState(i)
-          Next
+  ' Handle User Input - Mouse
+  For i = 0 To 4
+    m_mouseState(i).Pressed = False
+    m_mouseState(i).Released = False
+    If m_mouseNewState(i) <> m_mouseOldState(i) Then
+      If m_mouseNewState(i) Then
+        m_mouseState(i).Pressed = Not m_mouseState(i).Held
+        m_mouseState(i).Held = True
+      Else
+        m_mouseState(i).Released = True
+        m_mouseState(i).Held = False
+      End If
+    End If
+    m_mouseOldState(i) = m_mouseNewState(i)
+  Next
 
-          ' Cache mouse coordinates so they remain
-          ' consistent during frame
-          'm_mousePosX = m_mousePosXcache
-          'm_mousePosY = m_mousePosYcache
-          m_mousePos = New Vi2d(m_mousePosXcache, m_mousePosYcache)
+  ' Cache mouse coordinates so they remain
+  ' consistent during frame
+  'm_mousePosX = m_mousePosXcache
+  'm_mousePosY = m_mousePosYcache
+  m_mousePos = New Vi2d(m_mousePosXcache, m_mousePosYcache)
 
-          m_mouseWheelDelta = m_mouseWheelDeltaCache
-          m_mouseWheelDeltaCache = 0
+  m_mouseWheelDelta = m_mouseWheelDeltaCache
+  m_mouseWheelDeltaCache = 0
 
-          ' Handle F11 key
-          ' (only on the initial press: Pressed also fires for key repeat)
-          Dim f11Held = GetKey(Key.F11).Held
-          If f11Held AndAlso Not m_f11WasHeld Then
-            ToggleFullScreen()
-          End If
-          m_f11WasHeld = f11Held
+  ' Handle F11 key
+  ' (only on the initial press: Pressed also fires for key repeat)
+  Dim f11Held = GetKey(Key.F11).Held
+  If f11Held AndAlso Not m_f11WasHeld Then
+    ToggleFullScreen()
+  End If
+  m_f11WasHeld = f11Held
 
-          ' Collect typed characters while text entry is enabled
-          If m_textEntryEnable Then UpdateTextEntry()
+  ' Collect typed characters while text entry is enabled
+  If m_textEntryEnable Then UpdateTextEntry()
 
-          ' Handle Frame Update
-          m_lastElapsed = elapsedTime
-          If Not OnUserUpdate(elapsedTime) Then
-            Singleton.AtomActive = False
-          End If
+  ' Handle Frame Update
+  m_lastElapsed = elapsedTime
+  If Not OnUserUpdate(elapsedTime) Then
+    Singleton.AtomActive = False
+  End If
 
-          'If True Then
+  'If True Then
 
-          ' Show the frame
-          m_renderer.DisplayFrame(m_defaultDrawTarget, New RenderView With {.WindowWidth = m_windowWidth, .WindowHeight = m_windowHeight,
-                                                                          .ViewX = m_viewX, .ViewY = m_viewY, .ViewWidth = m_viewW, .ViewHeight = m_viewH,
-                                                                          .SubPixelOffsetX = m_subPixelOffsetX, .SubPixelOffsetY = m_subPixelOffsetY})
+  ' Show the frame
+  m_renderer.DisplayFrame(m_defaultDrawTarget, New RenderView With {.WindowWidth = m_windowWidth, .WindowHeight = m_windowHeight,
+                                                                  .ViewX = m_viewX, .ViewY = m_viewY, .ViewWidth = m_viewW, .ViewHeight = m_viewH,
+                                                                  .SubPixelOffsetX = m_subPixelOffsetX, .SubPixelOffsetY = m_subPixelOffsetY})
 
-          ' Update Title Bar
-          m_frameTimer += elapsedTime
-          m_frameCount += 1
+  ' Update Title Bar
+  m_frameTimer += elapsedTime
+  m_frameCount += 1
 
-          If m_frameTimer >= 1.0F Then
+  If m_frameTimer >= 1.0F Then
 
-            If m_totalFrameCount + m_frameCount > Integer.MaxValue Then
-              m_totalFrameCount = m_frameCount
-              'm_totalFrames = 1
-            Else
-              m_totalFrameCount += m_frameCount
-              'm_totalFrames += 1
-            End If
+    If m_totalFrameCount + m_frameCount > Integer.MaxValue Then
+      m_totalFrameCount = m_frameCount
+      'm_totalFrames = 1
+    Else
+      m_totalFrameCount += m_frameCount
+      'm_totalFrames += 1
+    End If
 
-            'Dim avg = m_totalFrameCount \ m_totalFrames
+    'Dim avg = m_totalFrameCount \ m_totalFrames
 
-            m_frameTimer -= 1.0F
-            Dim title As String = Nothing
-            'If Not ShowEngineName Then title = If(ShowIPS, $"{AppName} - IPS: {m_frameCount} ({avg})", AppName)
-            'If ShowEngineName Then title = If(ShowIPS, $"vbPixelGameEngine v0.0.1 - {AppName} - IPS: {m_frameCount} ({avg})", $"vbPixelGameEngine v0.0.1 - {AppName}")
-            If Not ShowEngineName Then title = If(ShowIPS AndAlso Not m_enableVSYNC, $"{AppName} - IPS: {m_frameCount}", AppName)
-            If ShowEngineName Then title = If(ShowIPS AndAlso Not m_enableVSYNC, $"vbPixelGameEngine v0.0.1 - {AppName} - IPS: {m_frameCount}", $"vbPixelGameEngine v0.0.1 - {AppName}")
-            m_frameCount = 0
+    m_frameTimer -= 1.0F
+    Dim title As String = Nothing
+    'If Not ShowEngineName Then title = If(ShowIPS, $"{AppName} - IPS: {m_frameCount} ({avg})", AppName)
+    'If ShowEngineName Then title = If(ShowIPS, $"vbPixelGameEngine v0.0.1 - {AppName} - IPS: {m_frameCount} ({avg})", $"vbPixelGameEngine v0.0.1 - {AppName}")
+    If Not ShowEngineName Then title = If(ShowIPS AndAlso Not m_enableVSYNC, $"{AppName} - IPS: {m_frameCount}", AppName)
+    If ShowEngineName Then title = If(ShowIPS AndAlso Not m_enableVSYNC, $"vbPixelGameEngine v0.0.1 - {AppName} - IPS: {m_frameCount}", $"vbPixelGameEngine v0.0.1 - {AppName}")
+    m_frameCount = 0
 
-            m_platform.SetWindowTitle(title)
+    m_platform.SetWindowTitle(title)
 
-          End If
+  End If
 
-        End While
+    ' The user asked to stop: let them free resources if they have overridden the destroy function
+    If Not Singleton.AtomActive Then
+      If OnUserDestroy() Then
+        ' User has permitted destroy, so exit and clean up
+        Return False
+      End If
+      ' User denied destroy for some reason, so continue running
+      Singleton.AtomActive = True
+    End If
+    Return True
 
-        ' Allow the user to free resources if they have overridden the destroy function
-        If OnUserDestroy() Then
-          ' User has permitted destroy, so exit and clean up
-        Else
-          ' User denied destroy for some reason, so continue running
-          Singleton.AtomActive = True
-        End If
+  End Function
 
-      End While
+  Private Function IFrameRunner_Frame() As Boolean Implements IFrameRunner.Frame
+    Return EngineFrame()
+  End Function
+
+  Private Sub EngineShutDown()
 
     ' The renderer's device goes first, then the platform closes the window
     m_renderer.DestroyDevice()

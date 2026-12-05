@@ -166,3 +166,26 @@ Public Interface IX11Window
   ReadOnly Property Depth As Integer
 
 End Interface
+
+''' <summary>What a frame-driven platform calls to run the game; the engine implements it.</summary>
+Public Interface IFrameRunner
+
+  ''' <summary>Runs one frame (input, <see cref="PixelGameEngine.OnUserUpdate"/>, drawing). Returns False when the game has finished.</summary>
+  Function Frame() As Boolean
+
+End Interface
+
+''' <summary>
+''' Optional: a platform that owns the main loop, as GLUT does, or that needs the window system and the game on the same
+''' (main) thread, as macOS does. When a platform implements this the engine starts, runs and stops everything on the
+''' main thread, and no second thread is created. <see cref="IPlatform.StartSystemEventLoop"/> is not called.
+''' </summary>
+Public Interface IFrameDriver
+
+  ''' <summary>
+  ''' Called on the main thread once the window exists and the game has been created. Run the system's loop, calling
+  ''' <see cref="IFrameRunner.Frame"/> once per iteration, and return when it returns False (or the loop has ended).
+  ''' </summary>
+  Sub RunFrames(runner As IFrameRunner)
+
+End Interface
