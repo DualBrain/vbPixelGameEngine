@@ -11,6 +11,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="NLayer" Version="3.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Remove="assets\bat1.png" />
     <None Remove="assets\bat2.png" />
     <None Remove="assets\bat3.png" />

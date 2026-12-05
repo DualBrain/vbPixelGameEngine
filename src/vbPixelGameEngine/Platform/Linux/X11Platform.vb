@@ -70,6 +70,20 @@ Public Class X11Platform
     X11.XCloseDisplay(m_display)
   End Sub
 
+  ' The engine's own icon (_NET_WM_ICON: width, height, then ARGB pixels, each as a C long), until the application gives the window another
+  Private Sub SetDefaultIcon()
+    Const size = 48
+    Dim rgba = EngineIcon.Render(size)
+    Dim data(2 + size * size - 1) As UIntPtr
+    data(0) = CType(size, UIntPtr) : data(1) = CType(size, UIntPtr)
+    For i = 0 To size * size - 1
+      Dim argb = (CUInt(rgba(i * 4 + 3)) << 24) Or (CUInt(rgba(i * 4)) << 16) Or (CUInt(rgba(i * 4 + 1)) << 8) Or rgba(i * 4 + 2)
+      data(2 + i) = CType(argb, UIntPtr)
+    Next
+    Dim prop = New UIntPtr(CUInt(X11.XInternAtom(m_display, "_NET_WM_ICON", False)))
+    X11.XChangeProperty(m_display, m_window, prop, New UIntPtr(6UL), 32, 0, data, data.Length) ' XA_CARDINAL, PropModeReplace
+  End Sub
+
   Public Function CreateWindowPane(x As Integer, y As Integer, ByRef width As Integer, ByRef height As Integer, fullScreen As Boolean) As Boolean Implements IPlatform.CreateWindowPane
 
     m_fullScreen = fullScreen
@@ -115,6 +129,7 @@ Public Class X11Platform
 
     X11.XMapWindow(m_display, m_window)
     X11.XStoreName(m_display, m_window, "vbPixelGameEngine")
+    SetDefaultIcon()
 
     If fullScreen Then ' Thanks DragonEye, again :D
       Dim wm_state = X11.XInternAtom(m_display, "_NET_WM_STATE", False)

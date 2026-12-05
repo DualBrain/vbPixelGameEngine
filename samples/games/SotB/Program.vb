@@ -73,6 +73,7 @@ Friend Class ShadowOfTheBeast
   Private ReadOnly m_loadSteps As New List(Of Action)
   Private m_loadIndex As Integer
   Private m_loaded As Boolean
+  Private m_music As Integer
 
 #End Region
 
@@ -121,10 +122,28 @@ Friend Class ShadowOfTheBeast
     If LoadProgress Is Nothing Then
       For Each load In m_loadSteps : load() : Next
       m_loaded = True
+      StartMusic()
     End If
 
     Return True
 
+  End Function
+
+  ' The music loops until the game ends. A system with no sound (or no MP3 file) just stays quiet.
+  Private Sub StartMusic()
+#If Not WEB Then
+    Sound.AddDecoder(New Mp3Decoder) ' the web version has the browser play MP3 itself
+#End If
+    ' A deep queue (8 blocks of 4096 values, about 370 ms): music has no need for quick response, and Windows' waveOut
+    ' breaks up when less than about 100 ms is queued
+    If Not Sound.InitialiseAudio(44100, 2, 8, 4096) Then Return
+    m_music = Sound.LoadMusic("assets/music.mp3")
+    If m_music > 0 Then Sound.PlaySample(m_music, True, 0.9F)
+  End Sub
+
+  Protected Overrides Function OnUserDestroy() As Boolean
+    Sound.DestroyAudio()
+    Return True
   End Function
 
   ' Adds a picture to the list of things to load
@@ -157,6 +176,7 @@ Friend Class ShadowOfTheBeast
     If Not m_loaded Then
       m_loaded = LoadNext()
       If Not m_loaded Then Return True
+      StartMusic()
     End If
 
     ' Clear the screen (same color as the sky)

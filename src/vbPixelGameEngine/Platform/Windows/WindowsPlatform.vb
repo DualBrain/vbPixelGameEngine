@@ -44,6 +44,33 @@ Public Class WindowsPlatform
     Win32.PostMessage(m_hWnd, WM_DESTROY, IntPtr.Zero, IntPtr.Zero)
   End Sub
 
+  ' The engine's own icon, until the application gives the window another
+  Private Sub SetDefaultIcon()
+    Const WM_SETICON As UInteger = &H80UI
+    Const ICON_SMALL As Integer = 0
+    Const ICON_BIG As Integer = 1
+    For Each size In {16, 32}
+      Dim rgba = EngineIcon.Render(size)
+      ' An icon image is a bitmap header (the height counts the mask too), the pixels as BGRA from the bottom row up, and a 1-bit mask
+      Dim maskRow = ((size + 31) \ 32) * 4
+      Dim data(40 + size * size * 4 + maskRow * size - 1) As Byte
+      BitConverter.GetBytes(40).CopyTo(data, 0)
+      BitConverter.GetBytes(size).CopyTo(data, 4)
+      BitConverter.GetBytes(size * 2).CopyTo(data, 8)
+      BitConverter.GetBytes(CShort(1)).CopyTo(data, 12)
+      BitConverter.GetBytes(CShort(32)).CopyTo(data, 14)
+      For y = 0 To size - 1
+        For x = 0 To size - 1
+          Dim src = (y * size + x) * 4
+          Dim dst = 40 + ((size - 1 - y) * size + x) * 4
+          data(dst) = rgba(src + 2) : data(dst + 1) = rgba(src + 1) : data(dst + 2) = rgba(src) : data(dst + 3) = rgba(src + 3)
+        Next
+      Next
+      Dim icon = Win32.CreateIconFromResourceEx(data, CUInt(data.Length), True, &H30000UI, size, size, 0UI)
+      If icon <> IntPtr.Zero Then Win32.SendMessage(m_hWnd, WM_SETICON, CType(If(size = 16, ICON_SMALL, ICON_BIG), IntPtr), icon)
+    Next
+  End Sub
+
   Public Function CreateWindowPane(x As Integer, y As Integer, ByRef width As Integer, ByRef height As Integer, fullScreen As Boolean) As Boolean Implements IPlatform.CreateWindowPane
 
     Dim wc As New Win32.WNDCLASS With {
@@ -85,6 +112,8 @@ Public Class WindowsPlatform
     m_hWnd = Win32.CreateWindowEx(dwExStyle, atom, "", dwStyle,
                                   x, y, rWndRect.Right - rWndRect.Left, rWndRect.Bottom - rWndRect.Top, Nothing, Nothing,
                                   Win32.GetModuleHandle(Nothing), IntPtr.Zero)
+
+    SetDefaultIcon()
 
     ' Create Keyboard Mapping
     m_keyMap(&H0) = Key.NONE

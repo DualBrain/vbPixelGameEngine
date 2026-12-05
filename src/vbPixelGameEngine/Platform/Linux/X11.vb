@@ -1180,6 +1180,7 @@ Friend Class X11
   Friend Declare Sub XSetWMProtocols Lib "libX11.so.6" (display As IntPtr, window As IntPtr,
                                                         protocols As Integer(), count As Integer)
 #Disable Warning CA2101 ' Specify marshaling for P/Invoke string arguments
+  Friend Declare Function XChangeProperty Lib "libX11.so.6" (display As IntPtr, window As IntPtr, [property] As UIntPtr, type As UIntPtr, format As Integer, mode As Integer, data As UIntPtr(), nelements As Integer) As Integer
   Friend Declare Sub XStoreName Lib "libX11.so.6" (display As IntPtr, window As IntPtr, <MarshalAs(UnmanagedType.LPStr)> title As String)
 
   ' Xkb declarations for CapsLock state

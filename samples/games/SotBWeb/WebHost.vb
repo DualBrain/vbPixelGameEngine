@@ -2,12 +2,13 @@
 Imports System.Reflection
 Imports VbPixelGameEngine
 
-' The start up for the web page: tell the engine to use the browser backend and PNG decoder (the browser has no built-in
-' ones), put the game's pictures where it expects them, then run the game's own Main, which knows nothing about browsers.
+' The start up for the web page: tell the engine to use the browser backend, sound engine and PNG decoder (the browser has no
+' built-in ones), put the game's pictures where it expects them, then run the game's own Main, which knows nothing about browsers.
 Friend Module WebHost
 
   Sub Main()
     Backend.Fallback = BrowserPlatform.Backend
+    AudioBackend.Fallback = BrowserAudioEngine.Backend
     Sprite.ImageLoader = New ManagedPngLoader
     ExtractAssets()
     ' The page shows the loading of the game's pictures, so the game reports it

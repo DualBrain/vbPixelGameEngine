@@ -344,6 +344,7 @@ Friend Class Win32
   Friend Declare Function MonitorFromWindow Lib "user32.dll" (hwnd As IntPtr, dwFlags As UInteger) As IntPtr
   Friend Declare Sub PostQuitMessage Lib "user32.dll" (exitCode As Integer)
   Friend Declare Function PostMessage Lib "user32.dll" Alias "PostMessageA" (hwnd As IntPtr, wMsg As UInteger, wParam As IntPtr, lParam As IntPtr) As Boolean
+  Friend Declare Function CreateIconFromResourceEx Lib "user32.dll" (presbits As Byte(), dwResSize As UInteger, fIcon As Boolean, dwVer As UInteger, cxDesired As Integer, cyDesired As Integer, flags As UInteger) As IntPtr
   Friend Declare Function RegisterClass Lib "user32.dll" Alias "RegisterClassA" (ByRef lpWndClass As WNDCLASS) As UShort
   Friend Declare Function SendMessage Lib "user32.dll" Alias "SendMessageA" (hWnd As IntPtr, msg As UInteger, wParam As IntPtr, lParam As IntPtr) As IntPtr
   Friend Declare Function SetWindowLong Lib "user32.dll" Alias "SetWindowLongA" (hWnd As IntPtr, index As Integer, newLong As Long) As Long

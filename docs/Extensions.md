@@ -85,15 +85,20 @@ Keyboard-driven pop-up menus with nested, scrollable tables (port of olcPGEX_Pop
 Menus are drawn from a 9-patch sprite sheet of 8x8 patches; the `PopUpMenuDemo` sample includes one.
 
 ### Sound
-Wave playback and a user synth through a software mixer (port of olcPGEX_Sound v0.4).
+Sound playback through a replaceable audio engine (port of olcPGEX_Sound v0.4, with additions).
 
 **Import:** `Imports VbPixelGameEngine`
 
 **Key Members:**
-- `Sound.InitialiseAudio()` / `Sound.DestroyAudio()`: start and stop the mixer (Windows uses `waveOut`; Linux uses ALSA and needs `libasound2`)
-- `Sound.LoadAudioSample(file)` returns an id; `PlaySample(id, looping)`, `StopSample(id)`, `StopAll()`
-- `Sound.SetUserSynthFunction` / `SetUserFilterFunction`: generate or filter sound on the audio thread
-- `Sound.IAudioOutput`: implement it and pass it to `InitialiseAudio` to play through another library
+- `Sound.InitialiseAudio()` / `Sound.DestroyAudio()`: start and stop the audio engine (by default the software mixer; Windows uses `waveOut`, Linux uses ALSA and needs `libasound2`)
+- `Sound.LoadAudioSample(file)` returns an id for a short sound; `Sound.LoadMusic(file)` returns one for a long sound that is decoded as it plays. `PlaySample(id, looping, volume)`, `StopSample(id)`, `StopAll()` work for both. Initialise the audio first.
+- `Sound.AddDecoder(decoder)`: teach the software mixer a file format (WAV is built in; an MP3 decoder is a library of your own)
+- `Sound.SetUserSynthFunction` / `SetUserFilterFunction`: generate or filter sound on the audio thread (engines that mix in software)
+
+**Replacing the audio, as with the picture** (see `docs/Backends.md` for the video side):
+- `IAudioEngine`: the whole engine (load, play, stop). Make your own and pass it, or an `AudioBackend` made from it, to `InitialiseAudio`; an engine can use a library or the platform's own audio and decoding. `AudioBackend.Default`, `.Available` and `.Fallback` work like their `Backend` counterparts.
+- `Sound.IAudioOutput`: only the sound card, under the built-in software mixer
+- `IAudioDecoder` / `IAudioSource`: only a file format, read a piece at a time
 
 Waves must be 16-bit PCM. See the `SoundDemo` sample.
 

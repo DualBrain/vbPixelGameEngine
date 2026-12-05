@@ -64,6 +64,50 @@ function black() {
   state.context.fillRect(0, 0, state.canvas.width, state.canvas.height)
 }
 
+// ---- Sound ----------------------------------------------------------------------------------------------------------
+// The program's sound engine (BrowserAudioEngine.vb) hands the browser the files and the browser decodes and plays them: short
+// sounds are decoded to memory and played through Web Audio, music is played by an <audio> element, which streams it.
+// Browsers only start sound after the person has clicked or pressed a key; until then music waits, and starts at the first.
+const sound = { context: null, items: [null], voices: [], waiting: new Set(), unlocked: false }
+
+function soundContext() {
+  if (!sound.context) sound.context = new (window.AudioContext || window.webkitAudioContext)()
+  return sound.context
+}
+
+function unlockSound() {
+  if (sound.unlocked) return
+  sound.unlocked = true
+  if (sound.context) sound.context.resume()
+  for (const audio of sound.waiting) audio.play().catch(() => {})
+  sound.waiting.clear()
+}
+for (const type of ['keydown', 'pointerdown', 'touchend']) window.addEventListener(type, unlockSound, { passive: true })
+
+function startMusic(audio) {
+  audio.play().catch(() => sound.waiting.add(audio))
+}
+
+function startSample(voice) {
+  const item = sound.items[voice.id]
+  const context = soundContext()
+  const source = context.createBufferSource()
+  const gain = context.createGain()
+  source.buffer = item.buffer
+  source.loop = voice.loop
+  gain.gain.value = voice.volume
+  source.connect(gain).connect(context.destination)
+  source.onended = () => { sound.voices = sound.voices.filter(v => v !== voice) }
+  voice.node = source
+  source.start()
+}
+
+function stopVoice(voice) {
+  if (voice.audio) { voice.audio.pause(); sound.waiting.delete(voice.audio) }
+  if (voice.node) { voice.node.onended = null; try { voice.node.stop() } catch { } }
+  sound.voices = sound.voices.filter(v => v !== voice)
+}
+
 globalThis.pge = {
 
   // Sizes the canvas (in pixels) and starts listening for input
@@ -123,6 +167,60 @@ globalThis.pge = {
   },
 
   clear() { black() },
+
+  // The sound calls; ids are handed out in order, from 1
+  loadSample(bytes) {
+    const item = { kind: 'sample', buffer: null, waiting: [] }
+    sound.items.push(item)
+    soundContext().decodeAudioData(bytes.slice().buffer).then(buffer => {
+      item.buffer = buffer
+      for (const voice of item.waiting) startSample(voice)
+      item.waiting = []
+    }).catch(() => {})
+    return sound.items.length - 1
+  },
+
+  loadMusic(bytes) {
+    sound.items.push({ kind: 'music', url: URL.createObjectURL(new Blob([bytes.slice()])) })
+    return sound.items.length - 1
+  },
+
+  play(id, loop, volume) {
+    const item = sound.items[id]
+    if (!item) return
+    const voice = { id, loop, volume }
+    sound.voices.push(voice)
+    if (item.kind === 'music') {
+      voice.audio = new Audio(item.url)
+      voice.audio.loop = loop
+      voice.audio.volume = Math.max(0, Math.min(1, volume))
+      voice.audio.onended = () => { sound.voices = sound.voices.filter(v => v !== voice) }
+      startMusic(voice.audio)
+    } else if (item.buffer) {
+      startSample(voice)
+    } else {
+      item.waiting.push(voice)
+    }
+  },
+
+  stopSound(id) {
+    const voice = sound.voices.find(v => v.id === id)
+    if (voice) stopVoice(voice)
+  },
+
+  // For finding out what the sound is doing, from the browser's console: pge.soundState()
+  soundState() {
+    return {
+      unlocked: sound.unlocked,
+      loaded: sound.items.length - 1,
+      voices: sound.voices.map(v => ({ id: v.id, loop: v.loop, volume: v.volume, paused: v.audio?.paused, time: v.audio?.currentTime, duration: v.audio?.duration, error: v.audio?.error?.message }))
+    }
+  },
+
+  stopAllSounds() {
+    for (const voice of [...sound.voices]) stopVoice(voice)
+  },
+
 
   // A program tells the page how far its loading has got (0 to 1); the page shows it however it likes
   progress(what, fraction) {

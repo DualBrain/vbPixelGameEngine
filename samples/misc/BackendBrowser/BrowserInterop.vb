@@ -18,6 +18,11 @@ Friend Module BrowserInterop
   Private ReadOnly m_setTitle As JSFunctionBinding = Bind("setTitle", JSMarshalerType.Void, JSMarshalerType.String)
   Private ReadOnly m_drainEvents As JSFunctionBinding = Bind("drainEvents", JSMarshalerType.Array(JSMarshalerType.Int32))
   Private ReadOnly m_progress As JSFunctionBinding = Bind("progress", JSMarshalerType.Void, JSMarshalerType.String, JSMarshalerType.Double)
+  Private ReadOnly m_loadSample As JSFunctionBinding = Bind("loadSample", JSMarshalerType.Int32, JSMarshalerType.Array(JSMarshalerType.Byte))
+  Private ReadOnly m_loadMusic As JSFunctionBinding = Bind("loadMusic", JSMarshalerType.Int32, JSMarshalerType.Array(JSMarshalerType.Byte))
+  Private ReadOnly m_play As JSFunctionBinding = Bind("play", JSMarshalerType.Void, JSMarshalerType.Int32, JSMarshalerType.Boolean, JSMarshalerType.Double)
+  Private ReadOnly m_stopSound As JSFunctionBinding = Bind("stopSound", JSMarshalerType.Void, JSMarshalerType.Int32)
+  Private ReadOnly m_stopAllSounds As JSFunctionBinding = Bind("stopAllSounds", JSMarshalerType.Void)
   Private ReadOnly m_nextFrame As JSFunctionBinding = Bind("nextFrame", JSMarshalerType.Task())
 
   ' The first type is the result's, the others are the arguments'
@@ -86,6 +91,43 @@ Friend Module BrowserInterop
     a(1).ToManaged(events)
     Return If(events, Array.Empty(Of Integer)())
   End Function
+
+  ''' <summary>Gives the browser a short sound to decode; returns its id.</summary>
+  Public Function LoadSample(data As Byte()) As Integer
+    Return LoadSound(m_loadSample, data)
+  End Function
+
+  ''' <summary>Gives the browser a long sound to stream; returns its id.</summary>
+  Public Function LoadMusic(data As Byte()) As Integer
+    Return LoadSound(m_loadMusic, data)
+  End Function
+
+  Private Function LoadSound(binding As JSFunctionBinding, data As Byte()) As Integer
+    Dim a = Arguments(1)
+    a(2).ToJS(data)
+    Invoke(binding, a)
+    Dim id As Integer
+    a(1).ToManaged(id)
+    Return id
+  End Function
+
+  Public Sub Play(id As Integer, looping As Boolean, volume As Double)
+    Dim a = Arguments(3)
+    a(2).ToJS(id)
+    a(3).ToJS(looping)
+    a(4).ToJS(volume)
+    Invoke(m_play, a)
+  End Sub
+
+  Public Sub StopSound(id As Integer)
+    Dim a = Arguments(1)
+    a(2).ToJS(id)
+    Invoke(m_stopSound, a)
+  End Sub
+
+  Public Sub StopAllSounds()
+    Invoke(m_stopAllSounds, Arguments(0))
+  End Sub
 
   ''' <summary>A task that completes at the browser's next frame.</summary>
   Public Function NextFrame() As Task

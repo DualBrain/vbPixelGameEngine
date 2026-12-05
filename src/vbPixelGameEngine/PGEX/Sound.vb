@@ -28,7 +28,10 @@ Imports VbPixelGameEngine.PixelGameEngine
 '
 ' Latency: the mixer keeps blocks x blockSamples values queued (8 x 512 by default, about 93 ms at 44.1 kHz), and a sound
 ' started now is heard after that queue drains. For something reactive, ask for less: InitialiseAudio(44100, 1, 4, 256) is
-' about 23 ms. Too small a queue can click when the machine is busy. The operating system's own audio layer adds more.
+' about 23 ms. Too small a queue can click when the machine is busy, and Windows' waveOut does worse than click: with less
+' than about 100 ms queued, music played slowed down and wobbly in testing. Stereo halves the time (a block holds values for
+' all the channels), so 8 x 4096 values of stereo is about 370 ms, a safe choice for music. The operating system's own audio
+' layer adds more.
 
 ' Container class for sound
 Public Class Sound
@@ -101,6 +104,16 @@ Public Class Sound
       Return LoadFromMemory(bytes)
 
     End Function
+
+    ''' <summary>Takes sound that was decoded elsewhere: interleaved values between -1 and 1.</summary>
+    Friend Sub SetData(values As Single(), sampleRate As Integer, channels As Integer)
+      If values Is Nothing OrElse sampleRate < 1 OrElse channels < 1 Then Return
+      m_data = values
+      m_sampleRate = sampleRate
+      m_channels = channels
+      m_frames = values.Length \ channels
+      m_valid = True
+    End Sub
 
     ''' <summary>Loads a 16-bit PCM wave held in memory, such as one that was generated or embedded.</summary>
     Public Function LoadFromMemory(wav As Byte()) As RCode
@@ -187,245 +200,148 @@ Public Class Sound
     Function Write(block As Short()) As Boolean
   End Interface
 
-  Private NotInheritable Class PlayingSample
-    Public Id As Integer
-    Public Position As Double
-    Public Finished As Boolean
-    Public Looping As Boolean
-    Public FlagForStop As Boolean
-  End Class
-
-  Private Shared ReadOnly m_lock As New Object
-  Private Shared ReadOnly m_samples As New List(Of AudioSample)
-  Private Shared ReadOnly m_active As New List(Of PlayingSample)
-  Private Shared ReadOnly m_pending As New List(Of PlayingSample) ' started by PlaySample; they join the mix at the start of the next frame
-
-  Private Shared m_output As IAudioOutput
-  Private Shared m_thread As Thread
-  Private Shared m_running As Boolean
-  Private Shared m_sampleRate As Integer = 44100
-  Private Shared m_channels As Integer = 1
-  Private Shared m_blockSamples As Integer
+  Private Shared m_engine As IAudioEngine
+  Private Shared m_decoders As IAudioDecoder() = Array.Empty(Of IAudioDecoder)()
   Private Shared m_synth As Func(Of Integer, Single, Single, Single)
   Private Shared m_filter As Func(Of Integer, Single, Single, Single)
+  Private Shared ReadOnly m_lock As New Object
 
-  ''' <summary>Opens the sound card for this platform and starts the mixer. Returns False if there is no way to play sound here.</summary>
+  ''' <summary>Opens the sound engine for this platform (<see cref="AudioBackend.Default"/>) and starts it. Returns False if there is no way to play sound here.</summary>
   Public Shared Function InitialiseAudio(Optional sampleRate As Integer = 44100, Optional channels As Integer = 1, Optional blocks As Integer = 8, Optional blockSamples As Integer = 512) As Boolean
-
-    Dim output As IAudioOutput = Nothing
-    If OperatingSystem.IsWindows() Then
-      output = New WaveOutAudioOutput
-    ElseIf OperatingSystem.IsLinux() Then
-      output = New AlsaAudioOutput
-    End If
-    If output Is Nothing Then Return False
-
-    Return InitialiseAudio(output, sampleRate, channels, blocks, blockSamples)
-
+    Dim backend = AudioBackend.Default
+    If backend Is Nothing Then Return False
+    Return InitialiseAudio(backend, sampleRate, channels, blocks, blockSamples)
   End Function
 
-  ''' <summary>Starts the mixer on a sound output of your own. Sound owns it from here and disposes it in DestroyAudio.</summary>
+  ''' <summary>Opens the sound engine of a backend you chose, for example your own.</summary>
+  Public Shared Function InitialiseAudio(backend As AudioBackend, Optional sampleRate As Integer = 44100, Optional channels As Integer = 1, Optional blocks As Integer = 8, Optional blockSamples As Integer = 512) As Boolean
+    ArgumentNullException.ThrowIfNull(backend)
+    Return InitialiseAudio(backend.CreateEngine(), sampleRate, channels, blocks, blockSamples)
+  End Function
+
+  ''' <summary>Starts the software mixer on a sound output of your own. Sound owns it from here and disposes it in DestroyAudio.</summary>
   Public Shared Function InitialiseAudio(output As IAudioOutput, Optional sampleRate As Integer = 44100, Optional channels As Integer = 1, Optional blocks As Integer = 8, Optional blockSamples As Integer = 512) As Boolean
+    If output Is Nothing Then Return False
+    Return InitialiseAudio(New SoftwareAudioEngine(output), sampleRate, channels, blocks, blockSamples)
+  End Function
+
+  ''' <summary>Opens a sound engine of your own. Sound owns it from here and disposes it in DestroyAudio.</summary>
+  Public Shared Function InitialiseAudio(engine As IAudioEngine, Optional sampleRate As Integer = 44100, Optional channels As Integer = 1, Optional blocks As Integer = 8, Optional blockSamples As Integer = 512) As Boolean
 
     DestroyAudio()
-
-    ' A block has to hold whole frames
-    If output Is Nothing OrElse sampleRate < 1 OrElse channels < 1 OrElse blocks < 1 Then Return False
-    blockSamples -= blockSamples Mod channels
-    If blockSamples < channels Then Return False
+    If engine Is Nothing Then Return False
 
     Dim opened As Boolean
     Try
-      opened = output.Open(sampleRate, channels, blocks, blockSamples)
+      opened = engine.Open(New AudioSettings With {.SampleRate = sampleRate, .Channels = channels, .Blocks = blocks, .BlockSamples = blockSamples})
     Catch ex As Exception When TypeOf ex Is DllNotFoundException OrElse TypeOf ex Is EntryPointNotFoundException
       opened = False
     End Try
     If Not opened Then
-      output.Dispose()
+      engine.Dispose()
       Return False
     End If
 
-    SyncLock m_lock
-      m_active.Clear()
-      m_pending.Clear()
-    End SyncLock
-
-    m_output = output
-    m_sampleRate = sampleRate
-    m_channels = channels
-    m_blockSamples = blockSamples
-    Volatile.Write(m_running, True)
-    m_thread = New Thread(AddressOf AudioThread) With {.IsBackground = True, .Name = "Sound"}
-    m_thread.Start()
+    m_engine = engine
+    Dim user = TryCast(engine, IUserSound)
+    If user IsNot Nothing Then
+      user.SetUserSynthFunction(m_synth)
+      user.SetUserFilterFunction(m_filter)
+    End If
     Return True
 
   End Function
 
-  ''' <summary>Stops the mixer and closes the sound card. Samples that were loaded stay loaded.</summary>
+  ''' <summary>Stops the engine and closes the sound card. Sounds that were loaded are gone with the engine.</summary>
   Public Shared Sub DestroyAudio()
-
-    Volatile.Write(m_running, False)
-
-    If m_thread IsNot Nothing Then
-      m_thread.Join(2000)
-      m_thread = Nothing
-    End If
-
-    If m_output IsNot Nothing Then
-      m_output.Dispose()
-      m_output = Nothing
-    End If
-
-    SyncLock m_lock
-      m_active.Clear()
-      m_pending.Clear()
-    End SyncLock
-
+    Dim engine = m_engine
+    m_engine = Nothing
+    engine?.Dispose()
   End Sub
 
-  ''' <summary>Sets a function that is asked for a sample of your own sound, for each channel, as the mixer runs: (channel, time in seconds, time per sample). It runs on the audio thread, and is added to whatever is playing.</summary>
+  ''' <summary>The engine that is playing now, or Nothing.</summary>
+  Public Shared ReadOnly Property Engine As IAudioEngine
+    Get
+      Return m_engine
+    End Get
+  End Property
+
+  ''' <summary>Teaches the software mixer a file format (an MP3 decoder, say). Do it before loading the sound.</summary>
+  Public Shared Sub AddDecoder(decoder As IAudioDecoder)
+    ArgumentNullException.ThrowIfNull(decoder)
+    SyncLock m_lock
+      m_decoders = m_decoders.Append(decoder).ToArray()
+    End SyncLock
+  End Sub
+
+  Friend Shared Function Decoders() As IAudioDecoder()
+    Return m_decoders
+  End Function
+
+  ''' <summary>Sets a function that is asked for a sample of your own sound, for each channel, as the mixer runs: (channel, time in seconds, time per sample). It runs on the audio thread, and is added to whatever is playing. Needs an engine that mixes in software.</summary>
   Public Shared Sub SetUserSynthFunction(func As Func(Of Integer, Single, Single, Single))
     m_synth = func
+    TryCast(m_engine, IUserSound)?.SetUserSynthFunction(func)
   End Sub
 
-  ''' <summary>Sets a function that can change each mixed sample before it is played: (channel, time in seconds, the mixed sample). It returns the sample to play.</summary>
+  ''' <summary>Sets a function that can change each mixed sample before it is played: (channel, time in seconds, the mixed sample). It returns the sample to play. Needs an engine that mixes in software.</summary>
   Public Shared Sub SetUserFilterFunction(func As Func(Of Integer, Single, Single, Single))
     m_filter = func
+    TryCast(m_engine, IUserSound)?.SetUserFilterFunction(func)
   End Sub
 
-  ''' <summary>Loads a 16-bit PCM wave file. Returns its id (1 or more), or -1 if it could not be used.</summary>
+  ''' <summary>Loads a short sound from a file (or a resource pack) so that it can play at once. A wave always works; other formats need an engine that knows them. Returns its id (1 or more), or -1 if it could not be used. Initialise the audio first.</summary>
   Public Shared Function LoadAudioSample(wavFile As String, Optional pack As ResourcePack = Nothing) As Integer
-    Dim a As New AudioSample(wavFile, pack)
-    Return Add(a)
+    Return LoadAudioSample(ReadFile(wavFile, pack))
   End Function
 
-  ''' <summary>Loads a 16-bit PCM wave held in memory. Returns its id (1 or more), or -1 if it could not be used.</summary>
+  ''' <summary>Loads a short sound held in memory. Returns its id (1 or more), or -1 if it could not be used.</summary>
   Public Shared Function LoadAudioSample(wav As Byte()) As Integer
-    Dim a As New AudioSample
-    a.LoadFromMemory(wav)
-    Return Add(a)
+    Dim engine = m_engine
+    If engine Is Nothing OrElse wav Is Nothing Then Return -1
+    Return engine.LoadSample(wav)
   End Function
 
-  Private Shared Function Add(a As AudioSample) As Integer
-    If Not a.SampleValid Then Return -1
-    SyncLock m_lock
-      m_samples.Add(a)
-      Return m_samples.Count
-    End SyncLock
+  ''' <summary>Loads a long sound such as music, which is decoded as it plays. Returns its id (1 or more), or -1 if it could not be used. Play it with <see cref="PlaySample"/>.</summary>
+  Public Shared Function LoadMusic(file As String, Optional pack As ResourcePack = Nothing) As Integer
+    Return LoadMusic(ReadFile(file, pack))
   End Function
 
-  ''' <summary>Starts playing a loaded sample. The same sample can be playing several times at once.</summary>
-  Public Shared Sub PlaySample(id As Integer, Optional looping As Boolean = False)
-    SyncLock m_lock
-      If id < 1 OrElse id > m_samples.Count Then Return
-      m_pending.Add(New PlayingSample With {.Id = id, .Looping = looping})
-    End SyncLock
+  ''' <summary>Loads a long sound held in memory.</summary>
+  Public Shared Function LoadMusic(data As Byte()) As Integer
+    Dim engine = m_engine
+    If engine Is Nothing OrElse data Is Nothing Then Return -1
+    Return engine.LoadMusic(data)
+  End Function
+
+  Private Shared Function ReadFile(file As String, pack As ResourcePack) As Byte()
+    Try
+      If pack IsNot Nothing Then Return pack.GetFileBuffer(file).Data
+      Return IO.File.ReadAllBytes(file)
+    Catch ex As Exception When TypeOf ex Is IO.IOException OrElse TypeOf ex Is UnauthorizedAccessException OrElse TypeOf ex Is ArgumentException OrElse TypeOf ex Is NotSupportedException OrElse TypeOf ex Is KeyNotFoundException OrElse TypeOf ex Is InvalidOperationException
+      Return Nothing
+    End Try
+  End Function
+
+  ''' <summary>Starts playing a loaded sound or music. The same one can be playing several times at once.</summary>
+  Public Shared Sub PlaySample(id As Integer, Optional looping As Boolean = False, Optional volume As Single = 1.0F)
+    m_engine?.Play(id, looping, volume)
   End Sub
 
-  ''' <summary>Stops the first instance of a sample that is playing.</summary>
+  ''' <summary>Stops the first instance of a sound that is playing.</summary>
   Public Shared Sub StopSample(id As Integer)
-    SyncLock m_lock
-      Dim s = m_active.Find(Function(p) p.Id = id AndAlso Not p.Finished AndAlso Not p.FlagForStop)
-      If s Is Nothing Then s = m_pending.Find(Function(p) p.Id = id AndAlso Not p.FlagForStop)
-      If s IsNot Nothing Then s.FlagForStop = True
-    End SyncLock
+    m_engine?.StopPlaying(id)
   End Sub
 
   Public Shared Sub StopAll()
-    SyncLock m_lock
-      For Each s In m_active
-        s.FlagForStop = True
-      Next
-      For Each s In m_pending
-        s.FlagForStop = True
-      Next
-    End SyncLock
+    m_engine?.StopAll()
   End Sub
 
-  ''' <summary>Mixes one sample for one channel. The audio thread calls it for channel 0, 1, ... in turn for every frame; playback moves forward after the last channel.</summary>
+  ''' <summary>Mixes one sample for one channel (the original's public mixer call). Only an engine that mixes in software has one; otherwise 0.</summary>
   Public Shared Function GetMixerOutput(channel As Integer, globalTime As Single, timeStep As Single) As Single
-
-    Dim mix = 0.0F
-
-    SyncLock m_lock
-      Dim lastChannel = channel >= m_channels - 1
-
-      ' New sounds start with a whole frame, so a stereo wave never begins on its second channel
-      If channel = 0 AndAlso m_pending.Count > 0 Then
-        m_active.AddRange(m_pending)
-        m_pending.Clear()
-      End If
-
-      For Each s In m_active
-        If s.Finished Then Continue For
-
-        If s.FlagForStop Then
-          s.Looping = False
-          s.Finished = True
-          Continue For
-        End If
-
-        Dim a = m_samples(s.Id - 1)
-        Dim index = CInt(Math.Floor(s.Position))
-        If index >= a.Samples Then
-          s.Finished = True
-          Continue For
-        End If
-
-        ' A mono wave plays on every channel; otherwise a channel the wave lacks plays its last one
-        Dim source = Math.Min(channel, a.Channels - 1)
-        mix += a.Data(index * a.Channels + source)
-
-        If lastChannel Then
-          s.Position += a.SampleRate / CDbl(m_sampleRate)
-          If s.Position >= a.Samples Then
-            If s.Looping Then
-              s.Position -= Math.Floor(s.Position / a.Samples) * a.Samples
-            Else
-              s.Finished = True
-            End If
-          End If
-        End If
-      Next
-
-      If lastChannel Then m_active.RemoveAll(Function(p) p.Finished)
-    End SyncLock
-
-    ' The application may be making sound of its own; this is outside the lock in case it calls back in
-    Dim synth = m_synth
-    If synth IsNot Nothing Then mix += synth(channel, globalTime, timeStep)
-
-    Dim filter = m_filter
-    If filter IsNot Nothing Then Return filter(channel, globalTime, mix)
-
-    Return mix
-
+    Dim user = TryCast(m_engine, IUserSound)
+    Return If(user Is Nothing, 0.0F, user.GetMixerOutput(channel, globalTime, timeStep))
   End Function
-
-  ' Fills blocks with mixed sound and gives them to the output, which makes this wait when the device is full
-  Private Shared Sub AudioThread()
-
-    Dim output = m_output
-    Dim channels = m_channels
-    Dim timeStep = 1.0F / m_sampleRate
-    Dim block(m_blockSamples - 1) As Short
-    Dim globalTime As Double = 0
-
-    While Volatile.Read(m_running)
-      For n = 0 To m_blockSamples - 1 Step channels
-        Dim t = CSng(globalTime + timeStep * (n \ channels))
-        For c = 0 To channels - 1
-          Dim v = GetMixerOutput(c, t, timeStep)
-          If Single.IsNaN(v) Then v = 0.0F
-          block(n + c) = CShort(Fix(Math.Clamp(v, -1.0F, 1.0F) * 32767.0F))
-        Next
-      Next
-      globalTime += timeStep * (m_blockSamples \ channels)
-
-      If Not output.Write(block) Then Exit While
-    End While
-
-  End Sub
 
 End Class
 
