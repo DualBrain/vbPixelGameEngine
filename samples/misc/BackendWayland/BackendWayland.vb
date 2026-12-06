@@ -20,7 +20,7 @@ Imports P = BackendWayland.WaylandProtocol
 
 ''' <summary>A Wayland window drawn with shared memory. Choose it with <c>game.Backend = BackendWayland.Backend</c>.</summary>
 Friend Class BackendWayland
-  Implements IPlatform, IRenderer, IWindowControl
+  Implements IPlatform, IRenderer, IWindowControl, IWindowIcon
 
   ''' <summary>The backend to give to the engine.</summary>
   Public Shared ReadOnly Property Backend As New Backend("Wayland", Function() New BackendWayland, Function() CType(s_current, IRenderer))
@@ -69,7 +69,7 @@ Friend Class BackendWayland
   Private ReadOnly m_cursorSizes(4) As (Width As Integer, Height As Integer)
   Private m_cursorShape As Integer = -1
   Private m_titleMask As Boolean(,)
-  Private ReadOnly m_icon As UInteger() = MakeIcon()
+  Private m_icon As UInteger() = ToArgb(EngineIcon.RenderFor(Nothing, IconSize)) ' the engine's own, until the application sets one
   Private m_floatWidth, m_floatHeight As Integer ' the size of the whole window when it is neither maximized nor full screen
 
   ' The window's decorations, drawn here (see the notes at the top)
@@ -367,17 +367,34 @@ Friend Class BackendWayland
     Next
   End Sub
 
-  ''' <summary>A small icon for the left of the title bar: the demo's ring and dot, since Wayland has no standard way to hand over an application icon here.</summary>
-  Private Shared Function MakeIcon() As UInteger()
-    Dim pixels(IconSize * IconSize - 1) As UInteger
-    For y = 0 To IconSize - 1
-      For x = 0 To IconSize - 1
-        Dim d = Math.Sqrt((x - 7.5) ^ 2 + (y - 7.5) ^ 2)
-        Dim dot = (x - 11) ^ 2 + (y - 4) ^ 2
-        pixels(y * IconSize + x) = If(dot <= 3, &HFFFFE000UI, If(d >= 4.5 AndAlso d <= 6.2, &HFF00E5FFUI, &HFF00003CUI))
-      Next
+  ''' <summary>
+  ''' The icon at the left of the title bar. Wayland has no request for an application icon (a desktop shell takes one from the
+  ''' .desktop file that matches the app id), but this backend draws the title bar itself, so the application's icon (or, when
+  ''' it set none, the engine's, through EngineIcon.RenderFor) goes there. The bar picks it up in the next frame.
+  ''' </summary>
+  Public Sub SetWindowIcon(icon As Sprite) Implements IWindowIcon.SetWindowIcon
+    m_icon = ToArgb(EngineIcon.RenderFor(icon, IconSize))
+  End Sub
+
+  ' RGBA bytes to one ARGB value each
+  Private Shared Function ToArgb(rgba As Byte()) As UInteger()
+    Dim pixels(rgba.Length \ 4 - 1) As UInteger
+    For i = 0 To pixels.Length - 1
+      pixels(i) = (CUInt(rgba(i * 4 + 3)) << 24) Or (CUInt(rgba(i * 4)) << 16) Or (CUInt(rgba(i * 4 + 1)) << 8) Or rgba(i * 4 + 2)
     Next
     Return pixels
+  End Function
+
+  ' One pixel of the icon over the title bar's color
+  Private Shared Function Over(icon As UInteger, background As UInteger) As UInteger
+    Dim a = CInt(icon >> 24)
+    If a = 255 Then Return icon
+    Dim mixed As UInteger = &HFF000000UI
+    For shift = 0 To 16 Step 8
+      Dim f = CInt((icon >> shift) And &HFFUI), b = CInt((background >> shift) And &HFFUI)
+      mixed = mixed Or (CUInt((f * a + b * (255 - a)) \ 255) << shift)
+    Next
+    Return mixed
   End Function
 
   Private Sub DrawDecorations(width As Integer, height As Integer)
@@ -403,7 +420,7 @@ Friend Class BackendWayland
     Dim iconY = (TitleSize - IconSize) \ 2
     For y = 0 To IconSize - 1
       For x = 0 To IconSize - 1
-        m_pixels((iconY + y) * width + BorderSize + TitleGap + x) = m_icon(y * IconSize + x)
+        m_pixels((iconY + y) * width + BorderSize + TitleGap + x) = Over(m_icon(y * IconSize + x), bar)
       Next
     Next
     Dim mask = m_titleMask

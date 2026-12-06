@@ -2,6 +2,7 @@ Imports System.Threading
 Imports Avalonia
 Imports Avalonia.Controls
 Imports Avalonia.Input
+Imports Avalonia.Platform.Storage
 Imports Avalonia.Styling
 Imports Avalonia.Threading
 Imports Avalonia.Themes.Fluent
@@ -31,7 +32,7 @@ End Class
 
 ''' <summary>An Avalonia window drawn with a bitmap. Choose it with <c>game.Backend = AvaloniaPlatform.Backend</c>.</summary>
 Friend NotInheritable Class AvaloniaPlatform
-  Implements IPlatform, IRenderer, IFrameDriver, IWindowControl, IWindowIcon
+  Implements IPlatform, IRenderer, IFrameDriver, IWindowControl, IWindowIcon, ILockKeys
 
   ''' <summary>The backend to give to the engine.</summary>
   Public Shared ReadOnly Property Backend As New Backend("Avalonia", Function() New AvaloniaPlatform, Function() CType(s_current, IRenderer))
@@ -103,6 +104,11 @@ Friend NotInheritable Class AvaloniaPlatform
     AddHandler m_screen.PointerEntered, Sub(s, e) m_host.UpdateMouseFocus(True)
     AddHandler m_screen.PointerExited, Sub(s, e) m_host.UpdateMouseFocus(False)
     AddHandler m_screen.SizeChanged, AddressOf OnScreenSizeChanged
+
+    ' Files dropped on the window go to the engine (OnUserFilesDropped)
+    DragDrop.SetAllowDrop(m_screen, True)
+    m_screen.AddHandler(DragDrop.DragOverEvent, Sub(s, e) e.DragEffects = If(e.DataTransfer.Contains(DataFormat.File), DragDropEffects.Copy, DragDropEffects.None))
+    m_screen.AddHandler(DragDrop.DropEvent, AddressOf OnDrop)
 
     ' The window is sized in Avalonia's units; the engine asked for pixels, so the display's scaling matters. It is only known
     ' once the window exists, so show it first, then size it, and tell the engine the size it really got.
@@ -239,6 +245,16 @@ Friend NotInheritable Class AvaloniaPlatform
     m_host.UpdateMouseWheel(CInt(Math.Round(e.Delta.Y * 120)))
   End Sub
 
+  Private Sub OnDrop(sender As Object, e As DragEventArgs)
+    Dim paths As New List(Of String)
+    For Each item In If(e.DataTransfer.TryGetFiles(), Array.Empty(Of IStorageItem)())
+      Dim path = item.TryGetLocalPath()
+      If path IsNot Nothing Then paths.Add(path)
+    Next
+    If paths.Count > 0 Then m_host.UpdateFilesDropped(paths)
+    e.Handled = True
+  End Sub
+
   Private Sub OnScreenSizeChanged(sender As Object, e As SizeChangedEventArgs)
     Dim scaling = m_screen.Scaling
     m_host.UpdateWindowSize(CInt(Math.Round(e.NewSize.Width * scaling)), CInt(Math.Round(e.NewSize.Height * scaling)))
@@ -263,6 +279,14 @@ Friend NotInheritable Class AvaloniaPlatform
   Public Sub ClearBuffer() Implements IRenderer.ClearBuffer
     m_screen?.Clear()
   End Sub
+
+#End Region
+
+#Region "ILockKeys"
+
+  Public Function TryGetLockKeyState(lockKey As LockKey, ByRef isOn As Boolean) As Boolean Implements ILockKeys.TryGetLockKeyState
+    Return LockKeys.TryGet(lockKey, isOn)
+  End Function
 
 #End Region
 

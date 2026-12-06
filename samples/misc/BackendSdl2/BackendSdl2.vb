@@ -34,6 +34,7 @@ Friend Class BackendSdl2
   Private m_x As Integer
   Private m_y As Integer
   Private m_fullScreen As Boolean
+  Private ReadOnly m_dropped As New List(Of String) ' the files of a drop, which SDL reports one event at a time
 
   Public Sub New()
     s_current = Me
@@ -153,6 +154,14 @@ Friend Class BackendSdl2
         Case SDL.SDL_EventType.SDL_MOUSEWHEEL
           m_host.UpdateMouseWheel(e.wheel.y * 120)
 
+        Case SDL.SDL_EventType.SDL_DROPFILE
+          ' SDL allocates the name; the program frees it
+          m_dropped.Add(Marshal.PtrToStringUTF8(e.drop.file))
+          SDL_free(e.drop.file)
+
+        Case SDL.SDL_EventType.SDL_DROPCOMPLETE
+          FlushDropped()
+
         Case SDL.SDL_EventType.SDL_WINDOWEVENT
           Select Case e.window.windowEvent
             Case SDL.SDL_WindowEventID.SDL_WINDOWEVENT_SIZE_CHANGED
@@ -171,6 +180,23 @@ Friend Class BackendSdl2
 
     End While
 
+    ' An SDL older than 2.0.5 has no "drop complete" event
+    FlushDropped()
+
+  End Sub
+
+  ' The package has no SDL_free, and the name of a dropped file is memory SDL allocated for the program to free ("SDL2" is the
+  ' library name the package itself uses)
+  <DllImport("SDL2", CallingConvention:=CallingConvention.Cdecl)>
+  Private Shared Sub SDL_free(mem As IntPtr)
+  End Sub
+
+  ' The files dropped on the window, all at once, as the engine wants them (OnUserFilesDropped)
+  Private Sub FlushDropped()
+    If m_dropped.Count = 0 Then Return
+    Dim files = m_dropped.ToArray()
+    m_dropped.Clear()
+    m_host.UpdateFilesDropped(files)
   End Sub
 
 #End Region
