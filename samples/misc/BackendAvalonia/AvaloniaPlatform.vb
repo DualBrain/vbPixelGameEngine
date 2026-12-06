@@ -89,6 +89,7 @@ Friend NotInheritable Class AvaloniaPlatform
       .CanResize = True
     }
     If fullScreen Then m_window.WindowState = WindowState.FullScreen
+    m_window.Icon = DefaultIcon()
 
     AddHandler m_window.Closed, AddressOf OnClosed
     AddHandler m_window.Activated, Sub(s, e) m_host.UpdateKeyFocus(True)
@@ -116,6 +117,18 @@ Friend NotInheritable Class AvaloniaPlatform
 
     Return True
 
+  End Function
+
+  ' The engine's own icon, the three blocks of the logo. A window made by a backend gets no icon unless it sets one, and
+  ' EngineIcon draws one at run time, so the program needs no icon file. Replace it with m_window.Icon for your own.
+  Private Shared Function DefaultIcon() As WindowIcon
+    Const size = 64
+    Dim bitmap As New Media.Imaging.WriteableBitmap(New PixelSize(size, size), New Vector(96, 96), Platform.PixelFormat.Rgba8888, Platform.AlphaFormat.Unpremul)
+    Using locked = bitmap.Lock()
+      Dim rgba = EngineIcon.Render(size)
+      System.Runtime.InteropServices.Marshal.Copy(rgba, 0, locked.Address, rgba.Length)
+    End Using
+    Return New WindowIcon(bitmap)
   End Function
 
   Public Sub SetWindowTitle(title As String) Implements IPlatform.SetWindowTitle

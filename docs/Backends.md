@@ -111,6 +111,21 @@ Implement these on the platform when the window system supports them; the engine
 | `ILockKeys` | The real state of Caps Lock and Num Lock |
 | `IWin32Window`, `IX11Window` | Native handles, for renderers that need them |
 
+## Window icon
+
+The built-in Windows and Linux platforms give their window the engine's own icon, the three blocks of the logo, until the application sets another. A backend that makes its own window has to do the same, or the window system shows its generic icon. `EngineIcon.Render(size)` draws the icon at run time as `size` x `size` RGBA bytes (top row first, transparent background), so no icon file has to ship:
+
+| Backend | Icon |
+| --- | --- |
+| Built-in Windows and Linux, and the Direct3D 11, GDI, OpenGL and EGL samples (they reuse those platforms) | Set by the platform |
+| `BackendAvalonia`, `BackendSdl2` | Set in the sample (`Window.Icon`, `SDL_SetWindowIcon`) |
+| `BackendBrowser`, `SotBWeb`, `Mp3Demo` web | The page's favicon |
+| `BackendGlut` | None: GLUT has no call for it; the window's native handle would have to be reached around GLUT |
+| `BackendWayland` | None: Wayland has no per-window icon request. A desktop shell takes it from the `.desktop` file that matches the app id (`vbPixelGameEngine`) |
+| `BackendFramebuffer`, `BackendHeadless` | No window |
+
+This sets the icon of the window and the taskbar, not of the `.exe` file; that one comes from `ApplicationIcon` in the project.
+
 ## Examples
 
 These samples live outside the library and use only the public interfaces:

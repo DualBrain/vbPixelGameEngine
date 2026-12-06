@@ -66,6 +66,8 @@ Friend Class BackendSdl2
       Return False
     End If
 
+    SetDefaultIcon()
+
     ' Tell the engine the size the window really has
     Dim w, h As Integer
     SDL.SDL_GetWindowSize(m_window, w, h)
@@ -74,6 +76,24 @@ Friend Class BackendSdl2
     Return True
 
   End Function
+
+  ' A window made by a backend has no icon unless it sets one. The engine's own (EngineIcon: the three blocks of the logo, drawn at
+  ' run time) goes in as an SDL surface; its bytes are R, G, B, A, which with masks for a little endian 32 bit value are these.
+  ' Replace it with your own through SDL_SetWindowIcon.
+  Private Sub SetDefaultIcon()
+    Const size = 64
+    Dim rgba = EngineIcon.Render(size)
+    Dim pixels = GCHandle.Alloc(rgba, GCHandleType.Pinned)
+    Try
+      Dim surface = SDL.SDL_CreateRGBSurfaceFrom(pixels.AddrOfPinnedObject(), size, size, 32, size * 4, &HFFUI, &HFF00UI, &HFF0000UI, &HFF000000UI)
+      If surface <> IntPtr.Zero Then
+        SDL.SDL_SetWindowIcon(m_window, surface) ' SDL copies it
+        SDL.SDL_FreeSurface(surface)
+      End If
+    Finally
+      pixels.Free()
+    End Try
+  End Sub
 
   Public Sub ThreadCleanUp() Implements IPlatform.ThreadCleanUp
     If m_window <> IntPtr.Zero Then SDL.SDL_DestroyWindow(m_window)

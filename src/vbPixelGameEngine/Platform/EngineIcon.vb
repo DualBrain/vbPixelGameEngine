@@ -2,7 +2,7 @@
 ''' The engine's default window icon: the three blocks of the vbPixelGameEngine logo, drawn at run time so that
 ''' no icon file has to ship with the application. A platform uses it until the application sets its own.
 ''' </summary>
-Friend NotInheritable Class EngineIcon
+Public NotInheritable Class EngineIcon
 
   Private Sub New()
   End Sub
@@ -38,7 +38,7 @@ Friend NotInheritable Class EngineIcon
   End Function
 
   ''' <summary>Renders the icon as size x size pixels, RGBA bytes, top row first, with a transparent background.</summary>
-  Friend Shared Function Render(size As Integer) As Byte()
+  Public Shared Function Render(size As Integer) As Byte()
     Const Extent As Single = 92.0F ' the blocks span 84 units both ways, plus a margin
     Dim scale = Extent / size
     Dim pixels(size * size * 4 - 1) As Byte
