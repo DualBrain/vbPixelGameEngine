@@ -54,6 +54,14 @@ Positions and sizes are `Vf2d` in canvas pixels, and may be fractions. A decal g
 
 `SetDecalMode(mode)` chooses how the decals drawn after are blended with what is behind: `Normal` (the alpha says how much shows), `Additive` (light), `Multiplicative` (shadow, tinted glass), `Stencil` (scales what is behind by the alpha), `Illuminate` (the opposite of Normal) and `Wireframe` (the outline only). `SetDecalStructure(layout)` chooses how the corners make triangles: `Fan` (the default), `Strip`, `List` or `Line`.
 
+## Patches
+
+`decal.Patch(pos, size)` (in the decal's pixels) or `decal.Patch(pBL, pTL, pTR, pBR)` (texture coordinates, 0 to 1) names a part of a decal, and a `Decal` converts to a patch of the whole of it. `DrawDecal(pos, patch[, size])` draws it with its top left at `pos`; as in 2.30 the last argument is the size in pixels (default 1 by 1), not a factor. `Sprite.Patch(...)` and `DrawSprite(pos, spritePatch[, size])` do the same with the sprite's pixels.
+
+## Textured fills on the canvas
+
+`FillTexturedTriangle(points, tex, colors, sprite)` and `FillTexturedPolygon(points, tex, colors, sprite[, layout])` are not decals: they fill the draw target's own pixels with a sprite's, a color per corner multiplied in, and they honor the pixel mode. Texture coordinates run 0 to 1 across the sprite, and `sprite` may be `Nothing`.
+
 ## Layers
 
 ```vb
@@ -73,4 +81,4 @@ Layer 0 is the canvas, always shown, and the front. `CreateLayer` adds one behin
 
 ## Not here yet
 
-`DecalPatch` (nine patch decals), the `HW3D_` 3D calls, `FillTexturedPolygon`/`FillTexturedTriangle`, `adv_` manual rendering and `EnablePixelTransfer` of 2.30 are not ported. The `Hook` of a layer is called in place of drawing it, but has nothing of its own to draw with in the software path.
+The `HW3D_` 3D calls and `adv_` manual rendering of 2.30 are not ported: they need a GPU (a 3D pipeline with a depth buffer, and a renderer the program can drive itself). `EnablePixelTransfer` exists and does nothing, since drawing here has no upload step. The `Hook` of a layer is called in place of drawing it, but has nothing of its own to draw with in the software path.

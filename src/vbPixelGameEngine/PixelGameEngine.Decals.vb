@@ -359,6 +359,100 @@ Partial Public MustInherit Class PixelGameEngine
     Queue(decal, pos.Count, pos, uv, depth, cols)
   End Sub
 
+  ''' <summary>Draws a patch of a decal with its top left corner at <paramref name="pos"/>, <paramref name="scale"/> big in pixels (as olcPixelGameEngine 2.x does: it is a size here, not a factor).</summary>
+  Public Sub DrawDecal(pos As Vf2d, patch As DecalPatch)
+    DrawDecal(pos, patch, New Vf2d(1, 1))
+  End Sub
+
+  Public Sub DrawDecal(pos As Vf2d, patch As DecalPatch, scale As Vf2d)
+    Dim verts = {New Vf2d(pos.x, pos.y + scale.y), pos, New Vf2d(pos.x + scale.x, pos.y), pos + scale}
+    DrawPolygonDecal(patch.Decal, verts, patch.Coords, Presets.White)
+  End Sub
+
+  ''' <summary>Draws a patch of a sprite, <paramref name="scale"/> big in pixels, with the sprite's pixels (see <see cref="DrawDecal(Vf2d, DecalPatch, Vf2d)"/>).</summary>
+  Public Sub DrawSprite(pos As Vf2d, patch As SpritePatch)
+    DrawSprite(pos, patch, New Vf2d(1, 1))
+  End Sub
+
+  Public Sub DrawSprite(pos As Vf2d, patch As SpritePatch, scale As Vf2d)
+    Dim verts = {New Vf2d(pos.x, pos.y + scale.y), pos, New Vf2d(pos.x + scale.x, pos.y), pos + scale}
+    FillTexturedPolygon(verts, patch.Coords, {Presets.White, Presets.White, Presets.White, Presets.White}, patch.Sprite, DecalStructure.Fan)
+  End Sub
+
+  ''' <summary>Does nothing here. In olcPixelGameEngine 2.x it keeps the layers' pixels from being sent to the GPU; drawing here has no such step.</summary>
+  Public Sub EnablePixelTransfer(Optional enable As Boolean = True)
+  End Sub
+
+  ''' <summary>Fills a triangle of the canvas (the draw target) with a picture's pixels, a color per corner multiplied in. Texture coordinates run 0 to 1 across the sprite; <paramref name="sprite"/> may be Nothing for colors only. Honors the pixel mode.</summary>
+  Public Sub FillTexturedTriangle(points As IList(Of Vf2d), tex As IList(Of Vf2d), colour As IList(Of Pixel), sprite As Sprite)
+    Dim x0 = points(0).x, y0 = points(0).y, x1 = points(1).x, y1 = points(1).y, x2 = points(2).x, y2 = points(2).y
+    Dim i1 = 1, i2 = 2
+    Dim area = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0)
+    If area = 0 OrElse Single.IsNaN(area) Then Return
+    If area < 0 Then
+      i1 = 2 : i2 = 1
+      x1 = points(i1).x : y1 = points(i1).y : x2 = points(i2).x : y2 = points(i2).y
+      area = -area
+    End If
+
+    Dim minX = Math.Max(0, CInt(Math.Floor(Math.Min(x0, Math.Min(x1, x2)))))
+    Dim maxX = Math.Min(GetDrawTargetWidth() - 1, CInt(Math.Ceiling(Math.Max(x0, Math.Max(x1, x2)))))
+    Dim minY = Math.Max(0, CInt(Math.Floor(Math.Min(y0, Math.Min(y1, y2)))))
+    Dim maxY = Math.Min(GetDrawTargetHeight() - 1, CInt(Math.Ceiling(Math.Max(y0, Math.Max(y1, y2)))))
+    Dim own0 = DecalRasterizer.OwnsEdge(x1, y1, x2, y2), own1 = DecalRasterizer.OwnsEdge(x2, y2, x0, y0), own2 = DecalRasterizer.OwnsEdge(x0, y0, x1, y1)
+    Dim c0 = colour(0), c1 = colour(i1), c2 = colour(i2)
+    Dim t0 = tex(0), t1 = tex(i1), t2 = tex(i2)
+    Dim invArea = 1.0F / area
+
+    For y = minY To maxY
+      For x = minX To maxX
+        Dim px = x + 0.5F, py = y + 0.5F
+        Dim e0 = (x2 - x1) * (py - y1) - (y2 - y1) * (px - x1)
+        Dim e1 = (x0 - x2) * (py - y2) - (y0 - y2) * (px - x2)
+        Dim e2 = (x1 - x0) * (py - y0) - (y1 - y0) * (px - x0)
+        If e0 < 0 OrElse e1 < 0 OrElse e2 < 0 Then Continue For
+        If (e0 = 0 AndAlso Not own0) OrElse (e1 = 0 AndAlso Not own1) OrElse (e2 = 0 AndAlso Not own2) Then Continue For
+        Dim l0 = e0 * invArea, l1 = e1 * invArea, l2 = e2 * invArea
+        Dim r = l0 * c0.R + l1 * c1.R + l2 * c2.R
+        Dim g = l0 * c0.G + l1 * c1.G + l2 * c2.G
+        Dim b = l0 * c0.B + l1 * c1.B + l2 * c2.B
+        Dim a = l0 * c0.A + l1 * c1.A + l2 * c2.A
+        If sprite IsNot Nothing Then
+          Dim t = sprite.Sample(l0 * t0.x + l1 * t1.x + l2 * t2.x, l0 * t0.y + l1 * t1.y + l2 * t2.y)
+          r = r * t.R / 255.0F : g = g * t.G / 255.0F : b = b * t.B / 255.0F : a = a * t.A / 255.0F
+        End If
+        Draw(x, y, New Pixel(ClampByte(r), ClampByte(g), ClampByte(b), ClampByte(a)))
+      Next
+    Next
+  End Sub
+
+  Private Shared Function ClampByte(v As Single) As Byte
+    Dim i = CInt(v + 0.5F)
+    Return CByte(If(i < 0, 0, If(i > 255, 255, i)))
+  End Function
+
+  ''' <summary>Fills a shape of any number of corners with a picture's pixels (see <see cref="FillTexturedTriangle"/>), the corners making triangles as <paramref name="layout"/> says (Line does nothing).</summary>
+  Public Sub FillTexturedPolygon(points As IList(Of Vf2d), tex As IList(Of Vf2d), colour As IList(Of Pixel), sprite As Sprite, Optional layout As DecalStructure = DecalStructure.List)
+    If layout = DecalStructure.Line Then Return
+    If points.Count < 3 OrElse tex.Count < 3 OrElse colour.Count < 3 Then Return
+
+    Select Case layout
+      Case DecalStructure.List
+        For tri = 0 To points.Count \ 3 - 1
+          FillTexturedTriangle({points(tri * 3), points(tri * 3 + 1), points(tri * 3 + 2)}, {tex(tri * 3), tex(tri * 3 + 1), tex(tri * 3 + 2)},
+                               {colour(tri * 3), colour(tri * 3 + 1), colour(tri * 3 + 2)}, sprite)
+        Next
+      Case DecalStructure.Strip
+        For tri = 2 To points.Count - 1
+          FillTexturedTriangle({points(tri - 2), points(tri - 1), points(tri)}, {tex(tri - 2), tex(tri - 1), tex(tri)}, {colour(tri - 2), colour(tri - 1), colour(tri)}, sprite)
+        Next
+      Case DecalStructure.Fan
+        For tri = 2 To points.Count - 1
+          FillTexturedTriangle({points(0), points(tri - 1), points(tri)}, {tex(0), tex(tri - 1), tex(tri)}, {colour(0), colour(tri - 1), colour(tri)}, sprite)
+        Next
+    End Select
+  End Sub
+
   ' The built in font as a decal: white where the font has a pixel, clear elsewhere
   Private Function FontDecal() As Decal
     If m_fontDecal Is Nothing Then

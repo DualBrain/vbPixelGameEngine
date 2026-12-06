@@ -183,7 +183,7 @@ Friend Module DecalRasterizer
 
   ' Whether a pixel centre exactly on an edge belongs to the triangle on its inside: it does for a top or left edge, so that
   ' two triangles sharing an edge never both draw it (or neither)
-  Private Function OwnsEdge(ax As Single, ay As Single, bx As Single, by As Single) As Boolean
+  Friend Function OwnsEdge(ax As Single, ay As Single, bx As Single, by As Single) As Boolean
     Dim dx = bx - ax, dy = by - ay
     Return dy < 0 OrElse (dy = 0 AndAlso dx > 0)
   End Function

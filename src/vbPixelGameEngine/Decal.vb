@@ -100,6 +100,18 @@ Public Class Decal
   ''' <summary>Changes by one each <see cref="Update"/>; a GPU renderer compares it to know when to send the pixels again.</summary>
   Public ReadOnly Property Version As Integer
 
+  ''' <summary>The part of the decal at <paramref name="pos"/>, <paramref name="size"/> big (in its pixels), to draw with <see cref="PixelGameEngine.DrawDecal(Vf2d, DecalPatch)"/>.</summary>
+  Public Function Patch(pos As Vi2d, size As Vi2d) As DecalPatch
+    Dim w = CSng(Width), h = CSng(Height)
+    Return Patch(New Vf2d(pos.x / w, (pos.y + size.y) / h), New Vf2d(pos.x / w, pos.y / h),
+                 New Vf2d((pos.x + size.x) / w, pos.y / h), New Vf2d((pos.x + size.x) / w, (pos.y + size.y) / h))
+  End Function
+
+  ''' <summary>A patch from four corners in texture coordinates: bottom left, top left, top right, bottom right.</summary>
+  Public Function Patch(pBL As Vf2d, pTL As Vf2d, pTR As Vf2d, pBR As Vf2d) As DecalPatch
+    Return New DecalPatch With {.Decal = Me, .Coords = {pBL, pTL, pTR, pBR}}
+  End Function
+
   ''' <summary>Tells the decal that the sprite's pixels (or size) changed.</summary>
   Public Sub Update()
     If m_sprite Is Nothing Then Return
@@ -156,6 +168,22 @@ Public Class Decal
   End Function
 
 End Class
+
+''' <summary>A part of a sprite given by four corners in texture coordinates (0 to 1): bottom left, top left, top right, bottom right. Made by <see cref="Sprite.Patch(Vi2d, Vi2d)"/>.</summary>
+Public Structure SpritePatch
+  Public Sprite As Sprite
+  Public Coords() As Vf2d
+End Structure
+
+''' <summary>A part of a decal given by four corners in texture coordinates (0 to 1): bottom left, top left, top right, bottom right. Made by <see cref="Decal.Patch(Vi2d, Vi2d)"/>.</summary>
+Public Structure DecalPatch
+  Public Decal As Decal
+  Public Coords() As Vf2d
+
+  Public Shared Widening Operator CType(decal As Decal) As DecalPatch
+    Return decal.Patch(New Vi2d(0, 0), New Vi2d(decal.Width, decal.Height))
+  End Operator
+End Structure
 
 ''' <summary>A <see cref="Sprite"/> and a <see cref="Decal"/> of it kept together, so one picture can be drawn either way.</summary>
 Public Class Renderable

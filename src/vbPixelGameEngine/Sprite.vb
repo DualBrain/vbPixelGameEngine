@@ -259,6 +259,23 @@ Public Class Sprite
     End If
   End Function
 
+  ''' <summary>The part of the sprite at <paramref name="pos"/>, <paramref name="size"/> big, to draw with <see cref="PixelGameEngine.DrawSprite(Vf2d, SpritePatch)"/>.</summary>
+  Public Function Patch(pos As Vi2d, size As Vi2d) As SpritePatch
+    Dim w = CSng(Width), h = CSng(Height)
+    Return Patch(New Vf2d(pos.x / w, (pos.y + size.y) / h), New Vf2d(pos.x / w, pos.y / h),
+                 New Vf2d((pos.x + size.x) / w, pos.y / h), New Vf2d((pos.x + size.x) / w, (pos.y + size.y) / h))
+  End Function
+
+  ''' <summary>A patch from four corners in texture coordinates: bottom left, top left, top right, bottom right.</summary>
+  Public Function Patch(pBL As Vf2d, pTL As Vf2d, pTR As Vf2d, pBR As Vf2d) As SpritePatch
+    Return New SpritePatch With {.Sprite = Me, .Coords = {pBL, pTL, pTR, pBR}}
+  End Function
+
+  ''' <summary>The whole sprite as a patch.</summary>
+  Public Shared Widening Operator CType(sprite As Sprite) As SpritePatch
+    Return sprite.Patch(New Vi2d(0, 0), New Vi2d(sprite.Width, sprite.Height))
+  End Operator
+
   ''' <summary>The width and height of the sprite.</summary>
   Public ReadOnly Property Size As Vi2d
     Get
