@@ -219,7 +219,7 @@ Project("{F184B08F-C81C-45F6-A57F-5ABD9991F28F}") = "BackendFramebuffer", "misc\
 EndProject
 Project("{F184B08F-C81C-45F6-A57F-5ABD9991F28F}") = "BackendBrowser", "misc\BackendBrowser\BackendBrowser.vbproj", "{D26AAF7B-CE91-4248-A75D-160BCD48CBF9}"
 EndProject
-Project("{F184B08F-C81C-45F6-A57F-5ABD9991F28F}") = "SotBWeb", "games\SotBWeb\SotBWeb.vbproj", "{E37BB08C-DFA2-4359-B86E-271CDE59DC0A}"
+Project("{F184B08F-C81C-45F6-A57F-5ABD9991F28F}") = "SotB.Web", "games\SotB\Web\SotB.Web.vbproj", "{E37BB08C-DFA2-4359-B86E-271CDE59DC0A}"
 EndProject
 Project("{F184B08F-C81C-45F6-A57F-5ABD9991F28F}") = "BackendAvalonia", "misc\BackendAvalonia\BackendAvalonia.vbproj", "{E37B0F8C-5A21-4D69-9C4E-6F82A1D35B70}"
 EndProject

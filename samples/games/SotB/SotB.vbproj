@@ -11,6 +11,13 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- The web version of this game has its own project, in Web (it needs another SDK) -->
+    <Compile Remove="Web\**" />
+    <EmbeddedResource Remove="Web\**" />
+    <None Remove="Web\**" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Remove="assets\bat1.png" />
     <None Remove="assets\bat2.png" />
     <None Remove="assets\bat3.png" />
