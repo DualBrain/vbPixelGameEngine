@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <OutputType>Exe</OutputType>
+    <OutputType>WinExe</OutputType>
     <RootNamespace>Spiral</RootNamespace>
     <TargetFramework>net10.0</TargetFramework>
     <OptionExplicit>On</OptionExplicit>

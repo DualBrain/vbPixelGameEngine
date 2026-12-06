@@ -2,7 +2,7 @@
 
   <!--
     The module player in a web page: the same Program.vb as the desktop sample (ModPlayer is managed code, so it runs in
-    WebAssembly too), with the page around it (the browser backend is in the library). Run it with play.cmd or play.sh;
+    WebAssembly too), with the page around it (the browser backend is in the library). Run it with "dotnet run";
     drop module files on the page, or click it to choose them. The files stay in the browser.
   -->
 

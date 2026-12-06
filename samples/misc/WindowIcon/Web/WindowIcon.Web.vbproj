@@ -2,7 +2,7 @@
 
   <!--
     The window icon sample in a web page: the same Program.vb as the desktop sample, with the browser backend around it
-    (see samples/misc/BackendBrowser). Here the "window" icon is the tab's icon. Run it with play.cmd or play.sh.
+    (see samples/misc/BackendBrowser). Here the "window" icon is the tab's icon. Run it with "dotnet run".
   -->
 
   <PropertyGroup>

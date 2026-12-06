@@ -2,8 +2,8 @@
 
   <!--
     The MP3 player in a web page: the same Program.vb and Mp3Decoder.vb as the desktop sample (NLayer is managed code, so it
-    runs in WebAssembly too), with the browser backend around them. See samples/misc/BackendBrowser. Run it with play.cmd or
-    play.sh; the page asks for the MP3 files to play, which stay in the browser.
+    runs in WebAssembly too), with the browser backend around them. See samples/misc/BackendBrowser. Run it with "dotnet run";
+    the page asks for the MP3 files to play, which stay in the browser.
   -->
 
   <PropertyGroup>
