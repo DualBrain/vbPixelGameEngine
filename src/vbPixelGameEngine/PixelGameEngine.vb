@@ -1610,6 +1610,7 @@ next4:
 
     ' Check for typed characters
     For Each key In m_KeyboardMap
+      If m_consoleShow AndAlso key.Item1 = m_consoleKeyExit Then Continue For
       If GetKey(key.Item1).Pressed Then
         m_textEntryString = m_TextEntryString.Insert(m_TextEntryCursor, If(GetKey(PixelGameEngine.Key.SHIFT).Held, key.Item3, key.Item2))
         m_textEntryCursor += 1
@@ -1631,44 +1632,34 @@ next4:
       m_textEntryString = m_textEntryString.Remove(m_textEntryCursor, 1)
     End If
 
-    'If GetKey(PixelGameEngine.Key.UP).Pressed Then
-    '  If m_commandHistory.Any() Then
-    '    If m_commandHistoryIt <> m_commandHistory.GetEnumerator().Current Then
-    '      m_commandHistoryIt = m_ommandHistoryIt.Previous()
-    '    End If
-    '    m_textEntryCursor = m_commandHistoryIt.Value.Length
-    '    m_textEntryString = m_commandHistoryIt.Value
-    '  End If
-    'End If
-
-    'If GetKey(PixelGameEngine.Key.DOWN).Pressed Then
-    '  If m_commandHistory.Any() Then
-    '    If m_commandHistoryIt <> m_commandHistory.GetEnumerator().End Then
-    '      m_commandHistoryIt = m_commandHistoryIt.Next()
-    '      If m_commandHistoryIt <> m_commandHistory.GetEnumerator().End Then
-    '        m_textEntryCursor = m_commandHistoryIt.Value.Length
-    '        m_textEntryString = m_commandHistoryIt.Value
-    '      Else
-    '        m_textEntryCursor = 0
-    '        m_textEntryString = ""
-    '      End If
-    '    End If
-    '  End If
-    'End If
+    If m_consoleShow Then
+      ' Up and down walk through the commands that were understood; past the newest one is an empty line
+      If GetKey(PixelGameEngine.Key.UP).Pressed AndAlso m_commandHistory.Count > 0 Then
+        m_commandHistoryPos = Math.Max(0, m_commandHistoryPos - 1)
+        m_textEntryString = m_commandHistory(m_commandHistoryPos)
+        m_textEntryCursor = m_textEntryString.Length
+      End If
+      If GetKey(PixelGameEngine.Key.DOWN).Pressed AndAlso m_commandHistoryPos < m_commandHistory.Count Then
+        m_commandHistoryPos += 1
+        m_textEntryString = If(m_commandHistoryPos < m_commandHistory.Count, m_commandHistory(m_commandHistoryPos), "")
+        m_textEntryCursor = m_textEntryString.Length
+      End If
+    End If
 
     If GetKey(PixelGameEngine.Key.ENTER).Pressed Then
-      'If m_consoleShow Then
-      '  Console.WriteLine(">" & m_textEntryString)
-      '  If OnConsoleCommand(m_textEntryString) Then
-      '    m_commandHistory.Add(m_textEntryString)
-      '    m_commandHistoryIt = m_commandHistory.GetEnumerator().End
-      '  End If
-      '  m_textEntryString = ""
-      '  m_textEntryCursor = 0
-      'Else
-      OnTextEntryComplete(m_textEntryString)
-      TextEntryEnable(False)
-      'End If
+      If m_consoleShow Then
+        Dim command = m_textEntryString
+        m_consoleBuffer.WriteLine(">" & command)
+        If OnConsoleCommand(command) Then
+          m_commandHistory.Add(command)
+          m_commandHistoryPos = m_commandHistory.Count
+        End If
+        m_textEntryString = ""
+        m_textEntryCursor = 0
+      Else
+        OnTextEntryComplete(m_textEntryString)
+        TextEntryEnable(False)
+      End If
     End If
 
   End Sub
@@ -1679,6 +1670,211 @@ next4:
   ''' <param name="text"></param>
   Public Overridable Sub OnTextEntryComplete(text As String)
   End Sub
+
+
+#Region "Console"
+
+  ' The console is an overlay for typing commands and reading text the program writes (a log, or what a command prints). It is drawn
+  ' on the screen's own pixels, after OnUserUpdate, with alpha blending (there are no decals here), so it is as sharp as the canvas.
+
+  ''' <summary>Where the console's text goes in: write to it from any thread, and it shows up the next time a frame is drawn.</summary>
+  Private NotInheritable Class ConsoleBuffer
+    Inherits System.IO.TextWriter
+
+    Private ReadOnly m_text As New System.Text.StringBuilder()
+
+    Public Overrides ReadOnly Property Encoding As System.Text.Encoding
+      Get
+        Return System.Text.Encoding.UTF8
+      End Get
+    End Property
+
+    Public Overrides Sub Write(value As Char)
+      SyncLock m_text
+        m_text.Append(value)
+      End SyncLock
+    End Sub
+
+    Public Overrides Sub Write(value As String)
+      If value Is Nothing Then Return
+      SyncLock m_text
+        m_text.Append(value)
+      End SyncLock
+    End Sub
+
+    ''' <summary>Takes what has been written so far.</summary>
+    Public Function Take() As String
+      SyncLock m_text
+        If m_text.Length = 0 Then Return ""
+        Dim s = m_text.ToString()
+        m_text.Clear()
+        Return s
+      End SyncLock
+    End Function
+  End Class
+
+  Private Const ConsoleCellWidth As Integer = 8
+  Private Const ConsoleCellHeight As Integer = 10
+
+  Private ReadOnly m_consoleBuffer As New ConsoleBuffer()
+  Private ReadOnly m_consoleLines As New List(Of System.Text.StringBuilder)
+  Private ReadOnly m_commandHistory As New List(Of String)
+  Private m_commandHistoryPos As Integer
+  Private m_consoleShow As Boolean
+  Private m_consoleSuspendTime As Boolean
+  Private m_consoleKeyExit As Key = Key.NONE
+  Private m_consoleCols, m_consoleRows As Integer
+  Private m_consoleCursorX, m_consoleCursorY As Integer
+  Private m_savedStdOut As System.IO.TextWriter
+
+  ''' <summary>
+  ''' Shows the console. Typing goes into it until the exit key is pressed. While it is showing, the elapsed time given to
+  ''' OnUserUpdate is 0 if <paramref name="suspendTime"/> is True. Does nothing if it is showing already.
+  ''' </summary>
+  ''' <param name="keyExit">The key that closes it again (it is not typed into the console).</param>
+  Public Sub ConsoleShow(keyExit As Key, Optional suspendTime As Boolean = True)
+    If m_consoleShow Then Return
+    m_consoleShow = True
+    m_consoleSuspendTime = suspendTime
+    m_consoleKeyExit = keyExit
+    TextEntryEnable(True)
+    ' The key that opened the console must not close it in the same frame
+    m_keyboardState(CInt(keyExit)).Held = False
+    m_keyboardState(CInt(keyExit)).Pressed = False
+    m_keyboardState(CInt(keyExit)).Released = True
+  End Sub
+
+  ''' <summary>True while the console is showing.</summary>
+  Public Function IsConsoleShowing() As Boolean
+    Return m_consoleShow
+  End Function
+
+  ''' <summary>Empties the console's text.</summary>
+  Public Sub ConsoleClear()
+    m_consoleBuffer.Take()
+    m_consoleLines.Clear()
+    m_consoleCursorX = 0
+    m_consoleCursorY = 0
+  End Sub
+
+  ''' <summary>Where to write text for the console (<c>ConsoleOut.WriteLine("hello")</c>). Safe to use from any thread.</summary>
+  Public ReadOnly Property ConsoleOut As System.IO.TextWriter
+    Get
+      Return m_consoleBuffer
+    End Get
+  End Property
+
+  ''' <summary>
+  ''' Sends what the program writes with <c>Console.Write</c> and <c>Console.WriteLine</c> to the console. Turning it off puts
+  ''' standard output back to where it was.
+  ''' </summary>
+  Public Sub ConsoleCaptureStdOut(capture As Boolean)
+    If capture Then
+      If m_savedStdOut Is Nothing Then
+        m_savedStdOut = System.Console.Out
+        System.Console.SetOut(m_consoleBuffer)
+      End If
+    ElseIf m_savedStdOut IsNot Nothing Then
+      System.Console.SetOut(m_savedStdOut)
+      m_savedStdOut = Nothing
+    End If
+  End Sub
+
+  ''' <summary>
+  ''' Called with a line typed into the console. Return True if it was understood: it is then added to the history that the up and
+  ''' down arrows walk through. What the command prints goes to <see cref="ConsoleOut"/>.
+  ''' </summary>
+  Public Overridable Function OnConsoleCommand(command As String) As Boolean
+    Return False
+  End Function
+
+  ' The console's size in characters follows the canvas; a different size starts the text again
+  Private Sub ConsoleFit()
+    Dim cols = Math.Max(1, m_screenWidth \ ConsoleCellWidth - 2)
+    Dim rows = Math.Max(1, m_screenHeight \ ConsoleCellHeight - 3) ' the last row of the screen's text is the input line
+    If rows <> m_consoleRows OrElse cols <> m_consoleCols OrElse m_consoleLines.Count <> rows Then
+      m_consoleCols = cols
+      m_consoleRows = rows
+      m_consoleLines.Clear()
+      For i = 1 To rows
+        m_consoleLines.Add(New System.Text.StringBuilder())
+      Next
+      m_consoleCursorX = 0
+      m_consoleCursorY = 0
+    End If
+  End Sub
+
+  Private Sub ConsoleType(c As Char)
+    If c >= " "c AndAlso c < ChrW(127) Then
+      m_consoleLines(m_consoleCursorY).Append(c)
+      m_consoleCursorX += 1
+    End If
+    If c = vbLf OrElse m_consoleCursorX >= m_consoleCols Then
+      m_consoleCursorY += 1
+      m_consoleCursorX = 0
+    End If
+    If m_consoleCursorY >= m_consoleRows Then
+      m_consoleCursorY = m_consoleRows - 1
+      m_consoleLines.RemoveAt(0)
+      m_consoleLines.Add(New System.Text.StringBuilder())
+    End If
+  End Sub
+
+  ' Runs after OnUserUpdate each frame: takes in what was written, and draws the console if it is showing
+  Private Sub UpdateConsole()
+    If m_consoleShow AndAlso GetKey(m_consoleKeyExit).Pressed Then
+      TextEntryEnable(False)
+      m_consoleSuspendTime = False
+      m_consoleShow = False
+    End If
+
+    ConsoleFit()
+    Dim written = m_consoleBuffer.Take()
+    For Each c In written
+      ConsoleType(c)
+    Next
+
+    If Not m_consoleShow Then Return
+
+    ' Draw on the screen itself, whatever the program was drawing on, and put its drawing state back after
+    Dim target = m_drawTarget
+    Dim mode = m_pixelMode
+    Dim blend = m_blendFactor
+    m_drawTarget = m_defaultDrawTarget
+    SetPixelMode(Pixel.Mode.Alpha)
+    m_blendFactor = 1.0F
+
+    ' A shadow over the picture that gets darker toward the bottom
+    For y = 0 To m_screenHeight - 1
+      Dim t = y / CSng(Math.Max(1, m_screenHeight - 1))
+      FillRect(0, y, m_screenWidth, 1, New Pixel(CByte(0), CByte(0), CByte(48 + CInt(t * 40)), CByte(150 + CInt(t * 60))))
+    Next
+
+    Dim white As Pixel = Presets.White
+    For i = 0 To m_consoleRows - 1
+      If m_consoleLines(i).Length > 0 Then DrawString(ConsoleCellWidth, ConsoleCellHeight + i * ConsoleCellHeight, m_consoleLines(i).ToString(), white)
+    Next
+
+    ' The line being typed: ">" and the text (the end of it, if it is longer than the console is wide), with a block for the cursor
+    Dim entry = TextEntryGetString()
+    Dim cursor = TextEntryGetCursor()
+    Dim room = Math.Max(1, m_consoleCols - 1)
+    Dim first = Math.Max(0, cursor - room + 1)
+    Dim shown = entry.Substring(first, Math.Min(room, entry.Length - first))
+    Dim inputY = ConsoleCellHeight + m_consoleRows * ConsoleCellHeight
+    Dim yellow As Pixel = Presets.Yellow
+    DrawString(ConsoleCellWidth, inputY, ">" & shown, yellow)
+    Dim cursorColor As Pixel = Presets.DarkCyan
+    If CInt(Stopwatch.GetTimestamp() \ (Stopwatch.Frequency \ 2)) Mod 2 = 0 Then
+      FillRect(ConsoleCellWidth + (cursor - first + 1) * ConsoleCellWidth, inputY, ConsoleCellWidth, 8, cursorColor)
+    End If
+
+    m_drawTarget = target
+    m_pixelMode = mode
+    m_blendFactor = blend
+  End Sub
+
+#End Region
 
   Protected Overridable Function OnUserCreate() As Boolean
     Return True
@@ -1924,10 +2120,14 @@ next4:
   End While
 
   ' Handle Frame Update
-  m_lastElapsed = elapsedTime
-  If Not OnUserUpdate(elapsedTime) Then
+  Dim userElapsed = If(m_consoleShow AndAlso m_consoleSuspendTime, 0.0F, elapsedTime)
+  m_lastElapsed = userElapsed
+  If Not OnUserUpdate(userElapsed) Then
     Singleton.AtomActive = False
   End If
+
+  ' The console goes on top of whatever the program drew
+  UpdateConsole()
 
   'If True Then
 
@@ -1969,6 +2169,7 @@ next4:
     If Not Singleton.AtomActive Then
       If OnUserDestroy() Then
         ' User has permitted destroy, so exit and clean up
+        ConsoleCaptureStdOut(False) ' standard output goes back to where it was
         Return False
       End If
       ' User denied destroy for some reason, so continue running
