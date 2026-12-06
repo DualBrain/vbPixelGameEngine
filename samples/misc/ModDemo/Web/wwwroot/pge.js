@@ -310,6 +310,23 @@ globalThis.pge = {
 
   setTitle(title) { document.title = title },
 
+  // The tab's icon: a square image of RGBA bytes, or none (an empty array) to go back to the page's own
+  setIcon(rgba, size) {
+    let link = document.querySelector("link[rel~='icon']")
+    if (pge.pageIcon === undefined) pge.pageIcon = link ? link.href : null
+    if (!rgba || rgba.length === 0) {
+      if (link && pge.pageIcon) link.href = pge.pageIcon
+      else if (link) link.remove()
+      return
+    }
+    const c = document.createElement('canvas')
+    c.width = c.height = size
+    c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(rgba), size, size), 0, 0)
+    if (!link) { link = document.createElement('link'); link.rel = 'icon'; document.head.appendChild(link) }
+    link.type = 'image/png'
+    link.href = c.toDataURL('image/png')
+  },
+
   // The events since the last call, as a flat list of (type, a, b)
   drainEvents() {
     const events = state.events

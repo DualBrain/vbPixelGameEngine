@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+  <!--
+    The window icon sample in a web page: the same Program.vb as the desktop sample, with the browser backend around it
+    (see samples/misc/BackendBrowser). Here the "window" icon is the tab's icon. Run it with play.cmd or play.sh.
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>WindowIcon</RootNamespace>
+    <StartupObject>WindowIcon.WebHost</StartupObject>
+    <TargetFramework>net10.0</TargetFramework>
+    <OptionExplicit>On</OptionExplicit>
+    <OptionStrict>On</OptionStrict>
+    <OptionInfer>On</OptionInfer>
+    <LangVersion>latest</LangVersion>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+    <!-- Smaller download: no culture data -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The sample itself, and the browser backend -->
+    <Compile Include="..\Program.vb" Link="WindowIcon\Program.vb" />
+    <Compile Include="..\..\BackendBrowser\BrowserBackend.vb" Link="Browser\BrowserBackend.vb" />
+    <Compile Include="..\..\BackendBrowser\BrowserInterop.vb" Link="Browser\BrowserInterop.vb" />
+    <!-- wwwroot/pge.js is a copy of samples/misc/BackendBrowser/wwwroot/pge.js (change it there first, then copy) -->
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\src\vbPixelGameEngine\vbPixelGameEngine.vbproj" />
+  </ItemGroup>
+
+</Project>

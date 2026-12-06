@@ -9,7 +9,7 @@ Imports VbPixelGameEngine
 
 ''' <summary>A canvas in a web page, as a platform.</summary>
 Friend NotInheritable Class BrowserPlatform
-  Implements IPlatform, IFrameCallbackDriver
+  Implements IPlatform, IFrameCallbackDriver, IWindowIcon
 
   ' The event types in pge.js
   Private Const MouseMove As Integer = 0
@@ -48,8 +48,15 @@ Friend NotInheritable Class BrowserPlatform
   Public Function CreateWindowPane(x As Integer, y As Integer, ByRef width As Integer, ByRef height As Integer, fullScreen As Boolean) As Boolean Implements IPlatform.CreateWindowPane
     BrowserInterop.Init(width, height)
     m_host.UpdateWindowSize(width, height)
+    If m_host.WindowIcon IsNot Nothing Then SetWindowIcon(m_host.WindowIcon)
     Return True
   End Function
+
+  ' A page has an icon of its own (its <link rel="icon">), so this backend only changes it when the application asks to; it
+  ' leaves the page's alone otherwise, and Nothing puts the page's back. EngineIcon.RenderFor scales the application's icon.
+  Public Sub SetWindowIcon(icon As Sprite) Implements IWindowIcon.SetWindowIcon
+    BrowserInterop.SetIcon(If(icon Is Nothing, Array.Empty(Of Byte)(), EngineIcon.RenderFor(icon, 64)), 64)
+  End Sub
 
   Public Sub SetWindowTitle(title As String) Implements IPlatform.SetWindowTitle
     BrowserInterop.SetTitle(title)

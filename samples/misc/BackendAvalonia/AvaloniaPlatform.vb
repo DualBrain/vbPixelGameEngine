@@ -31,7 +31,7 @@ End Class
 
 ''' <summary>An Avalonia window drawn with a bitmap. Choose it with <c>game.Backend = AvaloniaPlatform.Backend</c>.</summary>
 Friend NotInheritable Class AvaloniaPlatform
-  Implements IPlatform, IRenderer, IFrameDriver, IWindowControl
+  Implements IPlatform, IRenderer, IFrameDriver, IWindowControl, IWindowIcon
 
   ''' <summary>The backend to give to the engine.</summary>
   Public Shared ReadOnly Property Backend As New Backend("Avalonia", Function() New AvaloniaPlatform, Function() CType(s_current, IRenderer))
@@ -89,7 +89,7 @@ Friend NotInheritable Class AvaloniaPlatform
       .CanResize = True
     }
     If fullScreen Then m_window.WindowState = WindowState.FullScreen
-    m_window.Icon = DefaultIcon()
+    SetWindowIcon(m_host.WindowIcon)
 
     AddHandler m_window.Closed, AddressOf OnClosed
     AddHandler m_window.Activated, Sub(s, e) m_host.UpdateKeyFocus(True)
@@ -119,17 +119,24 @@ Friend NotInheritable Class AvaloniaPlatform
 
   End Function
 
-  ' The engine's own icon, the three blocks of the logo. A window made by a backend gets no icon unless it sets one, and
-  ' EngineIcon draws one at run time, so the program needs no icon file. Replace it with m_window.Icon for your own.
-  Private Shared Function DefaultIcon() As WindowIcon
+  ' A window made by a backend gets no icon unless it sets one. This one passes on the application's (SetWindowIcon) through
+  ' EngineIcon.RenderFor, which draws the engine's own (the three blocks of the logo) when there is none, so no icon file is needed.
+  Public Sub SetWindowIcon(icon As Sprite) Implements IWindowIcon.SetWindowIcon
+    If m_window Is Nothing Then Return
     Const size = 64
+    Dim rgba = EngineIcon.RenderFor(icon, size)
     Dim bitmap As New Media.Imaging.WriteableBitmap(New PixelSize(size, size), New Vector(96, 96), Platform.PixelFormat.Rgba8888, Platform.AlphaFormat.Unpremul)
     Using locked = bitmap.Lock()
-      Dim rgba = EngineIcon.Render(size)
       System.Runtime.InteropServices.Marshal.Copy(rgba, 0, locked.Address, rgba.Length)
     End Using
-    Return New WindowIcon(bitmap)
-  End Function
+    Dim windowIcon = New WindowIcon(bitmap)
+    ' Avalonia's window is for its own thread
+    If Avalonia.Threading.Dispatcher.UIThread.CheckAccess() Then
+      m_window.Icon = windowIcon
+    Else
+      Avalonia.Threading.Dispatcher.UIThread.Post(Sub() m_window.Icon = windowIcon)
+    End If
+  End Sub
 
   Public Sub SetWindowTitle(title As String) Implements IPlatform.SetWindowTitle
     m_title = title

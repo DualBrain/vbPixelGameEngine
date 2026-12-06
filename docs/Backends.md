@@ -122,14 +122,22 @@ A user can drag files from a file manager onto the window. The engine tells the 
 
 ## Window icon
 
+An application sets its window's icon with one call, and returns to the engine's own with another:
 
-The built-in Windows and Linux platforms give their window the engine's own icon, the three blocks of the logo, until the application sets another. A backend that makes its own window has to do the same, or the window system shows its generic icon. `EngineIcon.Render(size)` draws the icon at run time as `size` x `size` RGBA bytes (top row first, transparent background), so no icon file has to ship:
+```vb
+SetWindowIcon(New Sprite("icon.png")) ' or any Sprite, drawn in code or loaded; a square one of 64 x 64 or more is best
+SetWindowIcon(Nothing)                ' the engine's icon: the three blocks of the logo
+```
+
+It can be called before `Start` or at any time, as often as you like (the `WindowIcon` sample draws a new icon every second). Other sizes are scaled to fit with their proportions kept, and a pixel's alpha is the icon's transparency.
+
+What a backend does with it is the backend's own business. `IWindowIcon` is optional: a backend that does not implement it ignores icons, and one that does is told each time the application sets one. The icon set before `Start` is waiting in `IEngineHost.WindowIcon` when the backend makes its window. To get pixels, a backend calls `EngineIcon.RenderFor(icon, size)`, which gives `size` x `size` RGBA bytes (top row first, transparent background): the application's icon scaled to fit, or, when the application set none, the engine's own drawn at run time, so a backend shows the engine's icon without shipping one and without a line of its own about defaults.
 
 | Backend | Icon |
 | --- | --- |
-| Built-in Windows and Linux, and the Direct3D 11, GDI, OpenGL and EGL samples (they reuse those platforms) | Set by the platform |
-| `BackendAvalonia`, `BackendSdl2` | Set in the sample (`Window.Icon`, `SDL_SetWindowIcon`) |
-| `BackendBrowser`, `SotB` web, `Mp3Demo` web | The page's favicon |
+| Built-in Windows and Linux, and the Direct3D 11, GDI, OpenGL and EGL samples (they reuse those platforms) | Implemented by the platform (Windows: `WM_SETICON`; Linux: `_NET_WM_ICON`, in four sizes) |
+| `BackendAvalonia`, `BackendSdl2` | Implemented in the sample (`Window.Icon`, `SDL_SetWindowIcon`) |
+| `BackendBrowser`, `SotB` web, `Mp3Demo` web, `ModDemo` web | The tab's favicon, only when the application sets an icon; otherwise the page's own `<link rel="icon">` stays, and `SetWindowIcon(Nothing)` puts it back |
 | `BackendGlut` | None: GLUT has no call for it; the window's native handle would have to be reached around GLUT |
 | `BackendWayland` | None: Wayland has no per-window icon request. A desktop shell takes it from the `.desktop` file that matches the app id (`vbPixelGameEngine`) |
 | `BackendFramebuffer`, `BackendHeadless` | No window |

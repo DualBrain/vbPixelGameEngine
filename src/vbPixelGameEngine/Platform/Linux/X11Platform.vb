@@ -7,7 +7,7 @@ Imports Key = VbPixelGameEngine.PixelGameEngine.Key
 ''' Events are drained on the engine thread, from <see cref="HandleSystemEvent"/>.
 ''' </summary>
 Public Class X11Platform
-  Implements IPlatform, IWindowControl, ILockKeys, IX11Window
+  Implements IPlatform, IWindowControl, IWindowIcon, ILockKeys, IX11Window
 
   Private ReadOnly m_keyMap As New Dictionary(Of Integer, Key)
 
@@ -177,8 +177,10 @@ Public Class X11Platform
 
   End Sub
 
-  ' The engine's own icon (_NET_WM_ICON: width, height, then ARGB pixels, each as a C long), until the application gives the window another
-  Private Sub SetDefaultIcon()
+  ' The window's icon (_NET_WM_ICON: width, height, then ARGB pixels, each as a C long): the application's own, or (Nothing) the
+  ' engine's, through EngineIcon.RenderFor
+  Public Sub SetWindowIcon(icon As Sprite) Implements IWindowIcon.SetWindowIcon
+    If m_window = IntPtr.Zero Then Return
     ' Several sizes, so the window system can take a native one for the title bar and another for the task bar
     Dim sizes = {16, 32, 48, 64}
     Dim total = 0
@@ -188,7 +190,7 @@ Public Class X11Platform
     Dim data(total - 1) As UIntPtr
     Dim at = 0
     For Each size In sizes
-      Dim rgba = EngineIcon.Render(size)
+      Dim rgba = EngineIcon.RenderFor(icon, size)
       data(at) = CType(size, UIntPtr) : data(at + 1) = CType(size, UIntPtr)
       For i = 0 To size * size - 1
         Dim argb = (CUInt(rgba(i * 4 + 3)) << 24) Or (CUInt(rgba(i * 4)) << 16) Or (CUInt(rgba(i * 4 + 1)) << 8) Or rgba(i * 4 + 2)
@@ -198,6 +200,7 @@ Public Class X11Platform
     Next
     Dim prop = New UIntPtr(CUInt(X11.XInternAtom(m_display, "_NET_WM_ICON", False)))
     X11.XChangeProperty(m_display, m_window, prop, New UIntPtr(6UL), 32, 0, data, data.Length) ' XA_CARDINAL, PropModeReplace
+    X11.XFlush(m_display) ' a change made after the window opened goes out now
   End Sub
 
   Public Function CreateWindowPane(x As Integer, y As Integer, ByRef width As Integer, ByRef height As Integer, fullScreen As Boolean) As Boolean Implements IPlatform.CreateWindowPane
@@ -245,7 +248,7 @@ Public Class X11Platform
 
     X11.XMapWindow(m_display, m_window)
     X11.XStoreName(m_display, m_window, "vbPixelGameEngine")
-    SetDefaultIcon()
+    SetWindowIcon(m_host.WindowIcon)
     EnableFileDrops()
 
     If fullScreen Then ' Thanks DragonEye, again :D

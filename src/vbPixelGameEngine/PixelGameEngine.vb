@@ -230,6 +230,26 @@ Public MustInherit Class PixelGameEngine
     End Get
   End Property
 
+  Private m_windowIcon As Sprite
+
+  ''' <summary>
+  ''' Gives the window an icon of the application's own: the title bar and task bar on Windows and Linux, the tab's favicon in a
+  ''' browser. The sprite can be any size (it is scaled, proportions kept; a square one of 64 x 64 or more gives the best
+  ''' result) and its alpha is the icon's transparency. Nothing returns to the engine's default icon (three blocks, see
+  ''' <see cref="EngineIcon"/>). It can be called before <see cref="Start"/> or at any time, as often as you like.
+  ''' What it does is up to the backend (see <see cref="IWindowIcon"/>): one that cannot show an icon ignores it.
+  ''' </summary>
+  Public Sub SetWindowIcon(icon As Sprite)
+    m_windowIcon = icon
+    TryCast(m_platform, IWindowIcon)?.SetWindowIcon(icon)
+  End Sub
+
+  Private ReadOnly Property HostWindowIcon As Sprite Implements IEngineHost.WindowIcon
+    Get
+      Return m_windowIcon
+    End Get
+  End Property
+
   Public Sub ToggleFullScreen()
     TryCast(m_platform, IWindowControl)?.ToggleFullScreen()
   End Sub

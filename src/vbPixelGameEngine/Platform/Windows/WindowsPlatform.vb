@@ -6,7 +6,7 @@ Imports Key = VbPixelGameEngine.PixelGameEngine.Key
 ''' It pairs with <see cref="WglRenderer"/> (OpenGL), which draws into its window.
 ''' </summary>
 Public Class WindowsPlatform
-  Implements IPlatform, IWindowControl, ILockKeys, IWin32Window
+  Implements IPlatform, IWindowControl, IWindowIcon, ILockKeys, IWin32Window
 
   ' The window procedure is called back from unmanaged code, so it needs a way to find its platform.
   Private Shared s_current As WindowsPlatform
@@ -44,13 +44,19 @@ Public Class WindowsPlatform
     Win32.PostMessage(m_hWnd, WM_DESTROY, IntPtr.Zero, IntPtr.Zero)
   End Sub
 
-  ' The engine's own icon, until the application gives the window another
-  Private Sub SetDefaultIcon()
+  Private m_icons As New List(Of IntPtr)
+
+  ' The window's icon: the application's own, or (Nothing) the engine's, through EngineIcon.RenderFor. A small one for the title
+  ' bar and a larger one for the task bar and Alt+Tab.
+  Public Sub SetWindowIcon(icon As Sprite) Implements IWindowIcon.SetWindowIcon
+    If m_hWnd = IntPtr.Zero Then Return
     Const WM_SETICON As UInteger = &H80UI
     Const ICON_SMALL As Integer = 0
     Const ICON_BIG As Integer = 1
+    Dim old = m_icons
+    m_icons = New List(Of IntPtr)
     For Each size In {16, 32}
-      Dim rgba = EngineIcon.Render(size)
+      Dim rgba = EngineIcon.RenderFor(icon, size)
       ' An icon image is a bitmap header (the height counts the mask too), the pixels as BGRA from the bottom row up, and a 1-bit mask
       Dim maskRow = ((size + 31) \ 32) * 4
       Dim data(40 + size * size * 4 + maskRow * size - 1) As Byte
@@ -66,8 +72,15 @@ Public Class WindowsPlatform
           data(dst) = rgba(src + 2) : data(dst + 1) = rgba(src + 1) : data(dst + 2) = rgba(src) : data(dst + 3) = rgba(src + 3)
         Next
       Next
-      Dim icon = Win32.CreateIconFromResourceEx(data, CUInt(data.Length), True, &H30000UI, size, size, 0UI)
-      If icon <> IntPtr.Zero Then Win32.SendMessage(m_hWnd, WM_SETICON, CType(If(size = 16, ICON_SMALL, ICON_BIG), IntPtr), icon)
+      Dim handle = Win32.CreateIconFromResourceEx(data, CUInt(data.Length), True, &H30000UI, size, size, 0UI)
+      If handle <> IntPtr.Zero Then
+        Win32.SendMessage(m_hWnd, WM_SETICON, CType(If(size = 16, ICON_SMALL, ICON_BIG), IntPtr), handle)
+        m_icons.Add(handle)
+      End If
+    Next
+    ' The window no longer uses the icons it had
+    For Each handle In old
+      Win32.DestroyIcon(handle)
     Next
   End Sub
 
@@ -113,7 +126,7 @@ Public Class WindowsPlatform
                                   x, y, rWndRect.Right - rWndRect.Left, rWndRect.Bottom - rWndRect.Top, Nothing, Nothing,
                                   Win32.GetModuleHandle(Nothing), IntPtr.Zero)
 
-    SetDefaultIcon()
+    SetWindowIcon(m_host.WindowIcon)
 
     ' Let files be dropped on the window
     Win32.DragAcceptFiles(m_hWnd, True)

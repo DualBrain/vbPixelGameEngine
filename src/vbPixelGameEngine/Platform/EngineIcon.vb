@@ -37,6 +37,37 @@ Public NotInheritable Class EngineIcon
     Return True
   End Function
 
+  ''' <summary>
+  ''' The pixels of a window's icon at size x size, RGBA bytes, top row first: the application's own icon (any size, scaled to
+  ''' fit with its proportions kept and a transparent margin; a pixel's alpha is used) or, when it is Nothing, the engine's.
+  ''' </summary>
+  Public Shared Function RenderFor(icon As Sprite, size As Integer) As Byte()
+    If icon Is Nothing OrElse icon.Width <= 0 OrElse icon.Height <= 0 Then Return Render(size)
+    Dim pixels(size * size * 4 - 1) As Byte
+    Dim scale = Math.Max(icon.Width, icon.Height) / CDbl(size) ' source pixels per icon pixel
+    Dim shownW = CInt(Math.Round(icon.Width / scale)), shownH = CInt(Math.Round(icon.Height / scale))
+    Dim offX = (size - shownW) \ 2, offY = (size - shownH) \ 2
+    For y = 0 To shownH - 1
+      For x = 0 To shownW - 1
+        ' The average of the source pixels this one covers (a box filter), weighted by alpha so a transparent edge does not darken
+        Dim x0 = CInt(Math.Floor(x * scale)), x1 = Math.Min(icon.Width, Math.Max(x0 + 1, CInt(Math.Ceiling((x + 1) * scale))))
+        Dim y0 = CInt(Math.Floor(y * scale)), y1 = Math.Min(icon.Height, Math.Max(y0 + 1, CInt(Math.Ceiling((y + 1) * scale))))
+        Dim r As Long = 0, g As Long = 0, b As Long = 0, a As Long = 0, n As Long = 0
+        For sy = y0 To y1 - 1
+          For sx = x0 To x1 - 1
+            Dim p = icon.GetPixel(sx, sy)
+            r += CLng(p.R) * p.A : g += CLng(p.G) * p.A : b += CLng(p.B) * p.A : a += p.A : n += 1
+          Next
+        Next
+        Dim o = ((offY + y) * size + offX + x) * 4
+        If a > 0 Then
+          pixels(o) = CByte(r \ a) : pixels(o + 1) = CByte(g \ a) : pixels(o + 2) = CByte(b \ a) : pixels(o + 3) = CByte(a \ n)
+        End If
+      Next
+    Next
+    Return pixels
+  End Function
+
   ''' <summary>Renders the icon as size x size pixels, RGBA bytes, top row first, with a transparent background.</summary>
   Public Shared Function Render(size As Integer) As Byte()
     Const Extent As Single = 92.0F ' the blocks span 84 units both ways, plus a margin

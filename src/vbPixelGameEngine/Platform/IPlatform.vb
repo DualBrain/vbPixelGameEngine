@@ -11,6 +11,13 @@
 ''' </summary>
 Public Interface IEngineHost
 
+  ''' <summary>
+  ''' The icon the application has set with SetWindowIcon, or Nothing for none. A backend that shows an icon reads it when it
+  ''' makes its window (it may be Nothing, and <see cref="EngineIcon.RenderFor"/> then gives the engine's own), and
+  ''' <see cref="IWindowIcon"/> tells it of a later change.
+  ''' </summary>
+  ReadOnly Property WindowIcon As Sprite
+
   ''' <summary>The mouse moved; x and y are in window client pixels.</summary>
   Sub UpdateMouse(x As Integer, y As Integer)
 
@@ -136,6 +143,20 @@ Public Interface IWindowControl
 
   ''' <summary>Resizes the window so that its client area has the given size.</summary>
   Sub SetWindowClientSize(width As Integer, height As Integer)
+
+End Interface
+
+''' <summary>
+''' Optional: a platform that can change its window's icon while the program runs (the title bar and task bar, or a browser
+''' tab's favicon). Whether and how a backend shows an application icon is the backend's own business, and one that does
+''' not implement this is simply left alone. The engine calls it each time the application sets an icon (Nothing: none).
+''' To get the pixels at the size the window system wants, a backend calls <see cref="EngineIcon.RenderFor"/>, which scales
+''' the application's icon and, when there is none, bubbles up to the engine's default, so the backend gets that without
+''' any icon of its own. The initial icon is read from <see cref="IEngineHost.WindowIcon"/> when the window is made.
+''' </summary>
+Public Interface IWindowIcon
+
+  Sub SetWindowIcon(icon As Sprite)
 
 End Interface
 

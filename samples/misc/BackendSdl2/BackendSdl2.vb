@@ -13,7 +13,7 @@ Imports Key = VbPixelGameEngine.PixelGameEngine.Key
 
 ''' <summary>An SDL2 window drawn with an SDL renderer. Choose it with <c>game.Backend = BackendSdl2.Backend</c>.</summary>
 Friend Class BackendSdl2
-  Implements IPlatform, IRenderer, IWindowControl, ILockKeys
+  Implements IPlatform, IRenderer, IWindowControl, IWindowIcon, ILockKeys
 
   ''' <summary>The backend to give to the engine.</summary>
   Public Shared ReadOnly Property Backend As New Backend("SDL2", Function() If(OperatingSystem.IsMacOS(), New Sdl2MainThread, New BackendSdl2), Function() CType(s_current, IRenderer))
@@ -66,7 +66,7 @@ Friend Class BackendSdl2
       Return False
     End If
 
-    SetDefaultIcon()
+    SetWindowIcon(m_host.WindowIcon)
 
     ' Tell the engine the size the window really has
     Dim w, h As Integer
@@ -77,12 +77,13 @@ Friend Class BackendSdl2
 
   End Function
 
-  ' A window made by a backend has no icon unless it sets one. The engine's own (EngineIcon: the three blocks of the logo, drawn at
-  ' run time) goes in as an SDL surface; its bytes are R, G, B, A, which with masks for a little endian 32 bit value are these.
-  ' Replace it with your own through SDL_SetWindowIcon.
-  Private Sub SetDefaultIcon()
+  ' A window made by a backend has no icon unless the backend sets one; this one passes on the application's (SetWindowIcon)
+  ' through EngineIcon.RenderFor, which draws the engine's own (the three blocks of the logo) when there is none. The pixels go
+  ' in as an SDL surface; their bytes are R, G, B, A, which with masks for a little endian 32 bit value are these.
+  Public Sub SetWindowIcon(icon As Sprite) Implements IWindowIcon.SetWindowIcon
+    If m_window = IntPtr.Zero Then Return
     Const size = 64
-    Dim rgba = EngineIcon.Render(size)
+    Dim rgba = EngineIcon.RenderFor(icon, size)
     Dim pixels = GCHandle.Alloc(rgba, GCHandleType.Pinned)
     Try
       Dim surface = SDL.SDL_CreateRGBSurfaceFrom(pixels.AddrOfPinnedObject(), size, size, 32, size * 4, &HFFUI, &HFF00UI, &HFF0000UI, &HFF000000UI)

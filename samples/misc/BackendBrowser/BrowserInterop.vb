@@ -16,6 +16,7 @@ Friend Module BrowserInterop
                                                          JSMarshalerType.Int32, JSMarshalerType.Int32, JSMarshalerType.Int32)
   Private ReadOnly m_clear As JSFunctionBinding = Bind("clear", JSMarshalerType.Void)
   Private ReadOnly m_setTitle As JSFunctionBinding = Bind("setTitle", JSMarshalerType.Void, JSMarshalerType.String)
+  Private ReadOnly m_setIcon As JSFunctionBinding = Bind("setIcon", JSMarshalerType.Void, JSMarshalerType.Array(JSMarshalerType.Byte), JSMarshalerType.Int32)
   Private ReadOnly m_drainEvents As JSFunctionBinding = Bind("drainEvents", JSMarshalerType.Array(JSMarshalerType.Int32))
   Private ReadOnly m_progress As JSFunctionBinding = Bind("progress", JSMarshalerType.Void, JSMarshalerType.String, JSMarshalerType.Double)
   Private ReadOnly m_loadSample As JSFunctionBinding = Bind("loadSample", JSMarshalerType.Int32, JSMarshalerType.Array(JSMarshalerType.Byte))
@@ -82,6 +83,14 @@ Friend Module BrowserInterop
     Dim a = Arguments(1)
     a(2).ToJS(title)
     Invoke(m_setTitle, a)
+  End Sub
+
+  ''' <summary>Shows a square image of RGBA bytes as the tab's icon; an empty array goes back to the page's own.</summary>
+  Public Sub SetIcon(rgba As Byte(), size As Integer)
+    Dim a = Arguments(2)
+    a(2).ToJS(rgba)
+    a(3).ToJS(size)
+    Invoke(m_setIcon, a)
   End Sub
 
   ''' <summary>Tells the page how far a program's loading has got (0 to 1) and what it is loading. The page gets it as a
