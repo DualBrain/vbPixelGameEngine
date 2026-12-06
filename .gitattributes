@@ -15,6 +15,7 @@
 *.jpg   binary
 *.mp3   binary
 *.nes   binary
+*.mod   binary
 *.ch8   binary
 *.blend binary
 *.blend1 binary
