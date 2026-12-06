@@ -262,8 +262,8 @@ Draw or fill triangles.
 
 ### DrawSprite
 ```vb
-Public Sub DrawSprite(x As Integer, y As Integer, sprite As Sprite, Optional scale As UInteger = 1)
-Public Sub DrawSprite(pos As Vi2d, sprite As Sprite, Optional scale As UInteger = 1)
+Public Sub DrawSprite(x As Integer, y As Integer, sprite As Sprite, Optional scale As Integer = 1, Optional flip As Sprite.Flip = Sprite.Flip.None)
+Public Sub DrawSprite(pos As Vi2d, sprite As Sprite, Optional scale As Integer = 1, Optional flip As Sprite.Flip = Sprite.Flip.None)
 ```
 Draw a sprite at the specified position.
 
@@ -272,13 +272,47 @@ Draw a sprite at the specified position.
 - `pos`: Position vector
 - `sprite`: Sprite to draw
 - `scale`: Scale factor
+- `flip`: Mirror it: `Sprite.Flip.Horizontal`, `Sprite.Flip.Vertical`, or both with `Or`
 
 ### DrawPartialSprite
 ```vb
-Public Sub DrawPartialSprite(x As Integer, y As Integer, sprite As Sprite, ox As Integer, oy As Integer, w As Integer, h As Integer, Optional scale As UInteger = 1)
-Public Sub DrawPartialSprite(pos As Vi2d, sprite As Sprite, sourcepos As Vi2d, size As Vi2d, Optional scale As UInteger = 1)
+Public Sub DrawPartialSprite(x As Integer, y As Integer, sprite As Sprite, ox As Integer, oy As Integer, w As Integer, h As Integer, Optional scale As Integer = 1, Optional flip As Sprite.Flip = Sprite.Flip.None)
+Public Sub DrawPartialSprite(pos As Vi2d, sprite As Sprite, sourcepos As Vi2d, size As Vi2d, Optional scale As Integer = 1, Optional flip As Sprite.Flip = Sprite.Flip.None)
 ```
-Draw a portion of a sprite.
+Draw a portion of a sprite. With `flip`, the portion is mirrored within itself.
+
+### GetFPS
+```vb
+Public Function GetFPS() As Integer
+```
+The number of frames drawn during the last whole second (0 until the first second has passed).
+
+### GetPixelSize / GetScreenPixelSize / GetWindowSize
+```vb
+Public Function GetPixelSize() As Vi2d
+Public Function GetScreenPixelSize() As Vi2d
+Public Function GetWindowSize() As Vi2d
+```
+`GetPixelSize` is the pixel size given to `Construct`. `GetScreenPixelSize` is what one engine pixel measures on the display now (different after the window is resized or goes full screen). `GetWindowSize` is the client area of the window, in screen pixels.
+
+### GetFontSprite
+```vb
+Public Function GetFontSprite() As Sprite
+```
+The sprite holding the built in font (128 by 48, a character's pixels are those with a red value above 0).
+
+### ClipLineToDrawTarget
+```vb
+Public Function ClipLineToDrawTarget(ByRef p1 As Vi2d, ByRef p2 As Vi2d) As Boolean
+```
+Cuts a line to the draw target. Returns `False` when none of it is inside; otherwise the points are moved to where the line enters and leaves.
+
+### GetKeyPressCache / GetKeySymbol
+```vb
+Public Function GetKeyPressCache() As IReadOnlyList(Of Key)
+Public Function GetKeySymbol(key As Key, Optional shift As Boolean = False, Optional ctrl As Boolean = False, Optional alt As Boolean = False) As String
+```
+`GetKeyPressCache` lists the keys pressed this frame (a held key appears again each time it repeats). `GetKeySymbol` gives the text a key types on a US keyboard, shifted with `shift`; it is an empty string for a key with no text, or with `ctrl` or `alt` held.
 
 ### DrawString
 ```vb

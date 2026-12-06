@@ -159,11 +159,13 @@ Public Structure Pixel
     Return (a1.R = b1.R) AndAlso (a1.G = b1.G) AndAlso (a1.B = b1.B) AndAlso (a1.A = b1.A)
   End Operator
 
+  ''' <summary>Multiplies the pixels channel by channel, each as a fraction of 255 (as olcPixelGameEngine 2.x does): white leaves the other pixel as it is, black makes it black. Good for tinting.</summary>
   Public Shared Operator *(p1 As Pixel, p2 As Pixel) As Pixel
-    Dim r = CByte(Min(255, Max(0, p1.R) * p2.R))
-    Dim g = CByte(Min(255, Max(0, p1.G) * p2.G))
-    Dim b = CByte(Min(255, Max(0, p1.B) * p2.B))
-    Return New Pixel(r, g, b, p1.A)
+    Dim r = CByte(Fix(Min(255.0F, CSng(p1.R) * p2.R / 255.0F)))
+    Dim g = CByte(Fix(Min(255.0F, CSng(p1.G) * p2.G / 255.0F)))
+    Dim b = CByte(Fix(Min(255.0F, CSng(p1.B) * p2.B / 255.0F)))
+    Dim a = CByte(Fix(Min(255.0F, CSng(p1.A) * p2.A / 255.0F)))
+    Return New Pixel(r, g, b, a)
   End Operator
 
   Public Shared Operator *(p1 As Pixel, t As Single) As Pixel
@@ -179,6 +181,27 @@ Public Structure Pixel
     Dim b = CByte(Min(255, Max(0, p1.B) + p2.B))
     Return New Pixel(r, g, b, p1.A)
   End Operator
+
+  ''' <summary>Subtracts the colors, down to 0. The alpha is the first pixel's.</summary>
+  Public Shared Operator -(p1 As Pixel, p2 As Pixel) As Pixel
+    Dim r = CByte(Max(0, CInt(p1.R) - p2.R))
+    Dim g = CByte(Max(0, CInt(p1.G) - p2.G))
+    Dim b = CByte(Max(0, CInt(p1.B) - p2.B))
+    Return New Pixel(r, g, b, p1.A)
+  End Operator
+
+  ''' <summary>Divides the colors by a number (0 to 255 after clamping). The alpha is kept.</summary>
+  Public Shared Operator /(p1 As Pixel, t As Single) As Pixel
+    Dim r = CByte(Fix(Min(255.0F, Max(0.0F, p1.R / t))))
+    Dim g = CByte(Fix(Min(255.0F, Max(0.0F, p1.G / t))))
+    Dim b = CByte(Fix(Min(255.0F, Max(0.0F, p1.B / t))))
+    Return New Pixel(r, g, b, p1.A)
+  End Operator
+
+  ''' <summary>The pixel with each color inverted (255 minus the value). The alpha is kept.</summary>
+  Public Function Inv() As Pixel
+    Return New Pixel(CByte(255 - R), CByte(255 - G), CByte(255 - B), A)
+  End Function
 
   Public Shared Operator <>(a1 As Pixel, b1 As Pixel) As Boolean
     Return Not (a1 = b1)

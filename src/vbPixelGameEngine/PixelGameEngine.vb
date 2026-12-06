@@ -512,6 +512,100 @@ Public MustInherit Class PixelGameEngine
     Return m_lastElapsed
   End Function
 
+  Private m_lastFps As Integer
+
+  ''' <summary>How many frames were drawn during the last whole second (0 until the first second has passed).</summary>
+  Public Function GetFPS() As Integer
+    Return m_lastFps
+  End Function
+
+  ''' <summary>The size of each engine pixel as given to Construct, in screen pixels.</summary>
+  Public Function GetPixelSize() As Vi2d
+    Return New Vi2d(m_pixelWidth, m_pixelHeight)
+  End Function
+
+  ''' <summary>The size one engine pixel really has on the display now, which differs from <see cref="GetPixelSize"/> when the window was resized or is full screen.</summary>
+  Public Function GetScreenPixelSize() As Vi2d
+    If m_screenWidth <= 0 OrElse m_screenHeight <= 0 Then Return New Vi2d(m_pixelWidth, m_pixelHeight)
+    Return New Vi2d(m_viewW \ m_screenWidth, m_viewH \ m_screenHeight)
+  End Function
+
+  ''' <summary>The size of the window's client area, in screen pixels.</summary>
+  Public Function GetWindowSize() As Vi2d
+    Return New Vi2d(m_windowWidth, m_windowHeight)
+  End Function
+
+  ''' <summary>The sprite that holds the built in font (128 by 48, white on black: a character's pixels are the ones with a red value above 0). Change it and the text changes with it.</summary>
+  Public Function GetFontSprite() As Sprite
+    Return m_fontSprite
+  End Function
+
+  ''' <summary>
+  ''' Cuts a line to the draw target (Cohen-Sutherland). Returns False when none of it is inside; otherwise the points are moved
+  ''' to where the line enters and leaves.
+  ''' </summary>
+  Public Function ClipLineToDrawTarget(ByRef p1 As Vi2d, ByRef p2 As Vi2d) As Boolean
+
+    If m_drawTarget Is Nothing Then Return False
+    Dim width = m_drawTarget.Width, height = m_drawTarget.Height
+    Const SegLeft = 1, SegRight = 2, SegBottom = 4, SegTop = 8
+    Dim segment = Function(x As Integer, y As Integer) As Integer
+                    Dim s = 0
+                    If x < 0 Then s = s Or SegLeft Else If x > width Then s = s Or SegRight
+                    If y < 0 Then s = s Or SegBottom Else If y > height Then s = s Or SegTop
+                    Return s
+                  End Function
+
+    Dim x1 = p1.x, y1 = p1.y, x2 = p2.x, y2 = p2.y
+    Dim s1 = segment(x1, y1), s2 = segment(x2, y2)
+
+    For attempt = 0 To 8
+      If (s1 Or s2) = 0 Then
+        p1 = New Vi2d(x1, y1)
+        p2 = New Vi2d(x2, y2)
+        Return True
+      End If
+      If (s1 And s2) <> 0 Then Return False
+      Dim s3 = If(s2 > s1, s2, s1)
+      Dim nx, ny As Integer
+      If (s3 And SegTop) <> 0 Then
+        nx = CInt(x1 + CLng(x2 - x1) * (height - y1) \ (y2 - y1)) : ny = height
+      ElseIf (s3 And SegBottom) <> 0 Then
+        nx = CInt(x1 + CLng(x2 - x1) * (0 - y1) \ (y2 - y1)) : ny = 0
+      ElseIf (s3 And SegRight) <> 0 Then
+        nx = width : ny = CInt(y1 + CLng(y2 - y1) * (width - x1) \ (x2 - x1))
+      Else
+        nx = 0 : ny = CInt(y1 + CLng(y2 - y1) * (0 - x1) \ (x2 - x1))
+      End If
+      If s3 = s1 Then
+        x1 = nx : y1 = ny : s1 = segment(x1, y1)
+      Else
+        x2 = nx : y2 = ny : s2 = segment(x2, y2)
+      End If
+    Next
+    Return False
+
+  End Function
+
+  Private ReadOnly m_keyPressCache As New List(Of Key)
+
+  ''' <summary>The keys that were pressed this frame (a held key shows up again each time it repeats), in no particular order.</summary>
+  Public Function GetKeyPressCache() As IReadOnlyList(Of Key)
+    Return m_keyPressCache
+  End Function
+
+  ''' <summary>
+  ''' The text a key types on a US keyboard: shifted with <paramref name="shift"/>, and an empty string for a key with no text
+  ''' or with Ctrl or Alt held (as in olcPixelGameEngine 2.x).
+  ''' </summary>
+  Public Function GetKeySymbol(key As Key, Optional shift As Boolean = False, Optional ctrl As Boolean = False, Optional alt As Boolean = False) As String
+    If ctrl OrElse alt Then Return ""
+    For Each entry In m_KeyboardMap
+      If entry.Item1 = key Then Return If(shift, entry.Item3, entry.Item2)
+    Next
+    Return ""
+  End Function
+
   Protected Function GetPixel(x As Double, y As Double) As Pixel
     Return GetPixel(CInt(Fix(x)), CInt(Fix(y)))
   End Function
@@ -1154,19 +1248,20 @@ next4:
 
   End Sub
 
-  Public Sub DrawSprite(pos As Vi2d, sprite As Sprite, Optional scale As Integer = 1)
-    DrawSprite(pos.x, pos.y, sprite, scale)
+  Public Sub DrawSprite(pos As Vi2d, sprite As Sprite, Optional scale As Integer = 1, Optional flip As Sprite.Flip = Sprite.Flip.None)
+    DrawSprite(pos.x, pos.y, sprite, scale, flip)
   End Sub
 
-  Friend Sub DrawSprite(pos As Vf2d, sprite As Sprite, Optional scale As Integer = 1)
-    DrawSprite(pos.x, pos.y, sprite, scale)
+  Friend Sub DrawSprite(pos As Vf2d, sprite As Sprite, Optional scale As Integer = 1, Optional flip As Sprite.Flip = Sprite.Flip.None)
+    DrawSprite(pos.x, pos.y, sprite, scale, flip)
   End Sub
 
-  Public Sub DrawSprite(x As Double, y As Double, sprite As Sprite, Optional scale As Integer = 1)
-    DrawSprite(CInt(Fix(x)), CInt(Fix(y)), sprite, scale)
+  Public Sub DrawSprite(x As Double, y As Double, sprite As Sprite, Optional scale As Integer = 1, Optional flip As Sprite.Flip = Sprite.Flip.None)
+    DrawSprite(CInt(Fix(x)), CInt(Fix(y)), sprite, scale, flip)
   End Sub
 
-  Public Sub DrawSprite(x As Integer, y As Integer, sprite As Sprite, Optional scale As Integer = 1)
+  ''' <summary>Draws a sprite, <paramref name="scale"/> times bigger, and mirrored when <paramref name="flip"/> says so.</summary>
+  Public Sub DrawSprite(x As Integer, y As Integer, sprite As Sprite, Optional scale As Integer = 1, Optional flip As Sprite.Flip = Sprite.Flip.None)
 
     If sprite Is Nothing OrElse m_drawTarget Is Nothing OrElse scale < 1 Then Return
 
@@ -1177,7 +1272,7 @@ next4:
     Dim j0 = Math.Max(0, FloorDiv(-y, scale)), j1 = Math.Min(sprite.Height - 1, FloorDiv(targetHeight - y - 1, scale))
     If i0 > i1 OrElse j0 > j1 Then Return
 
-    If scale = 1 AndAlso (m_pixelMode = Pixel.Mode.Normal OrElse m_pixelMode = Pixel.Mode.Mask) Then
+    If flip = Sprite.Flip.None AndAlso scale = 1 AndAlso (m_pixelMode = Pixel.Mode.Normal OrElse m_pixelMode = Pixel.Mode.Mask) Then
 
       ' The common case, straight into the pixel arrays: a copy, or a copy of the opaque pixels
       Dim source = sprite.GetData(), target = m_drawTarget.GetData()
@@ -1196,9 +1291,10 @@ next4:
 
     Else
 
+      Dim flipX = (flip And Sprite.Flip.Horizontal) <> 0, flipY = (flip And Sprite.Flip.Vertical) <> 0
       For i = i0 To i1
         For j = j0 To j1
-          Dim p = sprite.GetPixel(i, j)
+          Dim p = sprite.GetPixel(If(flipX, sprite.Width - 1 - i, i), If(flipY, sprite.Height - 1 - j, j))
           For iIs = 0 To scale - 1
             For js = 0 To scale - 1
               Draw(x + (i * scale) + iIs, y + (j * scale) + js, p)
@@ -1216,26 +1312,30 @@ next4:
     Return If(a >= 0, a \ b, -((-a + b - 1) \ b))
   End Function
 
-  Public Sub DrawPartialSprite(pos As Vi2d, sprite As Sprite, sourcepos As Vi2d, size As Vi2d, Optional scale As Integer = 1)
-    DrawPartialSprite(pos.x, pos.y, sprite, sourcepos.x, sourcepos.y, size.x, size.y, scale)
+  Public Sub DrawPartialSprite(pos As Vi2d, sprite As Sprite, sourcepos As Vi2d, size As Vi2d, Optional scale As Integer = 1, Optional flip As Sprite.Flip = Sprite.Flip.None)
+    DrawPartialSprite(pos.x, pos.y, sprite, sourcepos.x, sourcepos.y, size.x, size.y, scale, flip)
   End Sub
 
-  Public Sub DrawPartialSprite(x As Double, y As Double, sprite As Sprite, ox As Double, oy As Double, w As Double, h As Double, Optional scale As Integer = 1)
-    DrawPartialSprite(CInt(Fix(x)), CInt(Fix(y)), sprite, CInt(Fix(ox)), CInt(Fix(oy)), CInt(Fix(w)), CInt(Fix(h)), scale)
+  Public Sub DrawPartialSprite(x As Double, y As Double, sprite As Sprite, ox As Double, oy As Double, w As Double, h As Double, Optional scale As Integer = 1, Optional flip As Sprite.Flip = Sprite.Flip.None)
+    DrawPartialSprite(CInt(Fix(x)), CInt(Fix(y)), sprite, CInt(Fix(ox)), CInt(Fix(oy)), CInt(Fix(w)), CInt(Fix(h)), scale, flip)
   End Sub
 
-  Public Sub DrawPartialSprite(x As Integer, y As Integer, sprite As Sprite, ox As Integer, oy As Integer, w As Integer, h As Integer, Optional scale As Integer = 1)
+  ''' <summary>Draws one part of a sprite, <paramref name="scale"/> times bigger, and mirrored (within that part) when <paramref name="flip"/> says so.</summary>
+  Public Sub DrawPartialSprite(x As Integer, y As Integer, sprite As Sprite, ox As Integer, oy As Integer, w As Integer, h As Integer, Optional scale As Integer = 1, Optional flip As Sprite.Flip = Sprite.Flip.None)
 
     If sprite Is Nothing Then
       Return
     End If
 
+    Dim flipX = (flip And Sprite.Flip.Horizontal) <> 0, flipY = (flip And Sprite.Flip.Vertical) <> 0
+
     If scale > 1 Then
       For i = 0 To w - 1
         For j = 0 To h - 1
+          Dim p = sprite.GetPixel(If(flipX, w - 1 - i, i) + ox, If(flipY, h - 1 - j, j) + oy)
           For iIs = 0 To scale - 1
             For js = 0 To scale - 1
-              Draw(x + (i * scale) + iIs, y + (j * scale) + js, sprite.GetPixel(i + ox, j + oy))
+              Draw(x + (i * scale) + iIs, y + (j * scale) + js, p)
             Next
           Next
         Next
@@ -1243,7 +1343,7 @@ next4:
     Else
       For i = 0 To w - 1
         For j = 0 To h - 1
-          Draw(x + i, y + j, sprite.GetPixel(i + ox, j + oy))
+          Draw(x + i, y + j, sprite.GetPixel(If(flipX, w - 1 - i, i) + ox, If(flipY, h - 1 - j, j) + oy))
         Next
       Next
     End If
@@ -1709,6 +1809,7 @@ next4:
   m_platform.HandleSystemEvent()
 
   ' Handle User Input - Keyboard
+  m_keyPressCache.Clear()
   For i = 0 To 255
     m_keyboardState(i).Pressed = False
     m_keyboardState(i).Released = False
@@ -1736,6 +1837,7 @@ next4:
     Else
       m_keyboardState(i).ElapsedTime = 0
     End If
+    If m_keyboardState(i).Pressed Then m_keyPressCache.Add(CType(i, Key))
   Next
 
   ' Handle User Input - Mouse
@@ -1815,6 +1917,7 @@ next4:
     'If ShowEngineName Then title = If(ShowIPS, $"vbPixelGameEngine v0.0.1 - {AppName} - IPS: {m_frameCount} ({avg})", $"vbPixelGameEngine v0.0.1 - {AppName}")
     If Not ShowEngineName Then title = If(ShowIPS AndAlso Not m_enableVSYNC, $"{AppName} - IPS: {m_frameCount}", AppName)
     If ShowEngineName Then title = If(ShowIPS AndAlso Not m_enableVSYNC, $"vbPixelGameEngine v0.0.1 - {AppName} - IPS: {m_frameCount}", $"vbPixelGameEngine v0.0.1 - {AppName}")
+    m_lastFps = m_frameCount
     m_frameCount = 0
 
     m_platform.SetWindowTitle(title)

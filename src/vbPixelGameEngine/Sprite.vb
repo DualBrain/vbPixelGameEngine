@@ -10,6 +10,16 @@ Public Class Sprite
   Public Enum Mode
     Normal
     Periodic
+    ''' <summary>Reading outside the sprite gives the nearest edge pixel.</summary>
+    Clamp
+  End Enum
+
+  ''' <summary>Which way <see cref="PixelGameEngine.DrawSprite"/> and DrawPartialSprite mirror the picture. The values combine: <c>Flip.Horizontal Or Flip.Vertical</c>.</summary>
+  <Flags>
+  Public Enum Flip
+    None = 0
+    Horizontal = 1
+    Vertical = 2
   End Enum
 
   Public Property Width As Integer
@@ -225,6 +235,14 @@ Public Class Sprite
     End If
   End Function
 
+  Public Function SetPixel(pos As Vi2d, p As Pixel) As Boolean
+    Return SetPixel(pos.x, pos.y, p)
+  End Function
+
+  Public Function GetPixel(pos As Vi2d) As Pixel
+    Return GetPixel(pos.x, pos.y)
+  End Function
+
   Public Function GetPixel(x As Integer, y As Integer) As Pixel
     If m_modeSample = Mode.Normal Then
       If x >= 0 AndAlso x < Width AndAlso y >= 0 AndAlso y < Height Then
@@ -233,10 +251,56 @@ Public Class Sprite
       Else
         Return New Pixel(0, 0, 0, 0)
       End If
-    Else
+    ElseIf m_modeSample = Mode.Periodic Then
       Dim p = m_pixelColData(Math.Abs(y Mod Height) * Width + Math.Abs(x Mod Width))
       Return p
+    Else
+      Return m_pixelColData(Math.Max(0, Math.Min(y, Height - 1)) * Width + Math.Max(0, Math.Min(x, Width - 1)))
     End If
+  End Function
+
+  ''' <summary>The width and height of the sprite.</summary>
+  Public ReadOnly Property Size As Vi2d
+    Get
+      Return New Vi2d(Width, Height)
+    End Get
+  End Property
+
+  ''' <summary>Gives the sprite a new size. Its pixels are replaced by opaque black ones.</summary>
+  Public Sub SetSize(w As Integer, h As Integer)
+    Width = w
+    Height = h
+    m_pixelColData = New Pixel(Width * Height - 1) {}
+    For i = 0 To Width * Height - 1
+      m_pixelColData(i) = New Pixel(&H0, &H0, &H0, &HFF)
+    Next
+  End Sub
+
+  ''' <summary>A new sprite with the same pixels and sample mode.</summary>
+  Public Function Duplicate() As Sprite
+    Dim copy As New Sprite(Width, Height)
+    If m_pixelColData IsNot Nothing Then Array.Copy(m_pixelColData, copy.m_pixelColData, m_pixelColData.Length)
+    copy.m_modeSample = m_modeSample
+    Return copy
+  End Function
+
+  ''' <summary>A new sprite with a copy of one part of this one.</summary>
+  Public Function Duplicate(pos As Vi2d, size As Vi2d) As Sprite
+    Dim copy As New Sprite(size.x, size.y)
+    For y = 0 To size.y - 1
+      For x = 0 To size.x - 1
+        copy.SetPixel(x, y, GetPixel(pos.x + x, pos.y + y))
+      Next
+    Next
+    Return copy
+  End Function
+
+  Public Function Sample(uv As Vf2d) As Pixel
+    Return Sample(uv.x, uv.y)
+  End Function
+
+  Public Function SampleBL(uv As Vf2d) As Pixel
+    Return SampleBL(uv.x, uv.y)
   End Function
 
   Public Function Sample(x As Single, y As Single) As Pixel

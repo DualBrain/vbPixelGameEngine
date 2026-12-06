@@ -93,9 +93,19 @@ Linear interpolation between two pixels.
 Public Shared Operator =(p1 As Pixel, p2 As Pixel) As Boolean
 Public Shared Operator <>(p1 As Pixel, p2 As Pixel) As Boolean
 Public Shared Operator +(p1 As Pixel, p2 As Pixel) As Pixel
+Public Shared Operator -(p1 As Pixel, p2 As Pixel) As Pixel
 Public Shared Operator *(p1 As Pixel, p2 As Pixel) As Pixel
 Public Shared Operator *(p As Pixel, t As Single) As Pixel
+Public Shared Operator /(p As Pixel, t As Single) As Pixel
 ```
+
+`+` and `-` work on the colors and clamp at 255 and 0; the result keeps the first pixel's alpha. `*` with a number scales the colors; `/` divides them. `*` with another pixel multiplies channel by channel as a fraction of 255 (white leaves a color as it is, black turns it black), alpha included, which makes it a tint.
+
+### Inv
+```vb
+Public Function Inv() As Pixel
+```
+The pixel with each color inverted (255 minus the value). The alpha is kept.
 
 **Examples:**
 ```vb
