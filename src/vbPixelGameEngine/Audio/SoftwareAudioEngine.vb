@@ -10,7 +10,7 @@ Imports VbPixelGameEngine.PixelGameEngine
 ''' <see cref="Sound.AddDecoder"/>.
 ''' </summary>
 Public NotInheritable Class SoftwareAudioEngine
-  Implements IAudioEngine, IUserSound, IPumpedAudioEngine, IPausableAudioEngine
+  Implements IAudioEngine, IUserSound, IPumpedAudioEngine, IPausableAudioEngine, IMasterMixer
 
   Private NotInheritable Class Entry
     Public Sample As Sound.AudioSample
@@ -243,6 +243,42 @@ Public NotInheritable Class SoftwareAudioEngine
     End Set
   End Property
 
+  Private m_masterVolume As Single = 1.0F
+  Private m_softLimit As Boolean = True
+
+  ''' <summary>The overall volume, applied to the whole mix (after the user filter) before it is limited. 0 is silence, 1 the mix as it is.</summary>
+  Public Property MasterVolume As Single Implements IMasterMixer.MasterVolume
+    Get
+      Return Volatile.Read(m_masterVolume)
+    End Get
+    Set(value As Single)
+      Volatile.Write(m_masterVolume, If(Single.IsNaN(value), 0.0F, Math.Max(0.0F, value)))
+    End Set
+  End Property
+
+  ''' <summary>True (the default): above SoftKnee a peak bends smoothly toward 1 instead of being cut off, which sounds far less harsh when sounds pile up.</summary>
+  Public Property SoftLimit As Boolean Implements IMasterMixer.SoftLimit
+    Get
+      Return Volatile.Read(m_softLimit)
+    End Get
+    Set(value As Boolean)
+      Volatile.Write(m_softLimit, value)
+    End Set
+  End Property
+
+  ' Below the knee the mix is untouched; above it, the curve starts with the same slope and levels off at 1
+  Private Const SoftKnee As Single = 0.8F
+
+  Private Shared Function Limit(v As Single, soft As Boolean) As Single
+    Dim a = Math.Abs(v)
+    If soft AndAlso a > SoftKnee Then
+      Const room As Single = 1.0F - SoftKnee
+      a = SoftKnee + room * CSng(Math.Tanh((a - SoftKnee) / room))
+      Return If(v < 0.0F, -a, a)
+    End If
+    Return Math.Clamp(v, -1.0F, 1.0F)
+  End Function
+
   Public Sub StopAll() Implements IAudioEngine.StopAll
     SyncLock m_lock
       For Each s In m_active : s.FlagForStop = True : Next
@@ -437,12 +473,13 @@ Public NotInheritable Class SoftwareAudioEngine
 
     Dim channels = m_channels
     Dim timeStep = 1.0F / m_sampleRate
+    Dim master = MasterVolume, soft = SoftLimit
     For n = 0 To m_blockSamples - 1 Step channels
       Dim t = CSng(globalTime + timeStep * (n \ channels))
       For c = 0 To channels - 1
         Dim v = GetMixerOutput(c, t, timeStep)
         If Single.IsNaN(v) Then v = 0.0F
-        block(n + c) = CShort(Fix(Math.Clamp(v, -1.0F, 1.0F) * 32767.0F))
+        block(n + c) = CShort(Fix(Limit(v * master, soft) * 32767.0F))
       Next
     Next
     globalTime += timeStep * (m_blockSamples \ channels)

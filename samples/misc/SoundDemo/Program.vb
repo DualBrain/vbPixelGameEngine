@@ -87,8 +87,8 @@ Friend Class SoundDemo
   ' (channel, time, the mixed sample) -> the sample to play
   Private Function Filter(channel As Integer, time As Single, mixed As Single) As Single
 
-    ' A soft clip keeps loud chords from distorting harshly (the engine's own limit is a hard one)
-    Dim result = CSng(Math.Tanh(mixed))
+    ' (The engine's soft limiter, on by default, keeps loud chords from distorting harshly.)
+    Dim result = mixed
     If m_filterOn Then
       m_lowPass += (result - m_lowPass) * 0.08F
       result = m_lowPass

@@ -359,6 +359,38 @@ Public Class Sound
     End Set
   End Property
 
+  ''' <summary>
+  ''' The overall volume of everything that is playing: 0 is silence, 1 (the default) leaves the mix as it is, more amplifies. Good for a
+  ''' volume setting or a fade out. Needs an engine that has one (<see cref="IMasterMixer"/>, as the software mixer does); for
+  ''' another engine, it does nothing and reads 1.
+  ''' </summary>
+  Public Shared Property MasterVolume As Single
+    Get
+      Dim engine = TryCast(m_engine, IMasterMixer)
+      Return If(engine Is Nothing, 1.0F, engine.MasterVolume)
+    End Get
+    Set(value As Single)
+      Dim engine = TryCast(m_engine, IMasterMixer)
+      If engine IsNot Nothing Then engine.MasterVolume = value
+    End Set
+  End Property
+
+  ''' <summary>
+  ''' True (the default): when sounds pile up, peaks above about 0.8 bend smoothly toward the limit instead of being cut off, which
+  ''' sounds much less harsh. False: the mix is cut off at the limit, as the original does. Needs an engine with
+  ''' <see cref="IMasterMixer"/>; for another engine, it does nothing and reads False.
+  ''' </summary>
+  Public Shared Property SoftLimit As Boolean
+    Get
+      Dim engine = TryCast(m_engine, IMasterMixer)
+      Return engine IsNot Nothing AndAlso engine.SoftLimit
+    End Get
+    Set(value As Boolean)
+      Dim engine = TryCast(m_engine, IMasterMixer)
+      If engine IsNot Nothing Then engine.SoftLimit = value
+    End Set
+  End Property
+
   ''' <summary>Mixes one sample for one channel (the original's public mixer call). Only an engine that mixes in software has one; otherwise 0.</summary>
   Public Shared Function GetMixerOutput(channel As Integer, globalTime As Single, timeStep As Single) As Single
     Dim user = TryCast(m_engine, IUserSound)

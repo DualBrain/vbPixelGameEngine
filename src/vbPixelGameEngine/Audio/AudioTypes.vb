@@ -81,6 +81,21 @@ Public Interface IPausableAudioEngine
 End Interface
 
 ''' <summary>
+''' Optional: an engine that applies an overall volume to everything it mixes, and keeps loud mixes from clipping harshly.
+''' <see cref="Sound.MasterVolume"/> and <see cref="Sound.SoftLimit"/> use it when the engine implements it.
+''' </summary>
+Public Interface IMasterMixer
+  Inherits IAudioEngine
+
+  ''' <summary>The overall volume: 0 is silence, 1 (the default) leaves the mix as it is, more amplifies.</summary>
+  Property MasterVolume As Single
+
+  ''' <summary>True (the default): peaks above about 0.8 are bent smoothly toward the limit instead of being cut off. False: the mix is cut off at the limit.</summary>
+  Property SoftLimit As Boolean
+
+End Interface
+
+''' <summary>
 ''' An <see cref="Sound.IAudioOutput"/> for a system where a program has no thread of its own to feed the sound with (a web page
 ''' is one): <see cref="SoftwareAudioEngine"/> then makes no thread and mixes when the program calls <see cref="Sound.Pump"/>,
 ''' as often as it can (once per frame), for as long as the output wants more. <c>Write</c> must not wait.

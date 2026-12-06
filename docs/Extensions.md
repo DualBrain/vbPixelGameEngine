@@ -95,6 +95,8 @@ Sound playback through a replaceable audio engine (port of olcPGEX_Sound v0.4, w
 - `Sound.AddDecoder(decoder)`: teach the software mixer a file format (WAV is built in; an MP3 decoder is a library of your own)
 - `Sound.SetUserSynthFunction` / `SetUserFilterFunction`: generate or filter sound on the audio thread (engines that mix in software)
 - `Sound.Paused`: put all sound on hold and carry on from the same place (the software mixer does this; sound already queued to the card plays out first, a fraction of a second)
+- `Sound.MasterVolume`: the overall volume of everything playing (0 silence, 1 the default, more amplifies), for a volume setting or a fade out
+- `Sound.SoftLimit`: on by default. When sounds pile up, peaks above 0.8 bend smoothly toward the limit instead of being cut off (a single sound at full scale comes out at about 0.95). Set it to False for the original's hard cut. Both properties need an engine that has them (`IMasterMixer`; the software mixer does)
 
 **Replacing the audio, as with the picture** (see `docs/Backends.md` for the video side):
 - `IAudioEngine`: the whole engine (load, play, stop). Make your own and pass it, or an `AudioBackend` made from it, to `InitialiseAudio`; an engine can use a library or the platform's own audio and decoding. `AudioBackend.Default`, `.Available` and `.Fallback` work like their `Backend` counterparts.
