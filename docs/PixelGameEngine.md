@@ -287,13 +287,20 @@ Public Function GetFPS() As Integer
 ```
 The number of frames drawn during the last whole second (0 until the first second has passed).
 
-### GetPixelSize / GetScreenPixelSize / GetWindowSize
+### GetScreenSize / GetWindowSize / GetDisplaySize
+```vb
+Public Function GetScreenSize() As Vi2d
+Public Function GetWindowSize() As Vi2d
+Public Function GetDisplaySize() As Vi2d
+```
+Three different sizes. `GetScreenSize` is the engine's canvas, the one `Construct` set up, in engine pixels (the same as `ScreenWidth` and `ScreenHeight`; it is what olcPixelGameEngine 2.x calls `GetScreenSize`). `GetWindowSize` is the client area of the window, in screen pixels. `GetDisplaySize` is the size of the display the window is on, in screen pixels; it is (0, 0) when the platform cannot tell (a browser page), and on X11 it is the whole X screen, which spans every monitor.
+
+### GetPixelSize / GetScreenPixelSize
 ```vb
 Public Function GetPixelSize() As Vi2d
 Public Function GetScreenPixelSize() As Vi2d
-Public Function GetWindowSize() As Vi2d
 ```
-`GetPixelSize` is the pixel size given to `Construct`. `GetScreenPixelSize` is what one engine pixel measures on the display now (different after the window is resized or goes full screen). `GetWindowSize` is the client area of the window, in screen pixels.
+`GetPixelSize` is the pixel size given to `Construct`. `GetScreenPixelSize` is what one engine pixel measures on the display now (different after the window is resized or goes full screen).
 
 ### GetWindowPos / SetWindowSize / ShowWindowFrame / GetWindowMouse
 ```vb

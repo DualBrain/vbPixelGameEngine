@@ -214,13 +214,20 @@ Public MustInherit Class PixelGameEngine
   Private m_platform As IPlatform
   Private m_renderer As IRenderer
 
-  Public Function GetScreenSize() As (w As Integer, h As Integer)
+  ''' <summary>The size of the engine's screen, the canvas the game draws on, in engine pixels (the same as <see cref="ScreenWidth"/> and <see cref="ScreenHeight"/>, as olcPixelGameEngine 2.x's GetScreenSize).</summary>
+  Public Function GetScreenSize() As Vi2d
+    Return New Vi2d(m_screenWidth, m_screenHeight)
+  End Function
+
+  ''' <summary>
+  ''' The size of the display the window is on, in screen pixels. (0, 0) when the platform cannot tell (it needs
+  ''' <see cref="IWindowControl"/>; a browser page has none). On X11 it is the whole X screen, which spans every monitor.
+  ''' </summary>
+  Public Function GetDisplaySize() As Vi2d
     Dim control = TryCast(m_platform, IWindowControl)
-    If control IsNot Nothing Then
-      Dim size = control.GetMonitorSize()
-      Return (size.Width, size.Height)
-    End If
-    Return (1920, 1080)
+    If control Is Nothing Then Return New Vi2d(0, 0)
+    Dim size = control.GetMonitorSize()
+    Return New Vi2d(size.Width, size.Height)
   End Function
 
   Public ReadOnly Property IsFullScreen As Boolean

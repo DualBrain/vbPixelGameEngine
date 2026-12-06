@@ -418,7 +418,9 @@ Public Class X11Platform
   End Sub
 
   Public Function GetMonitorSize() As (Width As Integer, Height As Integer) Implements IWindowControl.GetMonitorSize
-    Return (1920, 1080)
+    If m_display = IntPtr.Zero Then Return (0, 0)
+    Dim screen = X11.XDefaultScreen(m_display)
+    Return (X11.XDisplayWidth(m_display, screen), X11.XDisplayHeight(m_display, screen))
   End Function
 
   Public Sub SetWindowClientSize(width As Integer, height As Integer) Implements IWindowControl.SetWindowClientSize
