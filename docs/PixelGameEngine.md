@@ -295,6 +295,15 @@ Public Function GetWindowSize() As Vi2d
 ```
 `GetPixelSize` is the pixel size given to `Construct`. `GetScreenPixelSize` is what one engine pixel measures on the display now (different after the window is resized or goes full screen). `GetWindowSize` is the client area of the window, in screen pixels.
 
+### GetWindowPos / SetWindowSize / ShowWindowFrame / GetWindowMouse
+```vb
+Public Function GetWindowPos() As Vi2d
+Public Function SetWindowSize(pos As Vi2d, size As Vi2d) As RCode
+Public Function ShowWindowFrame(Optional show As Boolean = True) As RCode
+Public Function GetWindowMouse() As Vi2d
+```
+`GetWindowPos` is where the window's client area is on the screen. `SetWindowSize` puts the client area at `pos`, `size` big. `ShowWindowFrame(False)` takes away the border, title bar and buttons while the picture stays where it is; `True` brings them back. `GetWindowMouse` is the mouse in the client area, in screen pixels (`GetMouseX` and `GetMouseY` are in engine pixels). The first three need a platform that supports it (`IWindowPlacement`): the Windows platform does, and the others give position (0, 0) and return `RCode.Fail` for now.
+
 ### GetFontSprite
 ```vb
 Public Function GetFontSprite() As Sprite

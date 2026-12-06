@@ -513,6 +513,38 @@ Public MustInherit Class PixelGameEngine
   End Function
 
   Private m_lastFps As Integer
+  Private m_windowMouseX, m_windowMouseY As Integer
+
+  ''' <summary>Where the mouse is in the window's client area, in screen pixels (not engine pixels, and not clamped to the picture).</summary>
+  Public Function GetWindowMouse() As Vi2d
+    Return New Vi2d(m_windowMouseX, m_windowMouseY)
+  End Function
+
+  ''' <summary>
+  ''' Where the window's client area is on the screen. Needs a platform that knows (<see cref="IWindowPlacement"/>, as Windows
+  ''' does); otherwise it is (0, 0).
+  ''' </summary>
+  Public Function GetWindowPos() As Vi2d
+    Dim placement = TryCast(m_platform, IWindowPlacement)
+    If placement Is Nothing Then Return New Vi2d(0, 0)
+    Dim pos = placement.GetWindowPosition()
+    Return New Vi2d(pos.X, pos.Y)
+  End Function
+
+  ''' <summary>
+  ''' Puts the window's client area at <paramref name="pos"/> on the screen, <paramref name="size"/> big. Returns Fail
+  ''' when the platform cannot (it needs <see cref="IWindowPlacement"/>: Windows has it, X11 does not yet).
+  ''' </summary>
+  Public Function SetWindowSize(pos As Vi2d, size As Vi2d) As RCode
+    Dim placement = TryCast(m_platform, IWindowPlacement)
+    Return If(placement IsNot Nothing AndAlso placement.SetWindowPlacement(pos.x, pos.y, size.x, size.y), RCode.Ok, RCode.Fail)
+  End Function
+
+  ''' <summary>Shows or hides the window's frame (border, title bar and buttons) while the picture stays where it is. Returns Fail when the platform cannot (see <see cref="SetWindowSize"/>).</summary>
+  Public Function ShowWindowFrame(Optional show As Boolean = True) As RCode
+    Dim placement = TryCast(m_platform, IWindowPlacement)
+    Return If(placement IsNot Nothing AndAlso placement.ShowWindowFrame(show), RCode.Ok, RCode.Fail)
+  End Function
 
   ''' <summary>How many frames were drawn during the last whole second (0 until the first second has passed).</summary>
   Public Function GetFPS() As Integer
@@ -1695,6 +1727,8 @@ next4:
 
     ' Mouse coords come in screen space
     ' But leave in pixel space
+    m_windowMouseX = x
+    m_windowMouseY = y
 
     ' Full Screen mode may have a weird viewport we must clamp to
     x -= m_viewX

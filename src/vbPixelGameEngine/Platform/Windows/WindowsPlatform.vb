@@ -6,7 +6,7 @@ Imports Key = VbPixelGameEngine.PixelGameEngine.Key
 ''' It pairs with <see cref="WglRenderer"/> (OpenGL), which draws into its window.
 ''' </summary>
 Public Class WindowsPlatform
-  Implements IPlatform, IWindowControl, IWindowIcon, ILockKeys, IWin32Window
+  Implements IPlatform, IWindowControl, IWindowPlacement, IWindowIcon, ILockKeys, IWin32Window
 
   ' The window procedure is called back from unmanaged code, so it needs a way to find its platform.
   Private Shared s_current As WindowsPlatform
@@ -17,6 +17,8 @@ Public Class WindowsPlatform
   Private m_host As IEngineHost
   Private m_hWnd As IntPtr
   Private m_wpPrev As Win32.WINDOWPLACEMENT
+  Private m_fullScreen As Boolean ' the window is full screen now
+  Private m_frameless As Boolean  ' the application took the frame away (ShowWindowFrame)
 
   Public ReadOnly Property WindowHandle As IntPtr Implements IWin32Window.WindowHandle
     Get
@@ -106,6 +108,7 @@ Public Class WindowsPlatform
     Dim dwStyle = WS_CAPTION Or WS_SYSMENU Or WS_VISIBLE Or WS_THICKFRAME Or WS_MINIMIZEBOX Or WS_MAXIMIZEBOX
 
     ' Handle Fullscreen
+    m_fullScreen = fullScreen
     If fullScreen Then
       dwExStyle = 0
       dwStyle = WS_VISIBLE Or WS_POPUP
@@ -210,8 +213,7 @@ Public Class WindowsPlatform
 
   Public ReadOnly Property IsFullScreen As Boolean Implements IWindowControl.IsFullScreen
     Get
-      Dim currentStyle = Win32.GetWindowLong(m_hWnd, GWL_STYLE)
-      Return Not ((currentStyle And WS_OVERLAPPEDWINDOW) = WS_OVERLAPPEDWINDOW)
+      Return m_fullScreen
     End Get
   End Property
 
@@ -220,12 +222,10 @@ Public Class WindowsPlatform
     ' Get the current window style
     Dim currentStyle = Win32.GetWindowLong(m_hWnd, GWL_STYLE)
 
-    ' Check if the window is currently in full screen mode
-    Dim isFullScreen = Not ((currentStyle And WS_OVERLAPPEDWINDOW) = WS_OVERLAPPEDWINDOW)
-
-    If isFullScreen Then
-      ' Restore to normal window
-      Win32.SetWindowLong(m_hWnd, GWL_STYLE, currentStyle Or WS_OVERLAPPEDWINDOW)
+    If m_fullScreen Then
+      ' Restore to normal window (without its frame, if the application took that away)
+      m_fullScreen = False
+      Win32.SetWindowLong(m_hWnd, GWL_STYLE, If(m_frameless, currentStyle, currentStyle Or WS_OVERLAPPEDWINDOW))
       Win32.SetWindowPlacement(m_hWnd, m_wpPrev)
     Else
       m_wpPrev = New Win32.WINDOWPLACEMENT With {.Length = CUInt(Marshal.SizeOf(GetType(Win32.WINDOWPLACEMENT)))}
@@ -233,6 +233,7 @@ Public Class WindowsPlatform
 
       If Win32.GetWindowPlacement(m_hWnd, m_wpPrev) AndAlso
          Win32.GetMonitorInfo(Win32.MonitorFromWindow(m_hWnd, 0), mi) Then
+        m_fullScreen = True
         Win32.SetWindowLong(m_hWnd, GWL_STYLE, currentStyle And (Not WS_OVERLAPPEDWINDOW))
         Win32.SetWindowPos(m_hWnd, IntPtr.Zero,
                            mi.rcMonitor.Left, mi.rcMonitor.Top,
@@ -260,6 +261,57 @@ Public Class WindowsPlatform
     Win32.SetWindowPos(m_hWnd, IntPtr.Zero, 0, 0, rWndRect.Right - rWndRect.Left, rWndRect.Bottom - rWndRect.Top,
                        SWP_NOOWNERZORDER Or SWP_NOMOVE Or SWP_NOZORDER Or SWP_FRAMECHANGED)
   End Sub
+
+#End Region
+
+#Region "IWindowPlacement"
+
+  Public Function GetWindowPosition() As (X As Integer, Y As Integer) Implements IWindowPlacement.GetWindowPosition
+    Dim origin As New Win32.Point(0, 0)
+    If Win32.ClientToScreen(m_hWnd, origin) Then Return (origin.X, origin.Y)
+    Return (0, 0)
+  End Function
+
+  Public Function SetWindowPlacement(x As Integer, y As Integer, width As Integer, height As Integer) As Boolean Implements IWindowPlacement.SetWindowPlacement
+    If m_hWnd = IntPtr.Zero OrElse width < 1 OrElse height < 1 Then Return False
+    ' Leave full screen first, or the frame the placement is worked out with would not be the window's
+    If m_fullScreen Then ToggleFullScreen()
+    Dim style = CUInt(Win32.GetWindowLong(m_hWnd, GWL_STYLE) And &HFFFFFFFFL)
+    Dim exStyle = CUInt(Win32.GetWindowLong(m_hWnd, GWL_EXSTYLE) And &HFFFFFFFFL)
+    Dim rect = New Win32.RECT With {.Left = x, .Top = y, .Right = x + width, .Bottom = y + height}
+    Win32.AdjustWindowRectEx(rect, style, False, exStyle)
+    Return Win32.SetWindowPos(m_hWnd, IntPtr.Zero, rect.Left, rect.Top, rect.Right - rect.Left, rect.Bottom - rect.Top,
+                              SWP_NOOWNERZORDER Or SWP_NOZORDER Or SWP_FRAMECHANGED)
+  End Function
+
+  Public Function ShowWindowFrame(show As Boolean) As Boolean Implements IWindowPlacement.ShowWindowFrame
+    If m_hWnd = IntPtr.Zero Then Return False
+    If m_fullScreen Then ToggleFullScreen()
+
+    ' Where the client area is now, to put it back in the same place once the frame has changed
+    Dim origin As New Win32.Point(0, 0)
+    Dim client As Win32.RECT
+    If Not Win32.ClientToScreen(m_hWnd, origin) OrElse Not Win32.GetClientRect(m_hWnd, client) Then Return False
+
+    Dim style = CUInt(Win32.GetWindowLong(m_hWnd, GWL_STYLE) And &HFFFFFFFFL)
+    Dim exStyle = CUInt(Win32.GetWindowLong(m_hWnd, GWL_EXSTYLE) And &HFFFFFFFFL)
+    Const FrameStyle As UInteger = WS_CAPTION Or WS_SYSMENU Or WS_THICKFRAME Or WS_MINIMIZEBOX Or WS_MAXIMIZEBOX
+    If show Then
+      style = style Or FrameStyle
+      exStyle = exStyle Or WS_EX_WINDOWEDGE
+    Else
+      style = style And Not FrameStyle
+      exStyle = exStyle And Not WS_EX_WINDOWEDGE
+    End If
+    m_frameless = Not show
+    Win32.SetWindowLong(m_hWnd, GWL_STYLE, style)
+    Win32.SetWindowLong(m_hWnd, GWL_EXSTYLE, exStyle)
+
+    Dim rect = New Win32.RECT With {.Left = origin.X, .Top = origin.Y, .Right = origin.X + client.Right, .Bottom = origin.Y + client.Bottom}
+    Win32.AdjustWindowRectEx(rect, style, False, exStyle)
+    Return Win32.SetWindowPos(m_hWnd, IntPtr.Zero, rect.Left, rect.Top, rect.Right - rect.Left, rect.Bottom - rect.Top,
+                              SWP_NOOWNERZORDER Or SWP_NOZORDER Or SWP_FRAMECHANGED)
+  End Function
 
 #End Region
 

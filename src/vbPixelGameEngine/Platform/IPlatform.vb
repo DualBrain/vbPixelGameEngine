@@ -147,6 +147,25 @@ Public Interface IWindowControl
 End Interface
 
 ''' <summary>
+''' Optional: a platform that can report where its window is and move, resize and strip it while the program runs.
+''' <see cref="PixelGameEngine.GetWindowPos"/>, <see cref="PixelGameEngine.SetWindowSize"/> and
+''' <see cref="PixelGameEngine.ShowWindowFrame"/> use it. Positions are in screen pixels, and all of it is about the
+''' window's client area (what the game draws in), not its frame.
+''' </summary>
+Public Interface IWindowPlacement
+
+  ''' <summary>Where the top left corner of the client area is on the screen.</summary>
+  Function GetWindowPosition() As (X As Integer, Y As Integer)
+
+  ''' <summary>Puts the client area at a position on the screen, with a size. Returns False if that could not be done.</summary>
+  Function SetWindowPlacement(x As Integer, y As Integer, width As Integer, height As Integer) As Boolean
+
+  ''' <summary>Shows or hides the frame (the border, title bar and buttons) while the client area stays where it is. Returns False if that could not be done.</summary>
+  Function ShowWindowFrame(show As Boolean) As Boolean
+
+End Interface
+
+''' <summary>
 ''' Optional: a platform that can change its window's icon while the program runs (the title bar and task bar, or a browser
 ''' tab's favicon). Whether and how a backend shows an application icon is the backend's own business, and one that does
 ''' not implement this is simply left alone. The engine calls it each time the application sets an icon (Nothing: none).

@@ -137,6 +137,7 @@ Friend Module Win32Constants
   Friend Const SWP_NOOWNERZORDER As UInteger = &H200
 
   Friend Const GWL_STYLE As Integer = -16
+  Friend Const GWL_EXSTYLE As Integer = -20
 
   'Private Const ICON_BIG As Integer = 1
 
@@ -339,6 +340,8 @@ Friend Class Win32
   Friend Declare Function GetMonitorInfo Lib "user32.dll" Alias "GetMonitorInfoA" (hMonitor As IntPtr, ByRef lpmi As MONITORINFO) As Boolean
   Friend Declare Function GetWindowLong Lib "user32.dll" Alias "GetWindowLongA" (hWnd As IntPtr, index As Integer) As Long
   Friend Declare Function GetWindowPlacement Lib "user32.dll" (hWnd As IntPtr, ByRef lpwndpl As WINDOWPLACEMENT) As Boolean
+  Friend Declare Function ClientToScreen Lib "user32.dll" (hWnd As IntPtr, ByRef lpPoint As Point) As Boolean
+  Friend Declare Function GetClientRect Lib "user32.dll" (hWnd As IntPtr, ByRef lpRect As RECT) As Boolean
   Friend Declare Function LoadCursor Lib "user32.dll" Alias "LoadCursorA" (hInstance As IntPtr, cursorName As Integer) As IntPtr
   Friend Declare Function LoadIcon Lib "user32.dll" Alias "LoadIconA" (hInstance As IntPtr, lpIconName As Integer) As IntPtr
   Friend Declare Function MonitorFromWindow Lib "user32.dll" (hwnd As IntPtr, dwFlags As UInteger) As IntPtr
