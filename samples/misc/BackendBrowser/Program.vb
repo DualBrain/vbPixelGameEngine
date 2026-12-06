@@ -1,17 +1,17 @@
 Imports VbPixelGameEngine
 
 ' The engine running in a web page, on .NET's WebAssembly runtime (not Emscripten: this is the C# and Visual Basic route to
-' the browser). The backend (BrowserBackend.vb, BrowserInterop.vb and wwwroot/pge.js) is outside the library. This project
-' only runs in a browser, so unlike the other samples there is no desktop fallback: "dotnet run" starts a small web server
-' and opens the page.
+' the browser). The browser backend is part of the library (src/vbPixelGameEngine/Platform/Browser: the platform, the canvas
+' renderer, the JavaScript interop, a PNG decoder and the sound engines); this project is only the page around it
+' (wwwroot, whose pge.js is a copy of the library's) and a game that knows nothing about browsers. This project only runs
+' in a browser, so unlike the other samples there is no desktop fallback: "dotnet run" starts a small web server and opens
+' the page.
 
 Friend Module Program
 
   Sub Main()
     Dim game As New BrowserDemo
     If Not game.Construct(320, 200, 3, 3) Then Return
-    game.Backend = BrowserPlatform.Backend
-    Sprite.ImageLoader = New ManagedPngLoader ' a browser has no image decoder of its own
 
     ' Start returns at once: from here the browser calls the game back for every frame (main.js keeps the runtime alive
     ' after Main has returned)

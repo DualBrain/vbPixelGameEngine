@@ -97,6 +97,9 @@ Public Class Decal
   ''' <summary>The size of one pixel in texture coordinates (1 / the sprite's size).</summary>
   Public ReadOnly Property UVScale As Vf2d
 
+  ''' <summary>For the renderer that draws the decal (a texture it keeps for it, for one). The engine never touches it.</summary>
+  Public Property RendererData As Object
+
   ''' <summary>Changes by one each <see cref="Update"/>; a GPU renderer compares it to know when to send the pixels again.</summary>
   Public ReadOnly Property Version As Integer
 
@@ -237,6 +240,8 @@ Public Class LayerDesc
   ''' <summary>True when the layer's pixels changed and a GPU renderer must send them again.</summary>
   Public Update As Boolean
   Public DrawTarget As Renderable
+  ''' <summary>For the renderer that draws the layer (a texture it keeps for the layer's picture, for one). The engine never touches it.</summary>
+  Public RendererData As Object
   ''' <summary>The decals and other pieces of drawing waiting for the end of the frame.</summary>
   Public ReadOnly Tasks As New List(Of GPUTask)
   Public Tint As Pixel = Presets.White

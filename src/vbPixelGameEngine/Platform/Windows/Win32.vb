@@ -163,6 +163,27 @@ Friend Module Win32Constants
   'Private Const GL_INT As UInteger = &H1404
   Friend Const GL_QUADS As UInteger = &H7
   Friend Const GL_COLOR_BUFFER_BIT As UInteger = &H4000
+  Friend Const GL_BLEND As UInteger = &HBE2
+  Friend Const GL_ZERO As UInteger = 0
+  Friend Const GL_ONE As UInteger = 1
+  Friend Const GL_SRC_ALPHA As UInteger = &H302
+  Friend Const GL_ONE_MINUS_SRC_ALPHA As UInteger = &H303
+  Friend Const GL_DST_COLOR As UInteger = &H306
+  Friend Const GL_LINEAR As UInteger = &H2601
+  Friend Const GL_REPEAT As UInteger = &H2901
+  Friend Const GL_CLAMP_TO_EDGE As UInteger = &H812F
+  Friend Const GL_TEXTURE_WRAP_S As UInteger = &H2802
+  Friend Const GL_TEXTURE_WRAP_T As UInteger = &H2803
+  Friend Const GL_MODULATE As UInteger = &H2100
+  Friend Const GL_LINES As UInteger = &H1
+  Friend Const GL_LINE_LOOP As UInteger = &H2
+  Friend Const GL_LINE_STRIP As UInteger = &H3
+  Friend Const GL_TRIANGLES As UInteger = &H4
+  Friend Const GL_TRIANGLE_STRIP As UInteger = &H5
+  Friend Const GL_TRIANGLE_FAN As UInteger = &H6
+  Friend Const GL_FRONT_AND_BACK As UInteger = &H408
+  Friend Const GL_LINE As UInteger = &H1B01
+  Friend Const GL_FILL As UInteger = &H1B02
 
 #End Region
 
@@ -314,6 +335,14 @@ Friend Class Win32
   Friend Declare Sub glVertex3f Lib "opengl32.dll" (x As Single, y As Single, z As Single)
   Friend Declare Function wglDeleteContext Lib "opengl32.dll" (hglrc As IntPtr) As Boolean
   Friend Declare Sub glClear Lib "opengl32.dll" (mask As UInteger)
+  Friend Declare Sub glDisable Lib "opengl32.dll" (cap As UInteger)
+  Friend Declare Sub glBlendFunc Lib "opengl32.dll" (sfactor As UInteger, dfactor As UInteger)
+  Friend Declare Sub glColor4ub Lib "opengl32.dll" (r As Byte, g As Byte, b As Byte, a As Byte)
+  Friend Declare Sub glTexCoord4f Lib "opengl32.dll" (s As Single, t As Single, r As Single, q As Single)
+  Friend Declare Sub glVertex2f Lib "opengl32.dll" (x As Single, y As Single)
+  Friend Declare Sub glDeleteTextures Lib "opengl32.dll" (n As Integer, ByRef textures As UInteger)
+  Friend Declare Sub glPolygonMode Lib "opengl32.dll" (face As UInteger, mode As UInteger)
+  Friend Declare Sub glClearColor Lib "opengl32.dll" (r As Single, g As Single, b As Single, a As Single)
 
   Friend Declare Function AdjustWindowRectEx Lib "user32.dll" (ByRef lpRect As RECT, dwStyle As UInteger, bMenu As Boolean, dwExStyle As UInteger) As Boolean
   Friend Declare Function CreateWindowEx Lib "user32.dll" Alias "CreateWindowExW" (exStyle As UInteger,
@@ -328,15 +357,15 @@ Friend Class Win32
                                                                                    menu As IntPtr,
                                                                                    hInstance As IntPtr,
                                                                                    lpParam As IntPtr) As IntPtr
-  Friend Declare Function DefWindowProc Lib "user32.dll" Alias "DefWindowProcA" (hWnd As IntPtr, msg As UInteger, wParam As IntPtr, lParam As IntPtr) As IntPtr
+  Friend Declare Function DefWindowProc Lib "user32.dll" Alias "DefWindowProcW" (hWnd As IntPtr, msg As UInteger, wParam As IntPtr, lParam As IntPtr) As IntPtr
   Friend Declare Function DestroyWindow Lib "user32.dll" (hWnd As IntPtr) As Boolean
-  Friend Declare Function DispatchMessage Lib "user32.dll" Alias "DispatchMessageA" (ByRef lpMsg As MSG) As Integer
+  Friend Declare Function DispatchMessage Lib "user32.dll" Alias "DispatchMessageW" (ByRef lpMsg As MSG) As Integer
   Friend Declare Function FindWindow Lib "user32.dll" (<MarshalAs(UnmanagedType.LPWStr)> lpClassName As String,
                                                        <MarshalAs(UnmanagedType.LPWStr)> lpWindowName As String) As Boolean
   Friend Declare Function GetDC Lib "user32" (hWnd As IntPtr) As IntPtr
   Friend Declare Function GetDesktopWindow Lib "user32.dll" () As IntPtr
   Friend Declare Function GetKeyState Lib "user32.dll" (virtKey As Integer) As Short
-  Friend Declare Function GetMessage Lib "user32.dll" Alias "GetMessageA" (ByRef lpMsg As MSG, hWnd As IntPtr, wMsgFilterMin As UInteger, wMsgFilterMax As UInteger) As Integer
+  Friend Declare Function GetMessage Lib "user32.dll" Alias "GetMessageW" (ByRef lpMsg As MSG, hWnd As IntPtr, wMsgFilterMin As UInteger, wMsgFilterMax As UInteger) As Integer
   Friend Declare Function GetMonitorInfo Lib "user32.dll" Alias "GetMonitorInfoA" (hMonitor As IntPtr, ByRef lpmi As MONITORINFO) As Boolean
   Friend Declare Function GetWindowLong Lib "user32.dll" Alias "GetWindowLongA" (hWnd As IntPtr, index As Integer) As Long
   Friend Declare Function GetWindowPlacement Lib "user32.dll" (hWnd As IntPtr, ByRef lpwndpl As WINDOWPLACEMENT) As Boolean
@@ -355,7 +384,8 @@ Friend Class Win32
   Friend Declare Function PostMessage Lib "user32.dll" Alias "PostMessageA" (hwnd As IntPtr, wMsg As UInteger, wParam As IntPtr, lParam As IntPtr) As Boolean
   Friend Declare Function CreateIconFromResourceEx Lib "user32.dll" (presbits As Byte(), dwResSize As UInteger, fIcon As Boolean, dwVer As UInteger, cxDesired As Integer, cyDesired As Integer, flags As UInteger) As IntPtr
   Friend Declare Function DestroyIcon Lib "user32.dll" (hIcon As IntPtr) As Boolean
-  Friend Declare Function RegisterClass Lib "user32.dll" Alias "RegisterClassA" (ByRef lpWndClass As WNDCLASS) As UShort
+  Friend Declare Function RegisterClass Lib "user32.dll" Alias "RegisterClassW" (ByRef lpWndClass As WNDCLASS) As UShort
+  Friend Declare Function UnregisterClass Lib "user32.dll" Alias "UnregisterClassW" (<MarshalAs(UnmanagedType.LPWStr)> className As String, hInstance As IntPtr) As Boolean
   Friend Declare Function SendMessage Lib "user32.dll" Alias "SendMessageA" (hWnd As IntPtr, msg As UInteger, wParam As IntPtr, lParam As IntPtr) As IntPtr
   Friend Declare Function SetWindowLong Lib "user32.dll" Alias "SetWindowLongA" (hWnd As IntPtr, index As Integer, newLong As Long) As Long
   Friend Declare Function SetWindowPlacement Lib "user32.dll" (hWnd As IntPtr, ByRef lpwndpl As WINDOWPLACEMENT) As Boolean

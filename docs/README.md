@@ -9,7 +9,7 @@ The engine provides a pixel-perfect, retro-style graphics API with hardware acce
 ## Key Features
 
 - **Pixel-based Graphics**: Direct pixel manipulation with 32-bit color support
-- **Hardware Accelerated**: OpenGL backend for fast rendering
+- **Hardware Accelerated**: Direct3D 11 and OpenGL backends (with GDI and XRender as fallbacks), chosen automatically or by you
 - **Cross-platform**: Supports Windows and Linux
 - **Simple API**: Easy to learn and use for rapid prototyping
 - **Extensible**: Supports extensions (PGEX) for additional functionality

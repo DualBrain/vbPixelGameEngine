@@ -82,25 +82,51 @@ Partial Public MustInherit Class PixelGameEngine
     Return m_layers
   End Function
 
-  ' At the end of the frame: the picture to show. Only when something needs it are the layers put together; the canvas alone is shown as it is.
-  Private Function ComposeFrame() As Sprite
+  ''' <summary>
+  ''' True (the default) to let a renderer that implements <see cref="IDecalRenderer"/> draw layers and decals itself, at the window's
+  ''' resolution. False makes the engine draw them in software, at the canvas's resolution, whatever the renderer can do.
+  ''' </summary>
+  Public Property HardwareDecals As Boolean = True
+
+  ''' <summary>True when the frame just shown (or about to be) was drawn by the renderer's own decal drawing rather than the engine's.</summary>
+  Public ReadOnly Property IsHardwareDecalsActive As Boolean
+    Get
+      Return HardwareDecals AndAlso TypeOf m_renderer Is IDecalRenderer
+    End Get
+  End Property
+
+  ' At the end of the frame: shows it. Only when something needs them are the layers put together (by the renderer if it can, else
+  ' by the engine); the canvas alone is shown as it is.
+  Private Sub ShowFrame(view As RenderView)
     Dim needed = m_layers(0).Tasks.Count > 0 OrElse m_layers(0).Hook IsNot Nothing
     For i = 1 To m_layers.Count - 1
       If m_layers(i).Show Then needed = True
     Next
+
     If Not needed Then
       For Each layer In m_layers
         layer.Tasks.Clear()
       Next
-      Return m_defaultDrawTarget
+      m_renderer.DisplayFrame(m_defaultDrawTarget, view)
+      Return
+    End If
+
+    Dim hardware = If(HardwareDecals, TryCast(m_renderer, IDecalRenderer), Nothing)
+    If hardware IsNot Nothing Then
+      hardware.DisplayLayers(m_layers, view)
+      For i = 0 To m_layers.Count - 1
+        m_layers(i).Tasks.Clear()
+        If i > 0 Then m_layers(i).Update = False
+      Next
+      Return
     End If
 
     If m_composite Is Nothing OrElse m_composite.Width <> m_screenWidth OrElse m_composite.Height <> m_screenHeight Then
       m_composite = New Sprite(m_screenWidth, m_screenHeight)
     End If
     DecalRasterizer.Compose(m_layers, m_composite)
-    Return m_composite
-  End Function
+    m_renderer.DisplayFrame(m_composite, view)
+  End Sub
 
 #End Region
 

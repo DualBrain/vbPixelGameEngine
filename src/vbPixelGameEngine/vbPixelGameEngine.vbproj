@@ -8,6 +8,8 @@
     <OptionExplicit>On</OptionExplicit>
     <OptionInfer>On</OptionInfer>
     <LangVersion>latest</LangVersion>
+    <!-- The browser backend calls the JavaScript interop, which only exists in a browser; it is used only there -->
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

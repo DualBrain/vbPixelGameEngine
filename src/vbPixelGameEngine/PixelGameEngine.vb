@@ -208,8 +208,29 @@ Partial Public MustInherit Class PixelGameEngine
     Singleton.Pge = Me
   End Sub
 
-  ''' <summary>The backend to run on. Choose it before <see cref="Start"/>; when it is not set, <see cref="VbPixelGameEngine.Backend.Default"/> is used.</summary>
+  ''' <summary>
+  ''' Forces the backend to run on. Choose it before <see cref="Start"/>. Nothing else is tried: if this one cannot start, an error
+  ''' naming it is reported and <see cref="Start"/> fails. When it is not set the engine goes by <see cref="BackendPreference"/>,
+  ''' then the <c>VBPGE_BACKEND</c> environment variable, then <see cref="VbPixelGameEngine.Backend.Available"/> in order.
+  ''' </summary>
   Public Property Backend As Backend
+
+  ''' <summary>
+  ''' Backends to try, in order, the first that starts being used (make the list with <see cref="VbPixelGameEngine.Backend.Choose"/>).
+  ''' Use it to say what you would like without insisting: <c>BackendPreference = Backend.Choose("gl33", "gdi")</c>.
+  ''' Ignored when <see cref="Backend"/> is set.
+  ''' </summary>
+  Public Property BackendPreference As IReadOnlyList(Of Backend)
+
+  ''' <summary>The backend the game is running on (Nothing before <see cref="Start"/> has chosen it).</summary>
+  Public ReadOnly Property ActiveBackend As Backend
+    Get
+      Return m_activeBackend
+    End Get
+  End Property
+
+  Private m_activeBackend As Backend
+  Private m_deviceFailed As Boolean
 
   Private m_platform As IPlatform
   Private m_renderer As IRenderer
@@ -369,20 +390,67 @@ Partial Public MustInherit Class PixelGameEngine
 
   End Sub
 
+  ''' <summary>The backends to try, in order, and whether the choice was forced (a failure is then final).</summary>
+  Private Function BackendCandidates() As List(Of Backend)
+
+    Dim list As New List(Of Backend)
+    If Backend IsNot Nothing Then
+      list.Add(Backend)
+    ElseIf BackendPreference IsNot Nothing AndAlso BackendPreference.Count > 0 Then
+      list.AddRange(BackendPreference)
+    Else
+      Dim text = Environment.GetEnvironmentVariable("VBPGE_BACKEND")
+      If Not String.IsNullOrWhiteSpace(text) Then
+        For Each key In text.Split({","c, ";"c, " "c}, StringSplitOptions.RemoveEmptyEntries)
+          Dim found = VbPixelGameEngine.Backend.Find(key)
+          If found Is Nothing Then
+            Console.WriteLine($"ERROR: VBPGE_BACKEND names '{key}', which is not a backend here. Available: {String.Join(", ", VbPixelGameEngine.Backend.Available.Select(Function(b) b.Key))}.")
+            Return New List(Of Backend)
+          End If
+          If Not list.Contains(found) Then list.Add(found)
+        Next
+      Else
+        list.AddRange(VbPixelGameEngine.Backend.Available)
+        If list.Count = 0 AndAlso VbPixelGameEngine.Backend.Fallback IsNot Nothing Then list.Add(VbPixelGameEngine.Backend.Fallback)
+      End If
+    End If
+    Return list
+
+  End Function
+
   <DebuggerNonUserCode, DebuggerStepThrough>
   Public Function Start() As RCode
 
-    ' Choose the backend and let it create its window
-    Dim chosen = If(Backend, Backend.Default)
-    If chosen Is Nothing Then Return RCode.Fail
+    Dim candidates = BackendCandidates()
+    If candidates.Count = 0 Then Return RCode.Fail
+
+    ' The first backend that can start runs the game; a failure before the game's own code runs goes on to the next
+    For i = 0 To candidates.Count - 1
+      m_deviceFailed = False
+      m_activeBackend = candidates(i)
+      Dim result = StartWith(candidates(i))
+      If Not m_deviceFailed Then Return result
+      Console.WriteLine($"{If(i < candidates.Count - 1, "NOTE", "ERROR")}: The backend '{candidates(i).Name}' could not start{If(i < candidates.Count - 1, $"; trying '{candidates(i + 1).Name}'.", ".")}")
+    Next
+    Return RCode.Fail
+
+  End Function
+
+  Private Function StartWith(chosen As Backend) As RCode
+
+    ' Let the backend create its window
     m_platform = chosen.CreatePlatform()
     m_renderer = chosen.CreateRenderer()
 
-    If Not m_platform.ApplicationStartUp(Me) Then Return RCode.Fail
+    If Not m_platform.ApplicationStartUp(Me) Then m_deviceFailed = True : Return RCode.Fail
 
     Dim width = m_screenWidth * m_pixelWidth
     Dim height = m_screenHeight * m_pixelHeight
-    If Not m_platform.CreateWindowPane(30, 30, width, height, m_fullScreen) Then Return RCode.Fail
+    If Not m_platform.CreateWindowPane(30, 30, width, height, m_fullScreen) Then
+      m_deviceFailed = True
+      m_platform.ApplicationCleanUp()
+      Return RCode.Fail
+    End If
     m_windowWidth = width
     m_windowHeight = height
     Pge_UpdateViewport()
@@ -2019,9 +2087,10 @@ next4:
 
     ' Let the platform set up this thread, then create the drawing surface on it (an OpenGL context is owned by one thread)
     If Not m_platform.ThreadStartUp() Then
+      m_deviceFailed = True
       Singleton.AtomActive = False
     ElseIf Not m_renderer.CreateDevice(m_platform, m_screenWidth, m_screenHeight, m_fullScreen, m_enableVSYNC) Then
-      Console.WriteLine($"ERROR: The renderer could not be created for the platform ({Backend}).")
+      m_deviceFailed = True
       Singleton.AtomActive = False
     End If
 
@@ -2136,9 +2205,9 @@ next4:
   'If True Then
 
   ' Show the frame
-  m_renderer.DisplayFrame(ComposeFrame(), New RenderView With {.WindowWidth = m_windowWidth, .WindowHeight = m_windowHeight,
-                                                                  .ViewX = m_viewX, .ViewY = m_viewY, .ViewWidth = m_viewW, .ViewHeight = m_viewH,
-                                                                  .SubPixelOffsetX = m_subPixelOffsetX, .SubPixelOffsetY = m_subPixelOffsetY})
+  ShowFrame(New RenderView With {.WindowWidth = m_windowWidth, .WindowHeight = m_windowHeight,
+                                 .ViewX = m_viewX, .ViewY = m_viewY, .ViewWidth = m_viewW, .ViewHeight = m_viewH,
+                                 .SubPixelOffsetX = m_subPixelOffsetX, .SubPixelOffsetY = m_subPixelOffsetY})
 
   ' Update Title Bar
   m_frameTimer += elapsedTime

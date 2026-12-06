@@ -8,7 +8,7 @@ Imports VbPixelGameEngine
 ' they play from the start at the first one.
 '
 '   AudioBackend.Fallback = BrowserAudioOutput.Backend
-Friend NotInheritable Class BrowserAudioOutput
+Public NotInheritable Class BrowserAudioOutput
   Implements IPumpedAudioOutput
 
   Public Shared ReadOnly Property Backend As New AudioBackend("Browser audio (software mixer)", Function() New SoftwareAudioEngine(New BrowserAudioOutput))

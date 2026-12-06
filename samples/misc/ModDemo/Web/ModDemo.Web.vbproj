@@ -2,7 +2,7 @@
 
   <!--
     The module player in a web page: the same Program.vb as the desktop sample (ModPlayer is managed code, so it runs in
-    WebAssembly too), with the browser backend around it. See samples/misc/BackendBrowser. Run it with play.cmd or play.sh;
+    WebAssembly too), with the page around it (the browser backend is in the library). Run it with play.cmd or play.sh;
     drop module files on the page, or click it to choose them. The files stay in the browser.
   -->
 
@@ -23,10 +23,7 @@
   <ItemGroup>
     <!-- The sample itself, and the browser backend -->
     <Compile Include="..\Program.vb" Link="ModDemo\Program.vb" />
-    <Compile Include="..\..\BackendBrowser\BrowserBackend.vb" Link="Browser\BrowserBackend.vb" />
-    <Compile Include="..\..\BackendBrowser\BrowserInterop.vb" Link="Browser\BrowserInterop.vb" />
-    <Compile Include="..\..\BackendBrowser\BrowserAudioOutput.vb" Link="Browser\BrowserAudioOutput.vb" />
-    <!-- wwwroot/pge.js is a copy of samples/misc/BackendBrowser/wwwroot/pge.js (change it there first, then copy) -->
+    <!-- wwwroot/pge.js is a copy of src/vbPixelGameEngine/Platform/Browser/pge.js (change it there first, then copy) -->
   </ItemGroup>
 
   <ItemGroup>

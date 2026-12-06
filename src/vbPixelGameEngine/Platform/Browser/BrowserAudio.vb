@@ -8,7 +8,7 @@ Imports VbPixelGameEngine
 ' A program that wants sound in a page, with no other choice made, sets it as the fallback:
 '
 '   AudioBackend.Fallback = BrowserAudioEngine.Backend
-Friend NotInheritable Class BrowserAudioEngine
+Public NotInheritable Class BrowserAudioEngine
   Implements IAudioEngine
 
   Public Shared ReadOnly Property Backend As New AudioBackend("Browser audio", Function() New BrowserAudioEngine)

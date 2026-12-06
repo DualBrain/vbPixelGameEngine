@@ -8,7 +8,7 @@
 ' Nothing goes the other way: the page queues its events and the program collects them with DrainEvents, and the program
 ' waits for the next displayed frame with a promise, so no [JSExport] is needed either.
 
-Friend Module BrowserInterop
+Public Module BrowserInterop
 
   Private ReadOnly m_init As JSFunctionBinding = Bind("init", JSMarshalerType.Void, JSMarshalerType.Int32, JSMarshalerType.Int32)
   Private ReadOnly m_present As JSFunctionBinding = Bind("present", JSMarshalerType.Void, JSMarshalerType.Array(JSMarshalerType.Byte),

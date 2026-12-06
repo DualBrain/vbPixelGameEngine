@@ -35,6 +35,11 @@ Public Class WindowsPlatform
   End Function
 
   Public Sub ApplicationCleanUp() Implements IPlatform.ApplicationCleanUp
+    ' The window goes with the engine, so that another engine (a backend that fell back, or a second game) can open its own
+    If m_hWnd <> IntPtr.Zero Then
+      Win32.DestroyWindow(m_hWnd)
+      m_hWnd = IntPtr.Zero
+    End If
   End Sub
 
   Public Function ThreadStartUp() As Boolean Implements IPlatform.ThreadStartUp
@@ -100,6 +105,9 @@ Public Class WindowsPlatform
       .hBackground = CType(COLOR_BACKGROUND, IntPtr) + 1, 'Nothing
       .ClassName = "VB_PIXEL_GAME_ENGINE"}
 
+    ' A window class left by an engine that ran before this one (a backend that fell back, or a second game in the same process)
+    ' points at that engine's window procedure: it is replaced
+    Win32.UnregisterClass(wc.ClassName, wc.hInstance)
     Dim atom = Win32.RegisterClass(wc)
     If atom = 0 Then Return False
 

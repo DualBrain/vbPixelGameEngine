@@ -8,8 +8,6 @@ Imports VbPixelGameEngine
 Friend Module WebHost
 
   Sub Main()
-    Backend.Fallback = BrowserPlatform.Backend
-    AudioBackend.Fallback = BrowserAudioOutput.Backend
     Run()
   End Sub
 

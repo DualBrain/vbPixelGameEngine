@@ -28,10 +28,7 @@
     <!-- The sample itself, and the browser backend -->
     <Compile Include="..\Program.vb" Link="Mp3Demo\Program.vb" />
     <Compile Include="..\Mp3Decoder.vb" Link="Mp3Demo\Mp3Decoder.vb" />
-    <Compile Include="..\..\BackendBrowser\BrowserBackend.vb" Link="Browser\BrowserBackend.vb" />
-    <Compile Include="..\..\BackendBrowser\BrowserInterop.vb" Link="Browser\BrowserInterop.vb" />
-    <Compile Include="..\..\BackendBrowser\BrowserAudioOutput.vb" Link="Browser\BrowserAudioOutput.vb" />
-    <!-- wwwroot/pge.js is a copy of samples/misc/BackendBrowser/wwwroot/pge.js (change it there first, then copy) -->
+    <!-- wwwroot/pge.js is a copy of src/vbPixelGameEngine/Platform/Browser/pge.js (change it there first, then copy) -->
   </ItemGroup>
 
   <ItemGroup>

@@ -125,6 +125,7 @@ Public Class Sprite
     If String.IsNullOrWhiteSpace(imageFile) Then Return PixelGameEngine.RCode.Ok
 
     If ImageLoader IsNot Nothing Then Return LoadFromFileWith(imageFile, pack, AddressOf ImageLoader.Decode)
+    If OperatingSystem.IsBrowser() Then Return LoadFromFileWith(imageFile, pack, AddressOf New ManagedPngLoader().Decode) ' a page has no decoder of its own
     If OperatingSystem.IsWindowsVersionAtLeast(7) Then Return LoadFromFileWindows(imageFile, pack)
     If OperatingSystem.IsLinux() Then Return LoadFromFileLinux(imageFile, pack)
 

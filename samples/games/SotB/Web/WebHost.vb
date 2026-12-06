@@ -7,9 +7,6 @@ Imports VbPixelGameEngine
 Friend Module WebHost
 
   Sub Main()
-    Backend.Fallback = BrowserPlatform.Backend
-    AudioBackend.Fallback = BrowserAudioOutput.Backend
-    Sprite.ImageLoader = New ManagedPngLoader
     ExtractAssets()
     ' The page shows the loading of the game's pictures, so the game reports it
     ShadowOfTheBeast.LoadProgress = Sub(fraction, what) BrowserInterop.Progress(what, fraction)

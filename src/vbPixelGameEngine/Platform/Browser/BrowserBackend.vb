@@ -8,7 +8,7 @@ Imports VbPixelGameEngine
 ' it implements IFrameCallbackDriver, and a task that waits for the next animation frame stands in for the loop.
 
 ''' <summary>A canvas in a web page, as a platform.</summary>
-Friend NotInheritable Class BrowserPlatform
+Public NotInheritable Class BrowserPlatform
   Implements IPlatform, IFrameCallbackDriver, IWindowControl, IWindowIcon
 
   ' The event types in pge.js
@@ -161,7 +161,7 @@ Friend NotInheritable Class BrowserPlatform
 End Class
 
 ''' <summary>Hands each frame to the canvas.</summary>
-Friend NotInheritable Class BrowserRenderer
+Public NotInheritable Class BrowserRenderer
   Implements IRenderer
 
   Private m_bytes As Byte()

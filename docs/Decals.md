@@ -2,7 +2,9 @@
 
 A *decal* is a picture drawn as a shape rather than as pixels: it can be turned, scaled by any amount (also less than one), warped to any four corners, tinted, blended with what is behind it in several ways, and placed between whole pixels. A *layer* is a screen sized picture of its own that is drawn behind the canvas, and decals can be drawn over any layer. This is olcPixelGameEngine 2.x's model, and its names are kept.
 
-The engine draws decals and layers itself, on the CPU, at the canvas's resolution, so they work on every backend (and in the headless one). A decal is therefore as sharp as the canvas's pixels, not as the window's. A renderer that can draw on a GPU could do it at the window's resolution (the engine queues `GPUTask`s for exactly that); none does yet.
+Decals and layers work on every backend, in two ways. A renderer that can draw on a GPU (`IDecalRenderer`: the built-in Direct3D 11, OpenGL 3.3 and fixed-function OpenGL renderers) is handed the layers and their `GPUTask`s and draws them at the window's resolution, so a decal is as sharp as the window, not as the canvas's pixels. Every other renderer (GDI, XRender, the headless and the sample backends) shows the layers the engine has put together on the CPU, at the canvas's resolution, with the same blend formulas. `HardwareDecals = False` forces the software path on any backend, for comparing the two or for a game that must look the same everywhere. Which one is running: `IsHardwareDecalsActive`. The two agree on blending, tint, layer offset and scale; they differ only where the GPU's rules differ from the engine's (the exact pixels a one pixel line touches, and the smoothing of a filtered decal at an odd size).
+
+To draw decals yourself in a renderer, implement `IDecalRenderer` (one method, `DisplayLayers`); the contract is in the remarks of `Platform/IDecalRenderer.vb`, and `samples/misc/BackendGl33` and `samples/misc/BackendD3d11` are the plain frame renderers the built-in ones grew from.
 
 Every decal call queues a `GPUTask` on the layer that is the draw target. At the end of the frame the layers are put together, the last one first and the canvas (layer 0) on top, each followed by its decals in the order they were drawn, and the result is shown. A program that never uses a decal or a layer costs nothing extra: the canvas is shown as it is.
 
@@ -81,4 +83,4 @@ Layer 0 is the canvas, always shown, and the front. `CreateLayer` adds one behin
 
 ## Not here yet
 
-The `HW3D_` 3D calls and `adv_` manual rendering of 2.30 are not ported: they need a GPU (a 3D pipeline with a depth buffer, and a renderer the program can drive itself). `EnablePixelTransfer` exists and does nothing, since drawing here has no upload step. The `Hook` of a layer is called in place of drawing it, but has nothing of its own to draw with in the software path.
+The `HW3D_` 3D calls and `adv_` manual rendering of 2.30 are not ported: they need a GPU (a 3D pipeline with a depth buffer, and a renderer the program can drive itself). `EnablePixelTransfer` exists and does nothing, since drawing here has no upload step. The `Hook` of a layer is called in place of drawing it: on a GPU renderer it can draw with that renderer's own calls (OpenGL ones on the OpenGL renderers), and the software path has nothing of its own to draw with.

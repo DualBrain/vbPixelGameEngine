@@ -3,9 +3,10 @@ Imports System.Runtime.InteropServices
 ''' <summary>
 ''' The built-in OpenGL renderer for Windows (WGL, fixed-function). It draws the screen as a texture on a quad
 ''' into the window of a platform that implements <see cref="IWin32Window"/>, such as <see cref="WindowsPlatform"/>.
+''' It also draws layers and decals on the GPU (<see cref="IDecalRenderer"/>), at the window's resolution.
 ''' </summary>
 Public Class WglRenderer
-  Implements IRenderer
+  Implements IRenderer, IDecalRenderer
 
   Private Delegate Function wglSwapInterval_t(interval As Integer) As Integer
 
@@ -96,6 +97,180 @@ Public Class WglRenderer
     Win32.SwapBuffers(m_deviceContext)
 
   End Sub
+
+#Region "Layers and decals"
+
+  ' A texture made for a picture (a decal's, or a layer's). Its finalizer queues the texture for deleting on the render thread.
+  Private NotInheritable Class GlTexture
+    Public Id As UInteger
+    Public Version As Integer = -1
+    Public Width, Height As Integer
+    Public Source As Sprite
+    Public ReadOnly Dead As System.Collections.Concurrent.ConcurrentQueue(Of UInteger)
+
+    Public Sub New(dead As System.Collections.Concurrent.ConcurrentQueue(Of UInteger))
+      Me.Dead = dead
+    End Sub
+
+    Protected Overrides Sub Finalize()
+      If Id <> 0 Then Dead.Enqueue(Id)
+    End Sub
+  End Class
+
+  Private ReadOnly m_dead As New System.Collections.Concurrent.ConcurrentQueue(Of UInteger)
+  Private m_blendMode As Integer = -1
+
+  Private Sub DeleteDeadTextures()
+    Dim id As UInteger
+    While m_dead.TryDequeue(id)
+      Win32.glDeleteTextures(1, id)
+    End While
+  End Sub
+
+  ' Makes the picture's texture current, creating it, or sending the pixels again, when needed
+  Private Function BindTexture(existing As Object, sprite As Sprite, version As Integer, filter As Boolean, clamp As Boolean, refresh As Boolean) As GlTexture
+    Dim t = TryCast(existing, GlTexture)
+    Dim created = False
+    If t Is Nothing OrElse t.Dead IsNot m_dead Then
+      t = New GlTexture(m_dead)
+      Win32.glGenTextures(1, t.Id)
+      created = True
+    End If
+    Win32.glBindTexture(GL_TEXTURE_2D, t.Id)
+
+    If created Then
+      Dim mag = If(filter, GL_LINEAR, GL_NEAREST)
+      Win32.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, CInt(mag))
+      Win32.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, CInt(mag))
+      Dim wrap = If(clamp, GL_CLAMP_TO_EDGE, GL_REPEAT)
+      Win32.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, CInt(wrap))
+      Win32.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, CInt(wrap))
+    End If
+
+    If created OrElse refresh OrElse t.Version <> version OrElse t.Source IsNot sprite Then
+      Dim pixels = GCHandle.Alloc(sprite.GetData, GCHandleType.Pinned)
+      Try
+        If created OrElse t.Source IsNot sprite OrElse t.Width <> sprite.Width OrElse t.Height <> sprite.Height Then
+          Win32.glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, sprite.Width, sprite.Height, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.AddrOfPinnedObject())
+        Else
+          Win32.glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, sprite.Width, sprite.Height, GL_RGBA, GL_UNSIGNED_BYTE, pixels.AddrOfPinnedObject())
+        End If
+      Finally
+        pixels.Free()
+      End Try
+      t.Source = sprite
+      t.Width = sprite.Width
+      t.Height = sprite.Height
+      t.Version = version
+    End If
+    Return t
+  End Function
+
+  ' The blend functions of the decal modes (the same as olcPixelGameEngine's, and as DecalRasterizer.Blend works out)
+  Private Sub SetBlend(mode As DecalMode)
+    If CInt(mode) = m_blendMode Then Return
+    m_blendMode = CInt(mode)
+    Select Case mode
+      Case DecalMode.Additive : Win32.glBlendFunc(GL_SRC_ALPHA, GL_ONE)
+      Case DecalMode.Multiplicative : Win32.glBlendFunc(GL_DST_COLOR, GL_ONE_MINUS_SRC_ALPHA)
+      Case DecalMode.Stencil : Win32.glBlendFunc(GL_ZERO, GL_SRC_ALPHA)
+      Case DecalMode.Illuminate : Win32.glBlendFunc(GL_ONE_MINUS_SRC_ALPHA, GL_SRC_ALPHA)
+      Case Else : Win32.glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+    End Select
+  End Sub
+
+  Public Sub DisplayLayers(layers As IReadOnlyList(Of LayerDesc), view As RenderView) Implements IDecalRenderer.DisplayLayers
+
+    DeleteDeadTextures()
+    Win32.glViewport(view.ViewX, view.ViewY, view.ViewWidth, view.ViewHeight)
+    Win32.glClearColor(0.0F, 0.0F, 0.0F, 1.0F)
+    Win32.glClear(GL_COLOR_BUFFER_BIT)
+    Win32.glEnable(GL_BLEND)
+    Win32.glEnable(GL_TEXTURE_2D)
+    Win32.glTexEnvf(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE)
+    m_blendMode = -1
+
+    For i = layers.Count - 1 To 0 Step -1
+      Dim layer = layers(i)
+      If i > 0 AndAlso Not layer.Show Then Continue For
+
+      If layer.Hook IsNot Nothing Then
+        layer.Hook()
+        m_blendMode = -1
+        Continue For
+      End If
+
+      ' The layer's picture, over the whole view
+      Dim sprite = layer.DrawTarget.Sprite()
+      Dim tex = BindTexture(layer.RendererData, sprite, 0, False, True, i = 0 OrElse layer.Update)
+      layer.RendererData = tex
+      Win32.glEnable(GL_TEXTURE_2D)
+      SetBlend(DecalMode.Normal)
+      Dim tint = layer.Tint
+      Win32.glColor4ub(tint.R, tint.G, tint.B, tint.A)
+      Dim u0 = layer.Offset.x, v0 = layer.Offset.y, u1 = layer.Scale.x + layer.Offset.x, v1 = layer.Scale.y + layer.Offset.y
+      Win32.glBegin(GL_QUADS)
+      Win32.glTexCoord2f(u0, v1) : Win32.glVertex3f(-1.0F + view.SubPixelOffsetX, -1.0F + view.SubPixelOffsetY, 0.0F)
+      Win32.glTexCoord2f(u0, v0) : Win32.glVertex3f(-1.0F + view.SubPixelOffsetX, 1.0F + view.SubPixelOffsetY, 0.0F)
+      Win32.glTexCoord2f(u1, v0) : Win32.glVertex3f(1.0F + view.SubPixelOffsetX, 1.0F + view.SubPixelOffsetY, 0.0F)
+      Win32.glTexCoord2f(u1, v1) : Win32.glVertex3f(1.0F + view.SubPixelOffsetX, -1.0F + view.SubPixelOffsetY, 0.0F)
+      Win32.glEnd()
+
+      For Each task In layer.Tasks
+        DrawTask(task)
+      Next
+    Next
+
+    Win32.glColor4ub(255, 255, 255, 255)
+    Win32.SwapBuffers(m_deviceContext)
+  End Sub
+
+  Private Sub DrawTask(task As GPUTask)
+    If task.Vertices.Count = 0 Then Return
+    SetBlend(task.Mode)
+
+    If task.Decal Is Nothing Then
+      Win32.glDisable(GL_TEXTURE_2D)
+    Else
+      Dim d = task.Decal
+      d.RendererData = BindTexture(d.RendererData, d.Sprite, d.Version, d.Filter, d.Clamp, False)
+      Win32.glEnable(GL_TEXTURE_2D)
+    End If
+
+    Dim wire = task.Mode = DecalMode.Wireframe
+    Dim shape As UInteger
+    If wire Then
+      Select Case task.Layout
+        Case DecalStructure.Fan : shape = GL_LINE_LOOP
+        Case DecalStructure.Line : shape = GL_LINES
+        Case DecalStructure.Strip : shape = GL_TRIANGLE_STRIP
+        Case Else : shape = GL_TRIANGLES
+      End Select
+      If shape = GL_TRIANGLE_STRIP OrElse shape = GL_TRIANGLES Then Win32.glPolygonMode(GL_FRONT_AND_BACK, GL_LINE)
+    Else
+      Select Case task.Layout
+        Case DecalStructure.Line : shape = GL_LINE_STRIP
+        Case DecalStructure.Strip : shape = GL_TRIANGLE_STRIP
+        Case DecalStructure.List : shape = GL_TRIANGLES
+        Case Else : shape = GL_TRIANGLE_FAN
+      End Select
+    End If
+
+    Dim tint = task.Tint
+    Dim tinted = tint.N <> New Pixel(255, 255, 255, 255).N
+    Win32.glBegin(shape)
+    For Each v In task.Vertices
+      Dim c = If(tinted, v.Color * tint, v.Color)
+      Win32.glColor4ub(c.R, c.G, c.B, c.A)
+      Win32.glTexCoord4f(v.U, v.V, 0.0F, v.W)
+      Win32.glVertex2f(v.X, v.Y)
+    Next
+    Win32.glEnd()
+
+    If wire Then Win32.glPolygonMode(GL_FRONT_AND_BACK, GL_FILL)
+  End Sub
+
+#End Region
 
   Public Sub ClearBuffer() Implements IRenderer.ClearBuffer
     Win32.glClear(GL_COLOR_BUFFER_BIT)

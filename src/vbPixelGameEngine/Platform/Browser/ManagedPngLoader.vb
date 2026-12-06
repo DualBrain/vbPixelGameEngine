@@ -7,7 +7,7 @@ Imports VbPixelGameEngine
 ' images, which are refused. Plug it in with Sprite.ImageLoader = New ManagedPngLoader.
 
 ''' <summary>Decodes PNG files without any native library.</summary>
-Friend NotInheritable Class ManagedPngLoader
+Public NotInheritable Class ManagedPngLoader
   Implements IImageLoader
 
   Private Shared ReadOnly Signature As Byte() = {&H89, &H50, &H4E, &H47, &HD, &HA, &H1A, &HA}

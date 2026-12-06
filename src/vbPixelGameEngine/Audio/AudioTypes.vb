@@ -176,6 +176,7 @@ Public NotInheritable Class AudioBackend
   Public Shared ReadOnly Property Available As IReadOnlyList(Of AudioBackend)
     Get
       If OperatingSystem.IsWindows() OrElse OperatingSystem.IsLinux() Then Return {Software}
+      If OperatingSystem.IsBrowser() Then Return {BrowserAudioOutput.Backend}
       Return Array.Empty(Of AudioBackend)()
     End Get
   End Property
