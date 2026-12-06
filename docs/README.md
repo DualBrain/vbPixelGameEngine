@@ -59,6 +59,7 @@ End Sub
 - [Vi2d Structure](Vi2d.md) - Integer 2D vector
 - [Vf2d Structure](Vf2d.md) - Float 2D vector
 - [ResourcePack Class](ResourcePack.md) - Resource management
+- [Decals and Layers](Decals.md) - Rotated, scaled and warped pictures, blend modes, and layers
 - [Extensions (PGEX)](Extensions.md) - Additional functionality
 - [Backends](Backends.md) - Choosing a window and graphics backend, and writing your own
 - [Examples](Examples.md) - Sample code and usage patterns

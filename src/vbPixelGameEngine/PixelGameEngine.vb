@@ -8,7 +8,7 @@ Public Module Singleton
 
 End Module
 
-Public MustInherit Class PixelGameEngine
+Partial Public MustInherit Class PixelGameEngine
   Implements IEngineHost
   Implements IFrameRunner
 
@@ -347,6 +347,7 @@ Public MustInherit Class PixelGameEngine
 
     ' Create a sprite that represents the primary drawing target
     m_defaultDrawTarget = New Sprite(m_screenWidth, m_screenHeight)
+    ResetLayers()
     SetDrawTarget(Nothing)
 
     Return True 'RCode.OK
@@ -359,6 +360,7 @@ Public MustInherit Class PixelGameEngine
     m_screenWidth = w
     m_screenHeight = h
     m_defaultDrawTarget = New Sprite(m_screenWidth, m_screenHeight)
+    ResetLayers()
     SetDrawTarget(Nothing)
 
     m_renderer?.ClearBuffer()
@@ -432,6 +434,7 @@ Public MustInherit Class PixelGameEngine
       m_drawTarget = target
     Else
       m_drawTarget = m_defaultDrawTarget
+      m_targetLayer = 0
     End If
   End Sub
 
@@ -491,7 +494,8 @@ Public MustInherit Class PixelGameEngine
     End Get
   End Property
 
-  Friend ReadOnly Property GetMousePos() As Vi2d
+  ''' <summary>Where the mouse is, in engine pixels (as <see cref="GetMouseX"/> and <see cref="GetMouseY"/> together).</summary>
+  Public ReadOnly Property GetMousePos() As Vi2d
     Get
       Return m_mousePos
     End Get
@@ -2132,7 +2136,7 @@ next4:
   'If True Then
 
   ' Show the frame
-  m_renderer.DisplayFrame(m_defaultDrawTarget, New RenderView With {.WindowWidth = m_windowWidth, .WindowHeight = m_windowHeight,
+  m_renderer.DisplayFrame(ComposeFrame(), New RenderView With {.WindowWidth = m_windowWidth, .WindowHeight = m_windowHeight,
                                                                   .ViewX = m_viewX, .ViewY = m_viewY, .ViewWidth = m_viewW, .ViewHeight = m_viewH,
                                                                   .SubPixelOffsetX = m_subPixelOffsetX, .SubPixelOffsetY = m_subPixelOffsetY})
 

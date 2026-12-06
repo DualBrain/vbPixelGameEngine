@@ -1,0 +1,76 @@
+# Decals and Layers
+
+A *decal* is a picture drawn as a shape rather than as pixels: it can be turned, scaled by any amount (also less than one), warped to any four corners, tinted, blended with what is behind it in several ways, and placed between whole pixels. A *layer* is a screen sized picture of its own that is drawn behind the canvas, and decals can be drawn over any layer. This is olcPixelGameEngine 2.x's model, and its names are kept.
+
+The engine draws decals and layers itself, on the CPU, at the canvas's resolution, so they work on every backend (and in the headless one). A decal is therefore as sharp as the canvas's pixels, not as the window's. A renderer that can draw on a GPU could do it at the window's resolution (the engine queues `GPUTask`s for exactly that); none does yet.
+
+Every decal call queues a `GPUTask` on the layer that is the draw target. At the end of the frame the layers are put together, the last one first and the canvas (layer 0) on top, each followed by its decals in the order they were drawn, and the result is shown. A program that never uses a decal or a layer costs nothing extra: the canvas is shown as it is.
+
+```vb
+Dim badge As New Decal(New Sprite("badge.png"), filter:=True)
+
+' in OnUserUpdate
+DrawRotatedDecal(New Vf2d(100, 80), badge, angle, New Vf2d(16, 16), New Vf2d(2, 2))
+SetDecalMode(DecalMode.Additive)
+FillRectDecal(New Vf2d(0, 0), New Vf2d(64, 64), New Pixel(255, 128, 0, 160))
+SetDecalMode(DecalMode.Normal)
+```
+
+`samples/misc/DecalDemo` shows decals, a warped quad, text at odd sizes and a background layer.
+
+## Decal
+
+```vb
+Public Sub New(sprite As Sprite, Optional filter As Boolean = False, Optional clamp As Boolean = True)
+Public ReadOnly Property Sprite As Sprite
+Public ReadOnly Property Width, Height As Integer
+Public ReadOnly Property UVScale As Vf2d
+Public Sub Update()
+```
+A sprite made ready to draw. `filter` smooths it between pixels (otherwise it shows as blocks). `clamp` uses the edge pixels outside the picture (otherwise it repeats). Change the sprite's pixels and call `Update` to have the decal follow. A decal reads the sprite's own pixels, so the sprite must stay alive.
+
+`Renderable` keeps a `Sprite` and a `Decal` of it together: `Load(file)`, `Create(width, height)`, `Sprite()`, `Decal()`.
+
+## Drawing
+
+Positions and sizes are `Vf2d` in canvas pixels, and may be fractions. A decal given as `Nothing` is plain colors. Where a tint or scale is left out it is white or (1, 1).
+
+| Call | Draws |
+|---|---|
+| `DrawDecal(pos, decal[, scale[, tint]])` | the whole decal |
+| `DrawPartialDecal(pos, decal, sourcePos, sourceSize[, scale[, tint]])` | a part of it |
+| `DrawPartialDecal(pos, size, decal, sourcePos, sourceSize[, tint])` | a part, stretched to a size |
+| `DrawRotatedDecal(pos, decal, angle[, center[, scale[, tint]]])` | turned by `angle` (radians) about `center`, a point in the picture |
+| `DrawPartialRotatedDecal(pos, decal, angle, center, sourcePos, sourceSize[, scale[, tint]])` | a part of it, turned |
+| `DrawWarpedDecal(decal, corners[, tint])` | on four corners (top left, bottom left, bottom right, top right) of any shape, with perspective |
+| `DrawPartialWarpedDecal(decal, corners, sourcePos, sourceSize[, tint])` | a part of it, warped |
+| `DrawExplicitDecal(decal, pos, uv, colors[, elements])` | any shape, with texture coordinates (0 to 1) and a color per corner |
+| `DrawPolygonDecal(decal, pos, uv[, tint])` and variants | a convex shape with a picture (colors per corner, perspective factors) |
+| `FillRectDecal(pos, size[, color])`, `GradientFillRectDecal(pos, size, tl, bl, br, tr)` | a rectangle, flat or with a color at each corner |
+| `FillTriangleDecal(p0, p1, p2[, color])`, `GradientTriangleDecal(...)` | a triangle |
+| `DrawRectDecal(pos, size[, color])`, `DrawLineDecal(p1, p2[, color])` | an outline, and a line |
+| `DrawStringDecal(pos, text[, color[, scale]])`, `DrawStringPropDecal(...)` | text with the built in font, scaled by any amount |
+| `DrawRotatedStringDecal(pos, text, angle[, center[, color[, scale]]])`, `DrawRotatedStringPropDecal(...)` | turned text |
+
+`SetDecalMode(mode)` chooses how the decals drawn after are blended with what is behind: `Normal` (the alpha says how much shows), `Additive` (light), `Multiplicative` (shadow, tinted glass), `Stencil` (scales what is behind by the alpha), `Illuminate` (the opposite of Normal) and `Wireframe` (the outline only). `SetDecalStructure(layout)` chooses how the corners make triangles: `Fan` (the default), `Strip`, `List` or `Line`.
+
+## Layers
+
+```vb
+Public Function CreateLayer() As Integer
+Public Sub SetDrawTarget(layer As Byte, dirty As Boolean)
+Public Sub SetDrawLayer(layer As Byte)
+Public Sub EnableLayer(layer As Byte, show As Boolean)
+Public Sub SetLayerOffset(layer As Byte, offset As Vf2d)
+Public Sub SetLayerScale(layer As Byte, scale As Vf2d)
+Public Sub SetLayerTint(layer As Byte, tint As Pixel)
+Public Sub SetLayerCustomRenderFunction(layer As Byte, hook As Action)
+Public Function GetLayers() As List(Of LayerDesc)
+```
+Layer 0 is the canvas, always shown, and the front. `CreateLayer` adds one behind the others, hidden, with an opaque black picture (clear it to `Presets.Blank` to see through it). While a layer is the draw target, every drawing call (pixels and decals) goes to it; `SetDrawTarget(Nothing)` goes back to layer 0. `SetDrawTarget(layer, dirty)` needs both arguments in VB, because `SetDrawTarget(Nothing)` could not be told from a one argument layer number; `SetDrawLayer(layer)` is the short form.
+
+`SetLayerOffset` and `SetLayerScale` choose which part of the layer's picture the screen shows (as fractions of it; the picture's edge pixels repeat beyond it), so a layer can be scrolled or zoomed without drawing it again. `SetLayerTint` multiplies it by a color, and its alpha makes the layer see-through.
+
+## Not here yet
+
+`DecalPatch` (nine patch decals), the `HW3D_` 3D calls, `FillTexturedPolygon`/`FillTexturedTriangle`, `adv_` manual rendering and `EnablePixelTransfer` of 2.30 are not ported. The `Hook` of a layer is called in place of drawing it, but has nothing of its own to draw with in the software path.

@@ -1,0 +1,481 @@
+' Decals and layers (olcPixelGameEngine 2.x). A decal is a picture drawn as a shape with corners anywhere (rotated, scaled, warped,
+' tinted, blended in several ways) rather than as pixels, and a layer is a screen sized picture of its own that decals can be
+' drawn over. Every decal call queues a GPUTask on the layer that is the draw target; at the end of the frame the layers are
+' put together, back to front, and shown.
+'
+' The engine draws them itself, on the CPU, at the canvas's resolution, so they work on every backend.
+
+Partial Public MustInherit Class PixelGameEngine
+
+#Region "Layers"
+
+  Private ReadOnly m_layers As New List(Of LayerDesc)
+  Private m_targetLayer As Integer
+  Private m_composite As Sprite
+
+  ' Layer 0 is the canvas itself; the others are given a picture of the canvas's size
+  Private Sub ResetLayers()
+    If m_layers.Count = 0 Then m_layers.Add(New LayerDesc With {.Show = True})
+    m_layers(0).DrawTarget = New Renderable(m_defaultDrawTarget)
+    For i = 1 To m_layers.Count - 1
+      m_layers(i).DrawTarget = New Renderable(New Sprite(m_screenWidth, m_screenHeight))
+    Next
+    m_targetLayer = 0
+  End Sub
+
+  ''' <summary>Makes a new layer, behind all the others, and returns its number. Its picture starts opaque black: clear it to a transparent color (<c>Clear(Presets.Blank)</c> while it is the draw target) to see the layers behind it.</summary>
+  Public Function CreateLayer() As Integer
+    Dim layer As New LayerDesc With {.DrawTarget = New Renderable(New Sprite(m_screenWidth, m_screenHeight))}
+    m_layers.Add(layer)
+    Return m_layers.Count - 1
+  End Function
+
+  ''' <summary>
+  ''' Draws into a layer from now on (its pixels, and the decals). Layer 0 is the canvas. This is olcPixelGameEngine's
+  ''' <c>SetDrawTarget(layer, dirty)</c>; with one argument see <see cref="SetDrawLayer"/> (VB cannot tell <c>SetDrawTarget(Nothing)</c>
+  ''' from a layer number, so the layer needs both arguments here).
+  ''' </summary>
+  Public Sub SetDrawTarget(layer As Byte, dirty As Boolean)
+    If layer >= m_layers.Count Then Return
+    m_drawTarget = m_layers(layer).DrawTarget.Sprite()
+    m_layers(layer).Update = dirty
+    m_targetLayer = layer
+  End Sub
+
+  ''' <summary>Draws into a layer from now on.</summary>
+  Public Sub SetDrawLayer(layer As Byte)
+    SetDrawTarget(layer, True)
+  End Sub
+
+  ''' <summary>Shows or hides a layer. Layer 0 always shows.</summary>
+  Public Sub EnableLayer(layer As Byte, show As Boolean)
+    If layer < m_layers.Count Then m_layers(layer).Show = show OrElse layer = 0
+  End Sub
+
+  Public Sub SetLayerOffset(layer As Byte, offset As Vf2d)
+    If layer < m_layers.Count Then m_layers(layer).Offset = offset
+  End Sub
+
+  Public Sub SetLayerOffset(layer As Byte, x As Single, y As Single)
+    SetLayerOffset(layer, New Vf2d(x, y))
+  End Sub
+
+  Public Sub SetLayerScale(layer As Byte, scale As Vf2d)
+    If layer < m_layers.Count Then m_layers(layer).Scale = scale
+  End Sub
+
+  Public Sub SetLayerScale(layer As Byte, x As Single, y As Single)
+    SetLayerScale(layer, New Vf2d(x, y))
+  End Sub
+
+  ''' <summary>A color the layer's pixels are multiplied by (its alpha makes the whole layer see-through).</summary>
+  Public Sub SetLayerTint(layer As Byte, tint As Pixel)
+    If layer < m_layers.Count Then m_layers(layer).Tint = tint
+  End Sub
+
+  ''' <summary>Has the engine call <paramref name="hook"/> in place of drawing the layer, for a program that draws it by itself.</summary>
+  Public Sub SetLayerCustomRenderFunction(layer As Byte, hook As Action)
+    If layer < m_layers.Count Then m_layers(layer).Hook = hook
+  End Sub
+
+  Public Function GetLayers() As List(Of LayerDesc)
+    Return m_layers
+  End Function
+
+  ' At the end of the frame: the picture to show. Only when something needs it are the layers put together; the canvas alone is shown as it is.
+  Private Function ComposeFrame() As Sprite
+    Dim needed = m_layers(0).Tasks.Count > 0 OrElse m_layers(0).Hook IsNot Nothing
+    For i = 1 To m_layers.Count - 1
+      If m_layers(i).Show Then needed = True
+    Next
+    If Not needed Then
+      For Each layer In m_layers
+        layer.Tasks.Clear()
+      Next
+      Return m_defaultDrawTarget
+    End If
+
+    If m_composite Is Nothing OrElse m_composite.Width <> m_screenWidth OrElse m_composite.Height <> m_screenHeight Then
+      m_composite = New Sprite(m_screenWidth, m_screenHeight)
+    End If
+    DecalRasterizer.Compose(m_layers, m_composite)
+    Return m_composite
+  End Function
+
+#End Region
+
+#Region "Decals"
+
+  Private m_decalMode As DecalMode = DecalMode.Normal
+  Private m_decalStructure As DecalStructure = DecalStructure.Fan
+  Private m_fontDecal As Decal
+
+  ''' <summary>How the decals drawn from now on are blended.</summary>
+  Public Sub SetDecalMode(mode As DecalMode)
+    m_decalMode = mode
+  End Sub
+
+  ''' <summary>How the vertices of the decals drawn from now on make triangles.</summary>
+  Public Sub SetDecalStructure(layout As DecalStructure)
+    m_decalStructure = layout
+  End Sub
+
+  Private Function ToClip(p As Vf2d) As Vf2d
+    Return New Vf2d(p.x / m_screenWidth * 2.0F - 1.0F, -(p.y / m_screenHeight * 2.0F - 1.0F))
+  End Function
+
+  ' Queues one piece of drawing: positions in pixels, texture coordinates already multiplied by w
+  Private Sub Queue(decal As Decal, count As Integer, pos As IList(Of Vf2d), uv As IList(Of Vf2d), w As IList(Of Single), col As IList(Of Pixel), mode As DecalMode)
+    Dim task As New GPUTask With {.Decal = decal, .Mode = mode, .Layout = m_decalStructure}
+    For i = 0 To count - 1
+      Dim c = ToClip(pos(i))
+      task.Vertices.Add(New GPUVertex(c.x, c.y, 0.0F, If(w Is Nothing, 1.0F, w(i)), uv(i).x, uv(i).y, col(i)))
+    Next
+    m_layers(m_targetLayer).Tasks.Add(task)
+  End Sub
+
+  Private Sub Queue(decal As Decal, count As Integer, pos As IList(Of Vf2d), uv As IList(Of Vf2d), w As IList(Of Single), col As IList(Of Pixel))
+    Queue(decal, count, pos, uv, w, col, m_decalMode)
+  End Sub
+
+  ' A rectangle from the picture with corners (top left, bottom left, bottom right, top right) given in pixels
+  Private Sub QueueQuad(decal As Decal, p As Vf2d(), uvTl As Vf2d, uvBr As Vf2d, tint As Pixel)
+    Queue(decal, 4, p, {uvTl, New Vf2d(uvTl.x, uvBr.y), uvBr, New Vf2d(uvBr.x, uvTl.y)}, Nothing, {tint, tint, tint, tint})
+  End Sub
+
+  ''' <summary>Draws a whole decal with its top left corner at <paramref name="pos"/>.</summary>
+  Public Sub DrawDecal(pos As Vf2d, decal As Decal)
+    DrawDecal(pos, decal, New Vf2d(1, 1), Presets.White)
+  End Sub
+
+  Public Sub DrawDecal(pos As Vf2d, decal As Decal, scale As Vf2d)
+    DrawDecal(pos, decal, scale, Presets.White)
+  End Sub
+
+  Public Sub DrawDecal(pos As Vf2d, decal As Decal, scale As Vf2d, tint As Pixel)
+    Dim size As New Vf2d(decal.Width * scale.x, decal.Height * scale.y)
+    QueueQuad(decal, {pos, New Vf2d(pos.x, pos.y + size.y), pos + size, New Vf2d(pos.x + size.x, pos.y)}, New Vf2d(0, 0), New Vf2d(1, 1), tint)
+  End Sub
+
+  ''' <summary>Draws a part of a decal: from <paramref name="sourcePos"/>, <paramref name="sourceSize"/> big (in the picture's pixels).</summary>
+  Public Sub DrawPartialDecal(pos As Vf2d, decal As Decal, sourcePos As Vf2d, sourceSize As Vf2d)
+    DrawPartialDecal(pos, decal, sourcePos, sourceSize, New Vf2d(1, 1), Presets.White)
+  End Sub
+
+  Public Sub DrawPartialDecal(pos As Vf2d, decal As Decal, sourcePos As Vf2d, sourceSize As Vf2d, scale As Vf2d)
+    DrawPartialDecal(pos, decal, sourcePos, sourceSize, scale, Presets.White)
+  End Sub
+
+  Public Sub DrawPartialDecal(pos As Vf2d, decal As Decal, sourcePos As Vf2d, sourceSize As Vf2d, scale As Vf2d, tint As Pixel)
+    DrawPartialDecal(pos, New Vf2d(sourceSize.x * scale.x, sourceSize.y * scale.y), decal, sourcePos, sourceSize, tint)
+  End Sub
+
+  ''' <summary>Draws a part of a decal stretched to an exact size on the screen.</summary>
+  Public Sub DrawPartialDecal(pos As Vf2d, size As Vf2d, decal As Decal, sourcePos As Vf2d, sourceSize As Vf2d)
+    DrawPartialDecal(pos, size, decal, sourcePos, sourceSize, Presets.White)
+  End Sub
+
+  Public Sub DrawPartialDecal(pos As Vf2d, size As Vf2d, decal As Decal, sourcePos As Vf2d, sourceSize As Vf2d, tint As Pixel)
+    ' A hair in from the edges, so a smoothed picture does not show its neighbor's pixels
+    Dim e As New Vf2d(0.0001F, 0.0001F)
+    Dim uvtl = (sourcePos + e) * decal.UVScale
+    Dim uvbr = (sourcePos + sourceSize - e) * decal.UVScale
+    QueueQuad(decal, {pos, New Vf2d(pos.x, pos.y + size.y), pos + size, New Vf2d(pos.x + size.x, pos.y)}, uvtl, uvbr, tint)
+  End Sub
+
+  ''' <summary>Draws a shape of any number of corners (per <see cref="SetDecalStructure"/>), with a picture's texture coordinates (0 to 1) and a color for each corner. <paramref name="decal"/> may be Nothing for plain colors.</summary>
+  Public Sub DrawExplicitDecal(decal As Decal, pos As Vf2d(), uv As Vf2d(), col As Pixel(), Optional elements As Integer = 4)
+    Queue(decal, elements, pos, uv, Nothing, col)
+  End Sub
+
+  ''' <summary>Draws a decal on four corners (top left, bottom left, bottom right, top right) of any shape, with the picture warped to fit as it would be seen in perspective.</summary>
+  Public Sub DrawWarpedDecal(decal As Decal, pos As Vf2d())
+    DrawWarpedDecal(decal, pos, Presets.White)
+  End Sub
+
+  Public Sub DrawWarpedDecal(decal As Decal, pos As Vf2d(), tint As Pixel)
+    QueueWarped(decal, pos, New Vf2d(0, 0), New Vf2d(1, 1), tint)
+  End Sub
+
+  Public Sub DrawPartialWarpedDecal(decal As Decal, pos As Vf2d(), sourcePos As Vf2d, sourceSize As Vf2d)
+    DrawPartialWarpedDecal(decal, pos, sourcePos, sourceSize, Presets.White)
+  End Sub
+
+  Public Sub DrawPartialWarpedDecal(decal As Decal, pos As Vf2d(), sourcePos As Vf2d, sourceSize As Vf2d, tint As Pixel)
+    Dim uvtl = sourcePos * decal.UVScale
+    QueueWarped(decal, pos, uvtl, uvtl + sourceSize * decal.UVScale, tint)
+  End Sub
+
+  ' The texture is given a perspective factor from where the quad's diagonals cross, after
+  ' http://www.reedbeta.com/blog/quadrilateral-interpolation-part-1/
+  Private Sub QueueWarped(decal As Decal, pos As Vf2d(), uvTl As Vf2d, uvBr As Vf2d, tint As Pixel)
+    Dim rd = (pos(2).x - pos(0).x) * (pos(3).y - pos(1).y) - (pos(3).x - pos(1).x) * (pos(2).y - pos(0).y)
+    If rd = 0 Then Return
+    rd = 1.0F / rd
+    Dim rn = ((pos(3).x - pos(1).x) * (pos(0).y - pos(1).y) - (pos(3).y - pos(1).y) * (pos(0).x - pos(1).x)) * rd
+    Dim sn = ((pos(2).x - pos(0).x) * (pos(0).y - pos(1).y) - (pos(2).y - pos(0).y) * (pos(0).x - pos(1).x)) * rd
+    Dim center As New Vf2d(0, 0)
+    If Not (rn < 0.0F OrElse rn > 1.0F OrElse sn < 0.0F OrElse sn > 1.0F) Then center = pos(0) + (pos(2) - pos(0)) * rn
+
+    Dim uv = {uvTl, New Vf2d(uvTl.x, uvBr.y), uvBr, New Vf2d(uvBr.x, uvTl.y)}
+    Dim d(3) As Single, w(3) As Single
+    For i = 0 To 3
+      d(i) = (pos(i) - center).Mag()
+    Next
+    For i = 0 To 3
+      Dim q = If(d(i) = 0.0F, 1.0F, (d(i) + d((i + 2) And 3)) / d((i + 2) And 3))
+      uv(i) = uv(i) * q
+      w(i) = q
+    Next
+    Queue(decal, 4, pos, uv, w, {tint, tint, tint, tint})
+  End Sub
+
+  ''' <summary>Draws a decal turned by <paramref name="angle"/> (radians) about <paramref name="center"/>, a point in the picture's own pixels.</summary>
+  Public Sub DrawRotatedDecal(pos As Vf2d, decal As Decal, angle As Single)
+    DrawRotatedDecal(pos, decal, angle, New Vf2d(0, 0), New Vf2d(1, 1), Presets.White)
+  End Sub
+
+  Public Sub DrawRotatedDecal(pos As Vf2d, decal As Decal, angle As Single, center As Vf2d)
+    DrawRotatedDecal(pos, decal, angle, center, New Vf2d(1, 1), Presets.White)
+  End Sub
+
+  Public Sub DrawRotatedDecal(pos As Vf2d, decal As Decal, angle As Single, center As Vf2d, scale As Vf2d)
+    DrawRotatedDecal(pos, decal, angle, center, scale, Presets.White)
+  End Sub
+
+  Public Sub DrawRotatedDecal(pos As Vf2d, decal As Decal, angle As Single, center As Vf2d, scale As Vf2d, tint As Pixel)
+    QueueRotated(pos, decal, angle, center, New Vf2d(0, 0), New Vf2d(decal.Width, decal.Height), scale, tint, New Vf2d(0, 0), New Vf2d(1, 1))
+  End Sub
+
+  Public Sub DrawPartialRotatedDecal(pos As Vf2d, decal As Decal, angle As Single, center As Vf2d, sourcePos As Vf2d, sourceSize As Vf2d)
+    DrawPartialRotatedDecal(pos, decal, angle, center, sourcePos, sourceSize, New Vf2d(1, 1), Presets.White)
+  End Sub
+
+  Public Sub DrawPartialRotatedDecal(pos As Vf2d, decal As Decal, angle As Single, center As Vf2d, sourcePos As Vf2d, sourceSize As Vf2d, scale As Vf2d)
+    DrawPartialRotatedDecal(pos, decal, angle, center, sourcePos, sourceSize, scale, Presets.White)
+  End Sub
+
+  Public Sub DrawPartialRotatedDecal(pos As Vf2d, decal As Decal, angle As Single, center As Vf2d, sourcePos As Vf2d, sourceSize As Vf2d, scale As Vf2d, tint As Pixel)
+    Dim e As New Vf2d(0.0001F, 0.0001F)
+    QueueRotated(pos, decal, angle, center, New Vf2d(0, 0), sourceSize, scale, tint, (sourcePos + e) * decal.UVScale, (sourcePos + sourceSize - e) * decal.UVScale)
+  End Sub
+
+  Private Sub QueueRotated(pos As Vf2d, decal As Decal, angle As Single, center As Vf2d, origin As Vf2d, size As Vf2d, scale As Vf2d, tint As Pixel, uvTl As Vf2d, uvBr As Vf2d)
+    Dim corners = {New Vf2d(0, 0), New Vf2d(0, size.y), New Vf2d(size.x, size.y), New Vf2d(size.x, 0)}
+    Dim c = CSng(Math.Cos(angle)), s = CSng(Math.Sin(angle))
+    Dim p(3) As Vf2d
+    For i = 0 To 3
+      Dim q = (corners(i) - center) * scale
+      p(i) = pos + New Vf2d(q.x * c - q.y * s, q.x * s + q.y * c)
+    Next
+    QueueQuad(decal, p, uvTl, uvBr, tint)
+  End Sub
+
+  ''' <summary>Fills a rectangle with a color, as a decal.</summary>
+  Public Sub FillRectDecal(pos As Vf2d, size As Vf2d)
+    FillRectDecal(pos, size, Presets.White)
+  End Sub
+
+  Public Sub FillRectDecal(pos As Vf2d, size As Vf2d, col As Pixel)
+    GradientFillRectDecal(pos, size, col, col, col, col)
+  End Sub
+
+  ''' <summary>Fills a rectangle with a color at each corner (top left, bottom left, bottom right, top right) that blend across it.</summary>
+  Public Sub GradientFillRectDecal(pos As Vf2d, size As Vf2d, colTL As Pixel, colBL As Pixel, colBR As Pixel, colTR As Pixel)
+    Dim z As New Vf2d(0, 0)
+    Queue(Nothing, 4, {pos, New Vf2d(pos.x, pos.y + size.y), pos + size, New Vf2d(pos.x + size.x, pos.y)}, {z, z, z, z}, Nothing, {colTL, colBL, colBR, colTR})
+  End Sub
+
+  ''' <summary>Draws the outline of a rectangle, as a decal.</summary>
+  Public Sub DrawRectDecal(pos As Vf2d, size As Vf2d)
+    DrawRectDecal(pos, size, Presets.White)
+  End Sub
+
+  Public Sub DrawRectDecal(pos As Vf2d, size As Vf2d, col As Pixel)
+    Dim z As New Vf2d(0, 0)
+    Queue(Nothing, 4, {pos, New Vf2d(pos.x, pos.y + size.y), pos + size, New Vf2d(pos.x + size.x, pos.y)}, {z, z, z, z}, Nothing, {col, col, col, col}, DecalMode.Wireframe)
+  End Sub
+
+  Public Sub FillTriangleDecal(p0 As Vf2d, p1 As Vf2d, p2 As Vf2d)
+    FillTriangleDecal(p0, p1, p2, Presets.White)
+  End Sub
+
+  Public Sub FillTriangleDecal(p0 As Vf2d, p1 As Vf2d, p2 As Vf2d, col As Pixel)
+    GradientTriangleDecal(p0, p1, p2, col, col, col)
+  End Sub
+
+  Public Sub GradientTriangleDecal(p0 As Vf2d, p1 As Vf2d, p2 As Vf2d, c0 As Pixel, c1 As Pixel, c2 As Pixel)
+    Dim z As New Vf2d(0, 0)
+    Queue(Nothing, 3, {p0, p1, p2}, {z, z, z}, Nothing, {c0, c1, c2})
+  End Sub
+
+  ''' <summary>Draws a line, as a decal.</summary>
+  Public Sub DrawLineDecal(pos1 As Vf2d, pos2 As Vf2d)
+    DrawLineDecal(pos1, pos2, Presets.White)
+  End Sub
+
+  Public Sub DrawLineDecal(pos1 As Vf2d, pos2 As Vf2d, p As Pixel)
+    Dim z As New Vf2d(0, 0)
+    Queue(Nothing, 2, {pos1, pos2}, {z, z}, Nothing, {p, p}, DecalMode.Wireframe)
+  End Sub
+
+  ''' <summary>Draws a convex shape with a picture on it. The texture coordinates run 0 to 1 across the picture.</summary>
+  Public Sub DrawPolygonDecal(decal As Decal, pos As IList(Of Vf2d), uv As IList(Of Vf2d))
+    DrawPolygonDecal(decal, pos, uv, Presets.White)
+  End Sub
+
+  Public Sub DrawPolygonDecal(decal As Decal, pos As IList(Of Vf2d), uv As IList(Of Vf2d), tint As Pixel)
+    Dim cols(pos.Count - 1) As Pixel
+    Array.Fill(cols, tint)
+    Queue(decal, pos.Count, pos, uv, Nothing, cols)
+  End Sub
+
+  ''' <summary>With a color for each corner.</summary>
+  Public Sub DrawPolygonDecal(decal As Decal, pos As IList(Of Vf2d), uv As IList(Of Vf2d), tint As IList(Of Pixel))
+    Queue(decal, pos.Count, pos, uv, Nothing, tint)
+  End Sub
+
+  ''' <summary>With a color for each corner, all multiplied by <paramref name="tint"/>.</summary>
+  Public Sub DrawPolygonDecal(decal As Decal, pos As IList(Of Vf2d), uv As IList(Of Vf2d), colours As IList(Of Pixel), tint As Pixel)
+    Dim cols(pos.Count - 1) As Pixel
+    For i = 0 To cols.Length - 1
+      cols(i) = colours(i) * tint
+    Next
+    Queue(decal, pos.Count, pos, uv, Nothing, cols)
+  End Sub
+
+  ''' <summary>With a perspective factor for each corner (the way a warped decal is drawn); the texture coordinates are given multiplied by it.</summary>
+  Public Sub DrawPolygonDecal(decal As Decal, pos As IList(Of Vf2d), depth As IList(Of Single), uv As IList(Of Vf2d), tint As Pixel)
+    Dim cols(pos.Count - 1) As Pixel
+    Array.Fill(cols, tint)
+    Queue(decal, pos.Count, pos, uv, depth, cols)
+  End Sub
+
+  Public Sub DrawPolygonDecal(decal As Decal, pos As IList(Of Vf2d), depth As IList(Of Single), uv As IList(Of Vf2d), colours As IList(Of Pixel), tint As Pixel)
+    Dim cols(pos.Count - 1) As Pixel
+    For i = 0 To cols.Length - 1
+      cols(i) = colours(i) * tint
+    Next
+    Queue(decal, pos.Count, pos, uv, depth, cols)
+  End Sub
+
+  ' The built in font as a decal: white where the font has a pixel, clear elsewhere
+  Private Function FontDecal() As Decal
+    If m_fontDecal Is Nothing Then
+      Dim sprite As New Sprite(m_fontSprite.Width, m_fontSprite.Height)
+      For y = 0 To sprite.Height - 1
+        For x = 0 To sprite.Width - 1
+          sprite.SetPixel(x, y, If(m_fontSprite.GetPixel(x, y).R > 0, New Pixel(255, 255, 255, 255), New Pixel(255, 255, 255, 0)))
+        Next
+      Next
+      m_fontDecal = New Decal(sprite)
+    End If
+    Return m_fontDecal
+  End Function
+
+  ''' <summary>Draws text as decals (so it can be scaled by any amount, also less than 1). Handles new lines and tabs.</summary>
+  Public Sub DrawStringDecal(pos As Vf2d, text As String)
+    DrawStringDecal(pos, text, Presets.White, New Vf2d(1, 1))
+  End Sub
+
+  Public Sub DrawStringDecal(pos As Vf2d, text As String, col As Pixel)
+    DrawStringDecal(pos, text, col, New Vf2d(1, 1))
+  End Sub
+
+  Public Sub DrawStringDecal(pos As Vf2d, text As String, col As Pixel, scale As Vf2d)
+    DrawGlyphs(pos, text, col, scale, False)
+  End Sub
+
+  ''' <summary>As <see cref="DrawStringDecal(Vf2d, String)"/> but with each letter as wide as it is (not monospaced).</summary>
+  Public Sub DrawStringPropDecal(pos As Vf2d, text As String)
+    DrawStringPropDecal(pos, text, Presets.White, New Vf2d(1, 1))
+  End Sub
+
+  Public Sub DrawStringPropDecal(pos As Vf2d, text As String, col As Pixel)
+    DrawStringPropDecal(pos, text, col, New Vf2d(1, 1))
+  End Sub
+
+  Public Sub DrawStringPropDecal(pos As Vf2d, text As String, col As Pixel, scale As Vf2d)
+    DrawGlyphs(pos, text, col, scale, True)
+  End Sub
+
+  Private Sub DrawGlyphs(pos As Vf2d, text As String, col As Pixel, scale As Vf2d, proportional As Boolean)
+    Dim decal = FontDecal()
+    Dim spos As New Vf2d(0, 0)
+    For Each ch In text
+      If ch = vbLf Then
+        spos = New Vf2d(0, spos.y + 8.0F * scale.y)
+      ElseIf ch = vbTab Then
+        spos = New Vf2d(spos.x + 8.0F * m_tabSizeInSpaces * scale.x, spos.y)
+      ElseIf ch >= " "c AndAlso ch < ChrW(128) Then
+        Dim index = AscW(ch) - 32
+        Dim ox = index Mod 16, oy = index \ 16
+        If proportional Then
+          DrawPartialDecal(pos + spos, decal, New Vf2d(ox * 8.0F + m_fontSpacing(index).x, oy * 8.0F), New Vf2d(m_fontSpacing(index).y, 8.0F), scale, col)
+          spos = New Vf2d(spos.x + m_fontSpacing(index).y * scale.x, spos.y)
+        Else
+          DrawPartialDecal(pos + spos, decal, New Vf2d(ox * 8.0F, oy * 8.0F), New Vf2d(8.0F, 8.0F), scale, col)
+          spos = New Vf2d(spos.x + 8.0F * scale.x, spos.y)
+        End If
+      End If
+    Next
+  End Sub
+
+  ''' <summary>Draws text turned by <paramref name="angle"/> (radians) about <paramref name="center"/>, a point in the text's own pixels.</summary>
+  Public Sub DrawRotatedStringDecal(pos As Vf2d, text As String, angle As Single)
+    DrawRotatedStringDecal(pos, text, angle, New Vf2d(0, 0), Presets.White, New Vf2d(1, 1))
+  End Sub
+
+  Public Sub DrawRotatedStringDecal(pos As Vf2d, text As String, angle As Single, center As Vf2d)
+    DrawRotatedStringDecal(pos, text, angle, center, Presets.White, New Vf2d(1, 1))
+  End Sub
+
+  Public Sub DrawRotatedStringDecal(pos As Vf2d, text As String, angle As Single, center As Vf2d, col As Pixel)
+    DrawRotatedStringDecal(pos, text, angle, center, col, New Vf2d(1, 1))
+  End Sub
+
+  Public Sub DrawRotatedStringDecal(pos As Vf2d, text As String, angle As Single, center As Vf2d, col As Pixel, scale As Vf2d)
+    DrawRotatedGlyphs(pos, text, angle, center, col, scale, False)
+  End Sub
+
+  Public Sub DrawRotatedStringPropDecal(pos As Vf2d, text As String, angle As Single)
+    DrawRotatedStringPropDecal(pos, text, angle, New Vf2d(0, 0), Presets.White, New Vf2d(1, 1))
+  End Sub
+
+  Public Sub DrawRotatedStringPropDecal(pos As Vf2d, text As String, angle As Single, center As Vf2d)
+    DrawRotatedStringPropDecal(pos, text, angle, center, Presets.White, New Vf2d(1, 1))
+  End Sub
+
+  Public Sub DrawRotatedStringPropDecal(pos As Vf2d, text As String, angle As Single, center As Vf2d, col As Pixel)
+    DrawRotatedStringPropDecal(pos, text, angle, center, col, New Vf2d(1, 1))
+  End Sub
+
+  Public Sub DrawRotatedStringPropDecal(pos As Vf2d, text As String, angle As Single, center As Vf2d, col As Pixel, scale As Vf2d)
+    DrawRotatedGlyphs(pos, text, angle, center, col, scale, True)
+  End Sub
+
+  Private Sub DrawRotatedGlyphs(pos As Vf2d, text As String, angle As Single, center As Vf2d, col As Pixel, scale As Vf2d, proportional As Boolean)
+    Dim decal = FontDecal()
+    Dim spos = center
+    For Each ch In text
+      If ch = vbLf Then
+        spos = New Vf2d(center.x, spos.y - 8.0F)
+      ElseIf ch = vbTab Then
+        spos = New Vf2d(spos.x + 8.0F * m_tabSizeInSpaces * scale.x, spos.y)
+      ElseIf ch >= " "c AndAlso ch < ChrW(128) Then
+        Dim index = AscW(ch) - 32
+        Dim ox = index Mod 16, oy = index \ 16
+        If proportional Then
+          DrawPartialRotatedDecal(pos, decal, angle, spos, New Vf2d(ox * 8.0F + m_fontSpacing(index).x, oy * 8.0F), New Vf2d(m_fontSpacing(index).y, 8.0F), scale, col)
+          spos = New Vf2d(spos.x - m_fontSpacing(index).y, spos.y)
+        Else
+          DrawPartialRotatedDecal(pos, decal, angle, spos, New Vf2d(ox * 8.0F, oy * 8.0F), New Vf2d(8.0F, 8.0F), scale, col)
+          spos = New Vf2d(spos.x - 8.0F, spos.y)
+        End If
+      End If
+    Next
+  End Sub
+
+#End Region
+
+End Class

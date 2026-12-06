@@ -128,10 +128,11 @@ Gets the state of a mouse button.
 
 **Returns:** `HWButton` with `Pressed`, `Released`, `Held` properties
 
-### GetMouseX / GetMouseY / GetMouseWheel
+### GetMouseX / GetMouseY / GetMousePos / GetMouseWheel
 ```vb
 Public Function GetMouseX() As Integer
 Public Function GetMouseY() As Integer
+Public ReadOnly Property GetMousePos() As Vi2d
 Public Function GetMouseWheel() As Integer
 ```
 Get mouse position and wheel delta.
