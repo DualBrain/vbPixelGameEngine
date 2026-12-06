@@ -1159,6 +1159,11 @@ Friend Class X11
   Friend Const TrueColor As Integer = 4
   Friend Declare Function XMatchVisualInfo Lib "libX11.so.6" (display As IntPtr, screen As Integer, depth As Integer, visualClass As Integer, ByRef vinfo As XVisualInfo) As Integer
   Friend Declare Function XDefaultScreen Lib "libX11.so.6" (display As IntPtr) As Integer
+  Friend Declare Function XMoveResizeWindow Lib "libX11.so.6" (display As IntPtr, window As IntPtr, x As Integer, y As Integer, width As UInteger, height As UInteger) As Integer
+  Friend Declare Function XResizeWindow Lib "libX11.so.6" (display As IntPtr, window As IntPtr, width As UInteger, height As UInteger) As Integer
+  Friend Declare Function XTranslateCoordinates Lib "libX11.so.6" (display As IntPtr, srcWindow As IntPtr, destWindow As IntPtr, srcX As Integer, srcY As Integer,
+                                                                   ByRef destX As Integer, ByRef destY As Integer, ByRef child As IntPtr) As Integer
+  Friend Declare Function XSync Lib "libX11.so.6" (display As IntPtr, discard As Boolean) As Integer
   Friend Declare Function XDisplayWidth Lib "libX11.so.6" (display As IntPtr, screenNumber As Integer) As Integer
   Friend Declare Function XDisplayHeight Lib "libX11.so.6" (display As IntPtr, screenNumber As Integer) As Integer
   Friend Declare Function XDefaultVisual Lib "libX11.so.6" (display As IntPtr, screen As Integer) As IntPtr

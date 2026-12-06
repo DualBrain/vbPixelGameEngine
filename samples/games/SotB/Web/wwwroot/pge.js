@@ -3,13 +3,14 @@
 // once per frame with drainEvents, so the page never has to call into .NET.
 
 // Event types in the queue, three numbers each: type, a, b
-const MOUSE_MOVE = 0     // x, y in canvas pixels
+const MOUSE_MOVE = 0     // x, y in page pixels, from the canvas's top left corner (the window's coordinates)
 const MOUSE_BUTTON = 1   // button (0 left, 1 right, 2 middle), 1 pressed or 0 released
 const MOUSE_WHEEL = 2    // 120 per notch forward, -120 back
 const KEY = 3            // key code, 1 pressed or 0 released
 const KEY_FOCUS = 4      // 1 gained, 0 lost
 const MOUSE_FOCUS = 5    // 1 entered, 0 left
 const FILES_DROPPED = 6  // files were dropped on the page and are ready to be taken (takeDropped)
+const SIZE = 7           // the canvas as it is shown in the page: width, height in page pixels (the window's size)
 
 const state = {
   canvas: null,
@@ -25,8 +26,10 @@ const swallowed = new Set([8, 9, 32, 33, 34, 35, 36, 37, 38, 39, 40])
 function fitCanvas() {
   const canvas = state.canvas
   const scale = Math.min(window.innerWidth / canvas.width, window.innerHeight / canvas.height)
-  canvas.style.width = Math.floor(canvas.width * scale) + 'px'
-  canvas.style.height = Math.floor(canvas.height * scale) + 'px'
+  const width = Math.floor(canvas.width * scale), height = Math.floor(canvas.height * scale)
+  canvas.style.width = width + 'px'
+  canvas.style.height = height + 'px'
+  post(SIZE, width, height)
 }
 
 // A small readout in the top right corner: frames shown per second, the time the game takes to make a frame, and the time
@@ -56,8 +59,7 @@ function post(type, a, b) {
 
 function position(e) {
   const rect = state.canvas.getBoundingClientRect()
-  return [Math.floor((e.clientX - rect.left) * state.canvas.width / rect.width),
-          Math.floor((e.clientY - rect.top) * state.canvas.height / rect.height)]
+  return [Math.floor(e.clientX - rect.left), Math.floor(e.clientY - rect.top)]
 }
 
 function black() {
@@ -200,12 +202,20 @@ globalThis.pge = {
     state.frameContext.putImageData(new ImageData(pixels, width, height), 0, 0)
     black()
     state.context.imageSmoothingEnabled = false
-    state.context.drawImage(state.frame, 0, 0, width, height, viewX, viewY, viewWidth, viewHeight)
+    // The canvas is shown at the picture's own proportions, so the picture fills it; the rectangle the engine works out is in
+    // the page's pixels (the window's), not the canvas's own
+    state.context.drawImage(state.frame, 0, 0, width, height, 0, 0, state.canvas.width, state.canvas.height)
     stats.frames++
     stats.show += performance.now() - began
   },
 
   clear() { black() },
+
+  // The size of the page's visible area (the display, for a page), and whether the browser has the page full screen
+  viewport() { return [window.innerWidth, window.innerHeight] },
+  isFullscreen() { return document.fullscreenElement || (window.innerWidth >= screen.width && window.innerHeight >= screen.height) ? 1 : 0 },
+  // The canvas as it is shown now (the window's size)
+  canvasSize() { const r = state.canvas.getBoundingClientRect(); return [Math.floor(r.width), Math.floor(r.height)] },
 
   // The sound calls; ids are handed out in order, from 1
   loadSample(bytes) {

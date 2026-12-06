@@ -28,7 +28,7 @@ Friend Interface IFramebuffer
 End Interface
 
 Friend MustInherit Class ConsolePlatform
-  Implements IPlatform, IFramebuffer
+  Implements IPlatform, IFramebuffer, IWindowControl
 
   Protected m_host As IEngineHost
   Protected m_memory As IntPtr
@@ -157,6 +157,30 @@ Friend MustInherit Class ConsolePlatform
 
   Public Sub HandleSystemEvent() Implements IPlatform.HandleSystemEvent
     m_input?.Poll()
+  End Sub
+
+#End Region
+
+#Region "IWindowControl"
+
+  ' The "window" is the whole screen and is always full screen: nothing can be toggled or resized, but the screen's size is known
+
+  Public ReadOnly Property IsFullScreen As Boolean Implements IWindowControl.IsFullScreen
+    Get
+      Return True
+    End Get
+  End Property
+
+  Public Sub ToggleFullScreen() Implements IWindowControl.ToggleFullScreen
+  End Sub
+
+  Public Function GetMonitorSize() As (Width As Integer, Height As Integer) Implements IWindowControl.GetMonitorSize
+    Return (m_width, m_height)
+  End Function
+
+  ' The engine's request is answered with what the window really is
+  Public Sub SetWindowClientSize(width As Integer, height As Integer) Implements IWindowControl.SetWindowClientSize
+    m_host?.UpdateWindowSize(m_width, m_height)
   End Sub
 
 #End Region

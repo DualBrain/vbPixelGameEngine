@@ -107,8 +107,8 @@ Implement these on the platform when the window system supports them; the engine
 
 | Interface | Gives the engine |
 |---|---|
-| `IWindowControl` | Full screen toggling (F11), monitor size, window resizing (`IncreasePixelSize`) |
-| `IWindowPlacement` | The window's position on the screen, moving and resizing it (`GetWindowPos`, `SetWindowSize`), and taking its frame away (`ShowWindowFrame`). The Windows platform has it; X11 does not yet |
+| `IWindowControl` | Full screen toggling (F11), the size of the display (`GetDisplaySize`), window resizing (`IncreasePixelSize`) |
+| `IWindowPlacement` | The window's position on the screen, moving and resizing it (`GetWindowPos`, `SetWindowSize`), and taking its frame away (`ShowWindowFrame`). Windows, X11, the SDL2 sample and the Avalonia sample have it; the other backends have no window to place |
 | `ILockKeys` | The real state of Caps Lock and Num Lock |
 | `IWin32Window`, `IX11Window` | Native handles, for renderers that need them |
 

@@ -32,7 +32,7 @@ End Class
 
 ''' <summary>An Avalonia window drawn with a bitmap. Choose it with <c>game.Backend = AvaloniaPlatform.Backend</c>.</summary>
 Friend NotInheritable Class AvaloniaPlatform
-  Implements IPlatform, IRenderer, IFrameDriver, IWindowControl, IWindowIcon, ILockKeys
+  Implements IPlatform, IRenderer, IFrameDriver, IWindowControl, IWindowPlacement, IWindowIcon, ILockKeys
 
   ''' <summary>The backend to give to the engine.</summary>
   Public Shared ReadOnly Property Backend As New Backend("Avalonia", Function() New AvaloniaPlatform, Function() CType(s_current, IRenderer))
@@ -315,6 +315,50 @@ Friend NotInheritable Class AvaloniaPlatform
     m_window.Width = width / scaling
     m_window.Height = height / scaling
   End Sub
+
+#End Region
+
+#Region "IWindowPlacement"
+
+  ' The game runs on the UI thread here (the platform is an IFrameDriver), so the window can be used directly.
+
+  ' Where the client area (the control that fills the window) is on the screen, in pixels
+  Public Function GetWindowPosition() As (X As Integer, Y As Integer) Implements IWindowPlacement.GetWindowPosition
+    If m_screen Is Nothing OrElse m_window Is Nothing Then Return (0, 0)
+    Dim origin = m_screen.PointToScreen(New Point(0, 0))
+    Return (origin.X, origin.Y)
+  End Function
+
+  Public Function SetWindowPlacement(x As Integer, y As Integer, width As Integer, height As Integer) As Boolean Implements IWindowPlacement.SetWindowPlacement
+    If m_window Is Nothing OrElse width < 1 OrElse height < 1 Then Return False
+    If IsFullScreen Then ToggleFullScreen()
+    SetWindowClientSize(width, height)
+    ' Window.Position is where the frame goes: put it there, then correct by how far the client area ended up from where it was asked
+    m_window.Position = New PixelPoint(x, y)
+    For attempt = 0 To 2
+      Dim actual = GetWindowPosition()
+      If actual.X = x AndAlso actual.Y = y Then Exit For
+      m_window.Position = New PixelPoint(m_window.Position.X + x - actual.X, m_window.Position.Y + y - actual.Y)
+    Next
+    Return True
+  End Function
+
+  Public Function ShowWindowFrame(show As Boolean) As Boolean Implements IWindowPlacement.ShowWindowFrame
+    If m_window Is Nothing Then Return False
+    If IsFullScreen Then ToggleFullScreen()
+    ' Without its decorations the client area keeps its size, and the window moves so that it keeps its place
+    Dim before = GetWindowPosition()
+    Dim scaling = m_window.RenderScaling
+    Dim clientWidth = CInt(Math.Round(m_screen.Bounds.Width * scaling)), clientHeight = CInt(Math.Round(m_screen.Bounds.Height * scaling))
+    m_window.WindowDecorations = If(show, WindowDecorations.Full, WindowDecorations.None)
+    SetWindowClientSize(clientWidth, clientHeight)
+    For attempt = 0 To 2
+      Dim actual = GetWindowPosition()
+      If actual.X = before.X AndAlso actual.Y = before.Y Then Exit For
+      m_window.Position = New PixelPoint(m_window.Position.X + before.X - actual.X, m_window.Position.Y + before.Y - actual.Y)
+    Next
+    Return True
+  End Function
 
 #End Region
 

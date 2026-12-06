@@ -9,7 +9,7 @@ Imports VbPixelGameEngine
 
 ''' <summary>A canvas in a web page, as a platform.</summary>
 Friend NotInheritable Class BrowserPlatform
-  Implements IPlatform, IFrameCallbackDriver, IWindowIcon
+  Implements IPlatform, IFrameCallbackDriver, IWindowControl, IWindowIcon
 
   ' The event types in pge.js
   Private Const MouseMove As Integer = 0
@@ -19,6 +19,7 @@ Friend NotInheritable Class BrowserPlatform
   Private Const KeyFocus As Integer = 4
   Private Const MouseFocus As Integer = 5
   Private Const FilesDropped As Integer = 6
+  Private Const SizeChanged As Integer = 7
 
   Private m_host As IEngineHost
   Private ReadOnly m_keyMap As New Dictionary(Of Integer, Key)
@@ -52,6 +53,27 @@ Friend NotInheritable Class BrowserPlatform
     Return True
   End Function
 
+  ' A page's "window" is the canvas as it is shown, which the page sizes to fit (a resize arrives as an event). The display is the
+  ' visible area of the page. The browser owns full screen (F11 in the browser itself), so nothing is toggled from here.
+  Public ReadOnly Property IsFullScreen As Boolean Implements IWindowControl.IsFullScreen
+    Get
+      Return BrowserInterop.IsFullscreen()
+    End Get
+  End Property
+
+  Public Sub ToggleFullScreen() Implements IWindowControl.ToggleFullScreen
+  End Sub
+
+  Public Function GetMonitorSize() As (Width As Integer, Height As Integer) Implements IWindowControl.GetMonitorSize
+    Return BrowserInterop.Viewport()
+  End Function
+
+  ' The page decides the size, so the engine's request is answered with what the window really is
+  Public Sub SetWindowClientSize(width As Integer, height As Integer) Implements IWindowControl.SetWindowClientSize
+    Dim size = BrowserInterop.CanvasSize()
+    If size.Width > 0 AndAlso size.Height > 0 Then m_host.UpdateWindowSize(size.Width, size.Height)
+  End Sub
+
   ' A page has an icon of its own (its <link rel="icon">), so this backend only changes it when the application asks to; it
   ' leaves the page's alone otherwise, and Nothing puts the page's back. EngineIcon.RenderFor scales the application's icon.
   Public Sub SetWindowIcon(icon As Sprite) Implements IWindowIcon.SetWindowIcon
@@ -81,6 +103,7 @@ Friend NotInheritable Class BrowserPlatform
         Case KeyFocus : m_host.UpdateKeyFocus(a = 1)
         Case MouseFocus : m_host.UpdateMouseFocus(a = 1)
         Case FilesDropped : ReceiveDroppedFiles()
+        Case SizeChanged : m_host.UpdateWindowSize(a, b)
       End Select
     Next
   End Sub

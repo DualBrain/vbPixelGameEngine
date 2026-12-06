@@ -7,7 +7,7 @@ Imports Key = VbPixelGameEngine.PixelGameEngine.Key
 ''' Events are drained on the engine thread, from <see cref="HandleSystemEvent"/>.
 ''' </summary>
 Public Class X11Platform
-  Implements IPlatform, IWindowControl, IWindowIcon, ILockKeys, IX11Window
+  Implements IPlatform, IWindowControl, IWindowPlacement, IWindowIcon, ILockKeys, IX11Window
 
   Private ReadOnly m_keyMap As New Dictionary(Of Integer, Key)
 
@@ -252,23 +252,8 @@ Public Class X11Platform
     EnableFileDrops()
 
     If fullScreen Then ' Thanks DragonEye, again :D
-      Dim wm_state = X11.XInternAtom(m_display, "_NET_WM_STATE", False)
-      Dim fullscreenAtom = CByte(X11.XInternAtom(m_display, "_NET_WM_STATE_FULLSCREEN", False))
-      Dim xev As X11.XClientMessageEvent ' = Nothing
-      xev.Type = X11.XEventType.ClientMessage
-      xev.Window = m_window
-      xev.Message_Type = CULng(wm_state)
-      xev.Format = 32
-      xev.L0 = 1 ' the action (0: off, 1: on, 2: toggle)
-      xev.L1 = fullscreenAtom ' first property to alter
-      xev.L2 = 0 ' second property to alter
-      xev.L3 = 0 ' source indication
       X11.XMapWindow(m_display, m_window)
-      Dim eventSend = Marshal.AllocHGlobal(Marshal.SizeOf(xev))
-      Marshal.StructureToPtr(xev, eventSend, False)
-      rslt = X11.XSendEvent(m_display, X11.XDefaultRootWindow(m_display), False, X11.XEventMask.SubstructureRedirectMask Or X11.XEventMask.SubstructureNotifyMask, eventSend)
-      Marshal.FreeHGlobal(eventSend)
-      rslt = X11.XFlush(m_display)
+      SetWmFullScreen(True)
       Dim gwa As X11.XWindowAttributes
       rslt = X11.XGetWindowAttributes(m_display, m_window, gwa)
       width = gwa.Width
@@ -413,8 +398,32 @@ Public Class X11Platform
     End Get
   End Property
 
+  ' Full screen is the window manager's to give: ask it with _NET_WM_STATE_FULLSCREEN (0: off, 1: on, 2: toggle). It resizes the
+  ' window and the new size comes back as a ConfigureNotify event.
+  Private Sub SetWmFullScreen(enable As Boolean)
+    Dim xev As X11.XClientMessageEvent
+    xev.Type = X11.XEventType.ClientMessage
+    xev.Window = m_window
+    xev.Message_Type = Atom("_NET_WM_STATE")
+    xev.Format = 32
+    xev.L0 = If(enable, 1, 0)
+    xev.L1 = CLng(Atom("_NET_WM_STATE_FULLSCREEN"))
+    xev.L2 = 0
+    xev.L3 = 1 ' the request comes from an application
+    Dim eventSend = Marshal.AllocHGlobal(Marshal.SizeOf(xev))
+    Try
+      Marshal.StructureToPtr(xev, eventSend, False)
+      X11.XSendEvent(m_display, m_windowRoot, False, X11.XEventMask.SubstructureRedirectMask Or X11.XEventMask.SubstructureNotifyMask, eventSend)
+    Finally
+      Marshal.FreeHGlobal(eventSend)
+    End Try
+    X11.XFlush(m_display)
+  End Sub
+
   Public Sub ToggleFullScreen() Implements IWindowControl.ToggleFullScreen
-    'TODO: Toggling full screen after the window exists is not implemented on X11
+    If m_display = IntPtr.Zero Then Return
+    m_fullScreen = Not m_fullScreen
+    SetWmFullScreen(m_fullScreen)
   End Sub
 
   Public Function GetMonitorSize() As (Width As Integer, Height As Integer) Implements IWindowControl.GetMonitorSize
@@ -424,8 +433,52 @@ Public Class X11Platform
   End Function
 
   Public Sub SetWindowClientSize(width As Integer, height As Integer) Implements IWindowControl.SetWindowClientSize
-    'TODO: Resizing the window after it exists is not implemented on X11
+    If m_display = IntPtr.Zero OrElse width < 1 OrElse height < 1 Then Return
+    X11.XResizeWindow(m_display, m_window, CUInt(width), CUInt(height))
+    X11.XFlush(m_display) ' the new size comes back as a ConfigureNotify event
   End Sub
+
+#End Region
+
+#Region "IWindowPlacement"
+
+  ' Where the top left corner of the window's client area is on the screen (the root window's coordinates)
+  Public Function GetWindowPosition() As (X As Integer, Y As Integer) Implements IWindowPlacement.GetWindowPosition
+    If m_display = IntPtr.Zero Then Return (0, 0)
+    Dim x, y As Integer, child As IntPtr
+    If X11.XTranslateCoordinates(m_display, m_window, m_windowRoot, 0, 0, x, y, child) <> 0 Then Return (x, y)
+    Return (0, 0)
+  End Function
+
+  Public Function SetWindowPlacement(x As Integer, y As Integer, width As Integer, height As Integer) As Boolean Implements IWindowPlacement.SetWindowPlacement
+    If m_display = IntPtr.Zero OrElse width < 1 OrElse height < 1 Then Return False
+    If m_fullScreen Then ToggleFullScreen()
+    ' A window manager reads the position as where its frame goes, so the client area ends up inside the frame, a little further in.
+    ' Where the window really landed is measured, and the request moved by the difference, until it is where it was asked to be.
+    Dim moveX = x, moveY = y
+    For attempt = 0 To 4
+      X11.XMoveResizeWindow(m_display, m_window, moveX, moveY, CUInt(width), CUInt(height))
+      X11.XSync(m_display, False)
+      Threading.Thread.Sleep(40) ' the window manager answers in its own time
+      Dim actual = GetWindowPosition()
+      If actual.X = x AndAlso actual.Y = y Then Exit For
+      moveX += x - actual.X
+      moveY += y - actual.Y
+    Next
+    Return True
+  End Function
+
+  ' The frame is the window manager's (not a part of the X window), so it is asked with the Motif hints that most of them follow:
+  ' flags 2 (the decorations field is set), decorations 0 (none) or 1 (all). The client area stays where it is.
+  Public Function ShowWindowFrame(show As Boolean) As Boolean Implements IWindowPlacement.ShowWindowFrame
+    If m_display = IntPtr.Zero Then Return False
+    If m_fullScreen Then ToggleFullScreen()
+    Dim hints = Atom("_MOTIF_WM_HINTS")
+    Dim values = {New UIntPtr(2UL), New UIntPtr(0UL), If(show, New UIntPtr(1UL), New UIntPtr(0UL)), New UIntPtr(0UL), New UIntPtr(0UL)}
+    X11.XChangeProperty(m_display, m_window, New UIntPtr(hints), New UIntPtr(hints), 32, 0, values, values.Length)
+    X11.XFlush(m_display)
+    Return True
+  End Function
 
 #End Region
 

@@ -35,6 +35,9 @@ Friend Module BrowserInterop
   Private ReadOnly m_stopSound As JSFunctionBinding = Bind("stopSound", JSMarshalerType.Void, JSMarshalerType.Int32)
   Private ReadOnly m_stopAllSounds As JSFunctionBinding = Bind("stopAllSounds", JSMarshalerType.Void)
   Private ReadOnly m_nextFrame As JSFunctionBinding = Bind("nextFrame", JSMarshalerType.Task())
+  Private ReadOnly m_viewport As JSFunctionBinding = Bind("viewport", JSMarshalerType.Array(JSMarshalerType.Int32))
+  Private ReadOnly m_canvasSize As JSFunctionBinding = Bind("canvasSize", JSMarshalerType.Array(JSMarshalerType.Int32))
+  Private ReadOnly m_isFullscreen As JSFunctionBinding = Bind("isFullscreen", JSMarshalerType.Int32)
 
   ' The first type is the result's, the others are the arguments'
   Private Function Bind(name As String, ParamArray types As JSMarshalerType()) As JSFunctionBinding
@@ -101,6 +104,34 @@ Friend Module BrowserInterop
     a(3).ToJS(fraction)
     Invoke(m_progress, a)
   End Sub
+
+  Private Function Pair(binding As JSFunctionBinding) As (Width As Integer, Height As Integer)
+    Dim a = Arguments(0)
+    Invoke(binding, a)
+    Dim values As Integer() = Nothing
+    a(1).ToManaged(values)
+    If values Is Nothing OrElse values.Length < 2 Then Return (0, 0)
+    Return (values(0), values(1))
+  End Function
+
+  ''' <summary>The size of the page's visible area, in page pixels.</summary>
+  Public Function Viewport() As (Width As Integer, Height As Integer)
+    Return Pair(m_viewport)
+  End Function
+
+  ''' <summary>The size the canvas is shown at in the page, in page pixels.</summary>
+  Public Function CanvasSize() As (Width As Integer, Height As Integer)
+    Return Pair(m_canvasSize)
+  End Function
+
+  ''' <summary>True while the browser shows the page full screen.</summary>
+  Public Function IsFullscreen() As Boolean
+    Dim a = Arguments(0)
+    Invoke(m_isFullscreen, a)
+    Dim value As Integer
+    a(1).ToManaged(value)
+    Return value <> 0
+  End Function
 
   ''' <summary>The events since the last call, as a flat list of (type, a, b).</summary>
   Public Function DrainEvents() As Integer()

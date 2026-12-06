@@ -13,7 +13,7 @@ Imports Key = VbPixelGameEngine.PixelGameEngine.Key
 
 ''' <summary>An SDL2 window drawn with an SDL renderer. Choose it with <c>game.Backend = BackendSdl2.Backend</c>.</summary>
 Friend Class BackendSdl2
-  Implements IPlatform, IRenderer, IWindowControl, IWindowIcon, ILockKeys
+  Implements IPlatform, IRenderer, IWindowControl, IWindowPlacement, IWindowIcon, ILockKeys
 
   ''' <summary>The backend to give to the engine.</summary>
   Public Shared ReadOnly Property Backend As New Backend("SDL2", Function() If(OperatingSystem.IsMacOS(), New Sdl2MainThread, New BackendSdl2), Function() CType(s_current, IRenderer))
@@ -295,6 +295,33 @@ Friend Class BackendSdl2
   Public Sub SetWindowClientSize(width As Integer, height As Integer) Implements IWindowControl.SetWindowClientSize
     If m_window <> IntPtr.Zero Then SDL.SDL_SetWindowSize(m_window, width, height)
   End Sub
+
+#End Region
+
+#Region "IWindowPlacement"
+
+  ' SDL's window position and size are those of the client area, which is what the engine asks about
+
+  Public Function GetWindowPosition() As (X As Integer, Y As Integer) Implements IWindowPlacement.GetWindowPosition
+    Dim x, y As Integer
+    If m_window <> IntPtr.Zero Then SDL.SDL_GetWindowPosition(m_window, x, y)
+    Return (x, y)
+  End Function
+
+  Public Function SetWindowPlacement(x As Integer, y As Integer, width As Integer, height As Integer) As Boolean Implements IWindowPlacement.SetWindowPlacement
+    If m_window = IntPtr.Zero OrElse width < 1 OrElse height < 1 Then Return False
+    If IsFullScreen Then ToggleFullScreen()
+    SDL.SDL_SetWindowSize(m_window, width, height)
+    SDL.SDL_SetWindowPosition(m_window, x, y)
+    Return True
+  End Function
+
+  Public Function ShowWindowFrame(show As Boolean) As Boolean Implements IWindowPlacement.ShowWindowFrame
+    If m_window = IntPtr.Zero Then Return False
+    If IsFullScreen Then ToggleFullScreen()
+    SDL.SDL_SetWindowBordered(m_window, If(show, SDL.SDL_bool.SDL_TRUE, SDL.SDL_bool.SDL_FALSE))
+    Return True
+  End Function
 
 #End Region
 

@@ -32,6 +32,8 @@ Friend Class BackendWayland
 
   <UnmanagedFunctionPointer(CallingConvention.Cdecl)> Private Delegate Sub Cb2(data As IntPtr, sender As IntPtr)
   <UnmanagedFunctionPointer(CallingConvention.Cdecl)> Private Delegate Sub Cb3(data As IntPtr, sender As IntPtr, a As UInteger)
+  <UnmanagedFunctionPointer(CallingConvention.Cdecl)> Private Delegate Sub OutputGeometry(data As IntPtr, sender As IntPtr, x As Integer, y As Integer, physicalWidth As Integer, physicalHeight As Integer, subpixel As Integer, make As IntPtr, model As IntPtr, transform As Integer)
+  <UnmanagedFunctionPointer(CallingConvention.Cdecl)> Private Delegate Sub OutputMode(data As IntPtr, sender As IntPtr, flags As UInteger, width As Integer, height As Integer, refresh As Integer)
   <UnmanagedFunctionPointer(CallingConvention.Cdecl)> Private Delegate Sub RegistryGlobal(data As IntPtr, sender As IntPtr, name As UInteger, [interface] As IntPtr, version As UInteger)
   <UnmanagedFunctionPointer(CallingConvention.Cdecl)> Private Delegate Sub ToplevelConfigure(data As IntPtr, sender As IntPtr, width As Integer, height As Integer, states As IntPtr)
   <UnmanagedFunctionPointer(CallingConvention.Cdecl)> Private Delegate Sub PointerEnter(data As IntPtr, sender As IntPtr, serial As UInteger, surface As IntPtr, x As Integer, y As Integer)
@@ -51,7 +53,8 @@ Friend Class BackendWayland
 
   Private m_host As IEngineHost
 
-  Private m_display, m_registry, m_compositor, m_shm, m_wmBase, m_seat As IntPtr
+  Private m_display, m_registry, m_compositor, m_shm, m_wmBase, m_seat, m_output As IntPtr
+  Private m_outputWidth, m_outputHeight As Integer ' the current mode of the first output (monitor) the compositor offers; 0 until it says
   Private m_surface, m_xdgSurface, m_toplevel, m_pointer, m_keyboard As IntPtr
   Private m_configured As Boolean
   Private m_pendingWidth, m_pendingHeight As Integer
@@ -243,8 +246,9 @@ Friend Class BackendWayland
   End Sub
 
   ' Wayland does not tell a program where its monitor is or let it size its own window; the compositor decides
+  ' A Wayland client is not told where its window is, but the compositor does say what its monitors are (wl_output)
   Public Function GetMonitorSize() As (Width As Integer, Height As Integer) Implements IWindowControl.GetMonitorSize
-    Return (m_windowWidth, m_windowHeight)
+    Return (m_outputWidth, m_outputHeight)
   End Function
 
   Public Sub SetWindowClientSize(width As Integer, height As Integer) Implements IWindowControl.SetWindowClientSize
@@ -569,12 +573,28 @@ Friend Class BackendWayland
       Case "wl_compositor" : m_compositor = Bind(name, wanted, [interface])
       Case "wl_shm" : m_shm = Bind(name, wanted, [interface])
       Case "xdg_wm_base" : m_wmBase = Bind(name, wanted, [interface])
+      Case "wl_output"
+        ' The monitor's size comes as the "mode" event right after the bind; the first output is the one that is used
+        If m_output = IntPtr.Zero Then
+          m_output = Bind(name, wanted, [interface])
+          P.wl_proxy_add_listener(m_output, Listener(New OutputGeometry(AddressOf OnOutputGeometry), New OutputMode(AddressOf OnOutputMode)), IntPtr.Zero)
+        End If
       Case "wl_seat"
         If m_seat = IntPtr.Zero Then
           m_seat = Bind(name, wanted, [interface])
           P.wl_proxy_add_listener(m_seat, Listener(New Cb3(AddressOf OnSeatCapabilities)), IntPtr.Zero)
         End If
     End Select
+  End Sub
+
+  Private Sub OnOutputGeometry(data As IntPtr, sender As IntPtr, x As Integer, y As Integer, physicalWidth As Integer, physicalHeight As Integer, subpixel As Integer, make As IntPtr, model As IntPtr, transform As Integer)
+  End Sub
+
+  Private Sub OnOutputMode(data As IntPtr, sender As IntPtr, flags As UInteger, width As Integer, height As Integer, refresh As Integer)
+    If (flags And 1UI) <> 0 Then ' the current mode (the others are modes the monitor could be set to)
+      m_outputWidth = width
+      m_outputHeight = height
+    End If
   End Sub
 
   ''' <summary>wl_registry.bind: the protocol sends the interface's name and version along with the new object.</summary>

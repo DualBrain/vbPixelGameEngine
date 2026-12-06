@@ -293,7 +293,7 @@ Public Function GetScreenSize() As Vi2d
 Public Function GetWindowSize() As Vi2d
 Public Function GetDisplaySize() As Vi2d
 ```
-Three different sizes. `GetScreenSize` is the engine's canvas, the one `Construct` set up, in engine pixels (the same as `ScreenWidth` and `ScreenHeight`; it is what olcPixelGameEngine 2.x calls `GetScreenSize`). `GetWindowSize` is the client area of the window, in screen pixels. `GetDisplaySize` is the size of the display the window is on, in screen pixels; it is (0, 0) when the platform cannot tell (a browser page), and on X11 it is the whole X screen, which spans every monitor.
+Three different sizes. `GetScreenSize` is the engine's canvas, the one `Construct` set up, in engine pixels (the same as `ScreenWidth` and `ScreenHeight`; it is what olcPixelGameEngine 2.x calls `GetScreenSize`). `GetWindowSize` is the client area of the window, in screen pixels. `GetDisplaySize` is the size of the display the window is on, in screen pixels; it is (0, 0) when the platform cannot tell, and on X11 it is the whole X screen, which spans every monitor. In a browser page they are the canvas (`GetScreenSize`), the canvas as the page shows it (`GetWindowSize`) and the visible area of the page (`GetDisplaySize`).
 
 ### GetPixelSize / GetScreenPixelSize
 ```vb
@@ -309,7 +309,7 @@ Public Function SetWindowSize(pos As Vi2d, size As Vi2d) As RCode
 Public Function ShowWindowFrame(Optional show As Boolean = True) As RCode
 Public Function GetWindowMouse() As Vi2d
 ```
-`GetWindowPos` is where the window's client area is on the screen. `SetWindowSize` puts the client area at `pos`, `size` big. `ShowWindowFrame(False)` takes away the border, title bar and buttons while the picture stays where it is; `True` brings them back. `GetWindowMouse` is the mouse in the client area, in screen pixels (`GetMouseX` and `GetMouseY` are in engine pixels). The first three need a platform that supports it (`IWindowPlacement`): the Windows platform does, and the others give position (0, 0) and return `RCode.Fail` for now.
+`GetWindowPos` is where the window's client area is on the screen. `SetWindowSize` puts the client area at `pos`, `size` big. `ShowWindowFrame(False)` takes away the border, title bar and buttons while the picture stays where it is; `True` brings them back. `GetWindowMouse` is the mouse in the client area, in screen pixels (`GetMouseX` and `GetMouseY` are in engine pixels). The first three need a platform that supports it (`IWindowPlacement`): Windows, X11, SDL2 and Avalonia do; on the others (the browser, the framebuffer, Wayland, headless) `GetWindowPos` is (0, 0) and the other two return `RCode.Fail`. On X11 the window manager decides the frame, so `ShowWindowFrame` asks it with the Motif hints (most follow them), and `SetWindowSize` measures where the window landed and corrects for the frame.
 
 ### GetFontSprite
 ```vb

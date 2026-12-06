@@ -53,6 +53,12 @@ Friend Class BrowserDemo
 
     DrawString(4, 4, "Running in a browser", Presets.White)
     DrawString(4, 16, "Backend: " & If(Backend, VbPixelGameEngine.Backend.Default).Name, Presets.Grey)
+    ' The three sizes: the engine's own screen, the canvas as the page shows it (the window), and the page's visible area (the display)
+    Dim screenSize = GetScreenSize(), windowSize = GetWindowSize(), displaySize = GetDisplaySize(), windowMouse = GetWindowMouse()
+    DrawString(4, 30, $"Screen  {screenSize.x}x{screenSize.y}", Presets.Grey)
+    DrawString(4, 42, $"Window  {windowSize.x}x{windowSize.y}", Presets.Grey)
+    DrawString(4, 54, $"Display {displaySize.x}x{displaySize.y}", Presets.Grey)
+    DrawString(4, 66, $"Mouse {GetMouseX()},{GetMouseY()}  in window {windowMouse.x},{windowMouse.y}", Presets.Grey)
     DrawString(4, ScreenHeight - 12, "Esc stops", Presets.Grey)
 
     Return Not GetKey(Key.ESCAPE).Pressed
