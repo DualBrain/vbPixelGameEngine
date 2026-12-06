@@ -343,6 +343,12 @@ Friend Class Win32
   Friend Declare Function LoadIcon Lib "user32.dll" Alias "LoadIconA" (hInstance As IntPtr, lpIconName As Integer) As IntPtr
   Friend Declare Function MonitorFromWindow Lib "user32.dll" (hwnd As IntPtr, dwFlags As UInteger) As IntPtr
   Friend Declare Sub PostQuitMessage Lib "user32.dll" (exitCode As Integer)
+
+  ' Files dragged from Explorer onto the window (WM_DROPFILES)
+  Friend Const WM_DROPFILES As Integer = &H233
+  Friend Declare Sub DragAcceptFiles Lib "shell32.dll" (hWnd As IntPtr, fAccept As Boolean)
+  Friend Declare Unicode Function DragQueryFile Lib "shell32.dll" Alias "DragQueryFileW" (hDrop As IntPtr, iFile As UInteger, lpszFile As System.Text.StringBuilder, cch As UInteger) As UInteger
+  Friend Declare Sub DragFinish Lib "shell32.dll" (hDrop As IntPtr)
   Friend Declare Function PostMessage Lib "user32.dll" Alias "PostMessageA" (hwnd As IntPtr, wMsg As UInteger, wParam As IntPtr, lParam As IntPtr) As Boolean
   Friend Declare Function CreateIconFromResourceEx Lib "user32.dll" (presbits As Byte(), dwResSize As UInteger, fIcon As Boolean, dwVer As UInteger, cxDesired As Integer, cyDesired As Integer, flags As UInteger) As IntPtr
   Friend Declare Function RegisterClass Lib "user32.dll" Alias "RegisterClassA" (ByRef lpWndClass As WNDCLASS) As UShort

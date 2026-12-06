@@ -111,7 +111,17 @@ Implement these on the platform when the window system supports them; the engine
 | `ILockKeys` | The real state of Caps Lock and Num Lock |
 | `IWin32Window`, `IX11Window` | Native handles, for renderers that need them |
 
+## Dropped files
+
+A user can drag files from a file manager onto the window. The engine tells the game through `OnUserFilesDropped(files As String())`, on the game's thread just before `OnUserUpdate`, with full paths (olcPixelGameEngine 1.24 has no such event). A platform reports a drop with `IEngineHost.UpdateFilesDropped`:
+
+* `WindowsPlatform` handles `WM_DROPFILES`.
+* `X11Platform` speaks XDND: it tells the window system it can take drops, answers the drag's position messages, then asks the source for a `text/uri-list` and decodes the `file://` addresses. (This also meant `ClientMessage` could no longer simply mean "close the window"; only `WM_DELETE_WINDOW` does.) It has not been tried with a real drag from a Linux file manager.
+* `BrowserPlatform` has no folders to drag from, so `pge.js` reads the dropped files and the platform writes them to a `dropped` folder in the runtime's in-memory file system, then reports those paths, so the game sees the same thing as on a desktop. A page can also give files to the program with `pge.dropFiles(files)`, as `ModDemo`'s page does when you click it and choose files.
+* `BackendSdl2`, `BackendAvalonia`, `BackendGlut` and `BackendWayland` do not pass drops on yet.
+
 ## Window icon
+
 
 The built-in Windows and Linux platforms give their window the engine's own icon, the three blocks of the logo, until the application sets another. A backend that makes its own window has to do the same, or the window system shows its generic icon. `EngineIcon.Render(size)` draws the icon at run time as `size` x `size` RGBA bytes (top row first, transparent background), so no icon file has to ship:
 

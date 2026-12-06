@@ -32,6 +32,13 @@ Public Interface IEngineHost
   ''' <summary>The window's client area changed size, in pixels.</summary>
   Sub UpdateWindowSize(width As Integer, height As Integer)
 
+  ''' <summary>
+  ''' Files were dropped on the window (dragged there from a file manager). Give the paths of ordinary files that exist on this
+  ''' system; a platform with no file system to drag from (a browser) first writes what was dropped somewhere the program can read.
+  ''' The engine passes them to <see cref="PixelGameEngine.OnUserFilesDropped"/> on its own thread, before the next frame.
+  ''' </summary>
+  Sub UpdateFilesDropped(files As IReadOnlyList(Of String))
+
   ''' <summary>The user asked to close the window; the engine will stop after the current frame.</summary>
   Sub Terminate()
 

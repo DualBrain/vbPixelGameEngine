@@ -1,3 +1,4 @@
+Imports System.IO
 Imports System.Runtime.InteropServices
 Imports Key = VbPixelGameEngine.PixelGameEngine.Key
 Imports VbPixelGameEngine
@@ -17,6 +18,7 @@ Friend NotInheritable Class BrowserPlatform
   Private Const KeyEvent As Integer = 3
   Private Const KeyFocus As Integer = 4
   Private Const MouseFocus As Integer = 5
+  Private Const FilesDropped As Integer = 6
 
   Private m_host As IEngineHost
   Private ReadOnly m_keyMap As New Dictionary(Of Integer, Key)
@@ -71,8 +73,24 @@ Friend NotInheritable Class BrowserPlatform
           If m_keyMap.TryGetValue(a, key) Then m_host.UpdateKey(key, b = 1)
         Case KeyFocus : m_host.UpdateKeyFocus(a = 1)
         Case MouseFocus : m_host.UpdateMouseFocus(a = 1)
+        Case FilesDropped : ReceiveDroppedFiles()
       End Select
     Next
+  End Sub
+
+  ' A page has no folders to drag from: what was dropped is bytes in the browser. They are written to a "dropped" folder in the
+  ' runtime's in-memory file system, so the game gets what it would on a desktop: paths of files it can open.
+  Private Sub ReceiveDroppedFiles()
+    Dim count = BrowserInterop.TakeDropped()
+    If count = 0 Then Return
+    Directory.CreateDirectory("dropped")
+    Dim paths As New List(Of String)
+    For i = 0 To count - 1
+      Dim path = System.IO.Path.GetFullPath(System.IO.Path.Combine("dropped", System.IO.Path.GetFileName(BrowserInterop.DroppedName(i))))
+      File.WriteAllBytes(path, BrowserInterop.DroppedBytes(i))
+      paths.Add(path)
+    Next
+    m_host.UpdateFilesDropped(paths)
   End Sub
 
   ' The frame loop: run a frame, then wait for the browser's next one. This returns as soon as the loop is started

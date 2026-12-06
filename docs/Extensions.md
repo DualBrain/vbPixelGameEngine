@@ -94,6 +94,7 @@ Sound playback through a replaceable audio engine (port of olcPGEX_Sound v0.4, w
 - `Sound.LoadAudioSample(file)` returns an id for a short sound; `Sound.LoadMusic(file)` returns one for a long sound that is decoded as it plays. `PlaySample(id, looping, volume)`, `StopSample(id)`, `StopAll()` work for both. Initialise the audio first.
 - `Sound.AddDecoder(decoder)`: teach the software mixer a file format (WAV is built in; an MP3 decoder is a library of your own)
 - `Sound.SetUserSynthFunction` / `SetUserFilterFunction`: generate or filter sound on the audio thread (engines that mix in software)
+- `Sound.Paused`: put all sound on hold and carry on from the same place (the software mixer does this; sound already queued to the card plays out first, a fraction of a second)
 
 **Replacing the audio, as with the picture** (see `docs/Backends.md` for the video side):
 - `IAudioEngine`: the whole engine (load, play, stop). Make your own and pass it, or an `AudioBackend` made from it, to `InitialiseAudio`; an engine can use a library or the platform's own audio and decoding. `AudioBackend.Default`, `.Available` and `.Fallback` work like their `Backend` counterparts.
@@ -118,8 +119,9 @@ The module is a decoder for the audio engine, so it plays like any other music, 
 * Only the original format is supported: 4 channels, 31 samples (`M.K.`, `M!K!`, `4CHN`, `FLT4`). Other formats are refused.
 * All the ProTracker effects are played except E0 (the filter switch), E3 (glissando) and EF (invert loop), which are ignored.
 * `ModPlayer.Interpolate` and `StereoSeparation` choose between a smooth sound and the Amiga's rougher, hard-panned one.
+* `ModPlayer.Ntsc` plays at the pitch of an NTSC Amiga, 0.9% (about a sixth of a semitone) sharper than the default PAL one, which is what many PC players use. It does not change the speed. With `Ntsc`, `Interpolate` and a `StereoSeparation` of 1 the output matches `mod4win` sample for sample (checked on a four minute module). `ChannelMuted(channel)` silences one of the four channels while the song carries on.
 * Finetune periods are calculated rather than read from ProTracker's table, so a few can differ by one.
-* `samples/misc/ModDemo` plays the modules in a folder and shows the song position and a meter for each channel. It ships no modules; they are the property of their composers.
+* `samples/misc/ModDemo` plays the modules in a folder or that are dropped on its window (it also runs in a web page, from `ModDemo/Web`), and shows the song position and a meter for each channel. Space pauses, `N` switches between PAL and NTSC pitch, and `1` to `4` mute channels. It ships no modules; they are the property of their composers.
 
 ### Network
 A small TCP client/server messaging library (port of olcPGEX_Network v1.0). It does not need the engine.

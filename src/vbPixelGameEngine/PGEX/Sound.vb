@@ -343,6 +343,22 @@ Public Class Sound
     m_engine?.StopAll()
   End Sub
 
+  ''' <summary>
+  ''' Puts all sound on hold (True), or lets it carry on from where it was (False). Sound that has already been queued to the
+  ''' sound card plays out first, so the silence comes a fraction of a second later. Needs an engine that can pause
+  ''' (<see cref="IPausableAudioEngine"/>, as the software mixer does); for another engine, it does nothing and reads False.
+  ''' </summary>
+  Public Shared Property Paused As Boolean
+    Get
+      Dim engine = TryCast(m_engine, IPausableAudioEngine)
+      Return engine IsNot Nothing AndAlso engine.Paused
+    End Get
+    Set(value As Boolean)
+      Dim engine = TryCast(m_engine, IPausableAudioEngine)
+      If engine IsNot Nothing Then engine.Paused = value
+    End Set
+  End Property
+
   ''' <summary>Mixes one sample for one channel (the original's public mixer call). Only an engine that mixes in software has one; otherwise 0.</summary>
   Public Shared Function GetMixerOutput(channel As Integer, globalTime As Single, timeStep As Single) As Single
     Dim user = TryCast(m_engine, IUserSound)

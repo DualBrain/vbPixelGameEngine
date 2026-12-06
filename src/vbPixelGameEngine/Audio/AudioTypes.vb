@@ -69,6 +69,18 @@ Public Interface IUserSound
 End Interface
 
 ''' <summary>
+''' Optional: an engine that can hold everything it is playing where it is and carry on from there. <see cref="Sound.Paused"/>
+''' uses it when the engine implements it.
+''' </summary>
+Public Interface IPausableAudioEngine
+  Inherits IAudioEngine
+
+  ''' <summary>True while playing is on hold: nothing moves forward and nothing is heard (sound already queued to the device plays out first, a fraction of a second).</summary>
+  Property Paused As Boolean
+
+End Interface
+
+''' <summary>
 ''' An <see cref="Sound.IAudioOutput"/> for a system where a program has no thread of its own to feed the sound with (a web page
 ''' is one): <see cref="SoftwareAudioEngine"/> then makes no thread and mixes when the program calls <see cref="Sound.Pump"/>,
 ''' as often as it can (once per frame), for as long as the output wants more. <c>Write</c> must not wait.

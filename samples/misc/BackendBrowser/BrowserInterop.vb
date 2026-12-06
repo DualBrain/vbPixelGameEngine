@@ -27,6 +27,9 @@ Friend Module BrowserInterop
   Private ReadOnly m_pickedCount As JSFunctionBinding = Bind("pickedCount", JSMarshalerType.Int32)
   Private ReadOnly m_pickedName As JSFunctionBinding = Bind("pickedName", JSMarshalerType.String, JSMarshalerType.Int32)
   Private ReadOnly m_pickedBytes As JSFunctionBinding = Bind("pickedBytes", JSMarshalerType.Array(JSMarshalerType.Byte), JSMarshalerType.Int32)
+  Private ReadOnly m_takeDropped As JSFunctionBinding = Bind("takeDropped", JSMarshalerType.Int32)
+  Private ReadOnly m_droppedName As JSFunctionBinding = Bind("droppedName", JSMarshalerType.String, JSMarshalerType.Int32)
+  Private ReadOnly m_droppedBytes As JSFunctionBinding = Bind("droppedBytes", JSMarshalerType.Array(JSMarshalerType.Byte), JSMarshalerType.Int32)
   Private ReadOnly m_play As JSFunctionBinding = Bind("play", JSMarshalerType.Void, JSMarshalerType.Int32, JSMarshalerType.Boolean, JSMarshalerType.Double)
   Private ReadOnly m_stopSound As JSFunctionBinding = Bind("stopSound", JSMarshalerType.Void, JSMarshalerType.Int32)
   Private ReadOnly m_stopAllSounds As JSFunctionBinding = Bind("stopAllSounds", JSMarshalerType.Void)
@@ -191,6 +194,33 @@ Friend Module BrowserInterop
     Dim a = Arguments(1)
     a(2).ToJS(index)
     Invoke(m_pickedBytes, a)
+    Dim data As Byte() = Nothing
+    a(1).ToManaged(data)
+    Return If(data, Array.Empty(Of Byte)())
+  End Function
+
+  ''' <summary>Takes the files dropped on the page since the last call: how many (then <see cref="DroppedName"/> and <see cref="DroppedBytes"/> for each).</summary>
+  Public Function TakeDropped() As Integer
+    Dim a = Arguments(0)
+    Invoke(m_takeDropped, a)
+    Dim count As Integer
+    a(1).ToManaged(count)
+    Return count
+  End Function
+
+  Public Function DroppedName(index As Integer) As String
+    Dim a = Arguments(1)
+    a(2).ToJS(index)
+    Invoke(m_droppedName, a)
+    Dim name As String = Nothing
+    a(1).ToManaged(name)
+    Return If(name, "")
+  End Function
+
+  Public Function DroppedBytes(index As Integer) As Byte()
+    Dim a = Arguments(1)
+    a(2).ToJS(index)
+    Invoke(m_droppedBytes, a)
     Dim data As Byte() = Nothing
     a(1).ToManaged(data)
     Return If(data, Array.Empty(Of Byte)())

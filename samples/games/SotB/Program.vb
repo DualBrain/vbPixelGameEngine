@@ -129,7 +129,7 @@ Friend Class ShadowOfTheBeast
 
   End Function
 
-  ' The music is an Amiga module (the exploring theme of the original game), played by the ModPlayer extension; it loops
+  ' The music is an Amiga module (the title theme of the original game), played by the ModPlayer extension; it loops
   ' where the song itself loops. A system with no sound (or no music file) just stays quiet.
   Private Sub StartMusic()
     Sound.AddDecoder(New ModDecoder)

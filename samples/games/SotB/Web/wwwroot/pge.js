@@ -9,6 +9,7 @@ const MOUSE_WHEEL = 2    // 120 per notch forward, -120 back
 const KEY = 3            // key code, 1 pressed or 0 released
 const KEY_FOCUS = 4      // 1 gained, 0 lost
 const MOUSE_FOCUS = 5    // 1 entered, 0 left
+const FILES_DROPPED = 6  // files were dropped on the page and are ready to be taken (takeDropped)
 
 const state = {
   canvas: null,
@@ -107,6 +108,26 @@ function startSample(voice) {
 const picked = { list: [], waiters: [] }
 const stream = { rate: 44100, channels: 2, next: 0 }
 
+// Files dropped on the page, for a program that wants them (PixelGameEngine.OnUserFilesDropped). The files are read here, then the
+// program is told with an event and takes them: takeDropped, then droppedName and droppedBytes for each.
+const dropped = { pending: [], taken: [] }
+
+// Reads the files and tells the program (from a drop, or from a page that lets the person choose files with a picker instead)
+async function addDropped(files) {
+  for (const file of files) dropped.pending.push({ name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) })
+  if (files.length) post(FILES_DROPPED, 0, 0)
+}
+
+function listenForDrops() {
+  // Without a preventDefault on dragover the browser would open the file instead of dropping it
+  window.addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault() })
+  window.addEventListener('drop', e => {
+    if (!e.dataTransfer || !e.dataTransfer.files.length) return
+    e.preventDefault()
+    addDropped([...e.dataTransfer.files])
+  })
+}
+
 function stopVoice(voice) {
   if (voice.audio) { voice.audio.pause(); sound.waiting.delete(voice.audio) }
   if (voice.node) { voice.node.onended = null; try { voice.node.stop() } catch { } }
@@ -149,8 +170,21 @@ globalThis.pge = {
     window.addEventListener('keyup', e => post(KEY, e.keyCode, 0))
     canvas.focus()
     post(KEY_FOCUS, 1, 0)
+    listenForDrops()
     startStats()
   },
+
+  // Gives the program files the person chose in a picker, as if they had been dropped
+  dropFiles(files) { return addDropped([...files]) },
+
+  // The files dropped since the last call: how many, then the name and the bytes of each (by number)
+  takeDropped() {
+    dropped.taken = dropped.pending
+    dropped.pending = []
+    return dropped.taken.length
+  },
+  droppedName(i) { return dropped.taken[i].name },
+  droppedBytes(i) { return dropped.taken[i].bytes },
 
   // Shows a frame: width * height RGBA bytes, scaled into the rectangle (the rest of the canvas is black)
   present(bytes, width, height, viewX, viewY, viewWidth, viewHeight) {

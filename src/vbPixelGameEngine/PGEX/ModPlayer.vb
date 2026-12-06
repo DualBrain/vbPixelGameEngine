@@ -183,8 +183,11 @@ End Class
 Public NotInheritable Class ModPlayer
   Implements IAudioSource
 
-  ' The Amiga's PAL clock: a channel moves one sample value per (2 x period) ticks of it
+  ' The Amiga's PAL colour clock, which is what a period counts: a channel moves on one sample value every <period> ticks of it,
+  ' so period 428 (the note C-2) plays at 8287 samples a second. (The other form of the formula, 7093789 / (period * 2), has
+  ' twice the clock and half the period and comes to the same: do not mix the two.)
   Private Const PalClock As Double = 3546895.0
+  Private Const NtscClock As Double = 3579545.0
 
   Private Const MinPeriod As Integer = 113
   Private Const MaxPeriod As Integer = 856
@@ -333,6 +336,34 @@ Public NotInheritable Class ModPlayer
     End Get
   End Property
 
+  Private m_clock As Double = PalClock
+
+  ''' <summary>
+  ''' False (the default) plays at the pitch of a European (PAL) Amiga, which is what most modules were made on. True uses the
+  ''' American (NTSC) Amiga's clock, which is 0.9% faster (about a sixth of a semitone sharper); many PC players do this. The
+  ''' speed of the song is not affected, only the pitch.
+  ''' </summary>
+  Public Property Ntsc As Boolean
+    Get
+      Return m_clock = NtscClock
+    End Get
+    Set(value As Boolean)
+      m_clock = If(value, NtscClock, PalClock)
+    End Set
+  End Property
+
+  Private ReadOnly m_muted(3) As Boolean
+
+  ''' <summary>Silences a channel (0 to 3) without stopping it: the song goes on as before, that channel's part just is not heard. For listening to one part, or checking one.</summary>
+  Public Property ChannelMuted(channel As Integer) As Boolean
+    Get
+      Return m_muted(channel)
+    End Get
+    Set(value As Boolean)
+      m_muted(channel) = value
+    End Set
+  End Property
+
   Public ReadOnly Property SampleRate As Integer Implements IAudioSource.SampleRate
     Get
       Return m_rate
@@ -404,7 +435,12 @@ Public NotInheritable Class ModPlayer
       End If
 
       ' Channels 0 and 3 are the Amiga's left, 1 and 2 its right
+      ' (a muted channel still moves along, so that it is back in the right place when it is turned on)
       Dim c0 = MixVoice(m_voices(0)), c1 = MixVoice(m_voices(1)), c2 = MixVoice(m_voices(2)), c3 = MixVoice(m_voices(3))
+      If m_muted(0) Then c0 = 0.0F
+      If m_muted(1) Then c1 = 0.0F
+      If m_muted(2) Then c2 = 0.0F
+      If m_muted(3) Then c3 = 0.0F
       buffer(offset + done * 2) = (c0 + c3) * near + (c1 + c2) * far
       buffer(offset + done * 2 + 1) = (c1 + c2) * near + (c0 + c3) * far
 
@@ -441,7 +477,7 @@ Public NotInheritable Class ModPlayer
       End If
     End If
 
-    v.Position += PalClock / (v.OutPeriod * 2.0) / m_rate
+    v.Position += m_clock / v.OutPeriod / m_rate
 
     If smp.LoopLength > 0 Then
       Dim loopEnd = smp.LoopStart + smp.LoopLength
@@ -773,6 +809,9 @@ Public NotInheritable Class ModDecoder
   ''' <summary>How far apart the left and right are; see <see cref="ModPlayer.StereoSeparation"/>.</summary>
   Public Property StereoSeparation As Single = 0.5F
 
+  ''' <summary>Plays at the pitch of an NTSC Amiga instead of a PAL one (0.9% higher); see <see cref="ModPlayer.Ntsc"/>.</summary>
+  Public Property Ntsc As Boolean
+
   ''' <summary>Raised each time a module is opened, with the player that will play it, so that a game can show where the song is (<see cref="ModPlayer.Order"/>, <see cref="ModPlayer.Row"/>, <see cref="ModPlayer.ChannelLevel"/>). It can run on any thread, and the engine also opens a file once to find out what it is.</summary>
   Public Event Opened(player As ModPlayer)
 
@@ -786,7 +825,7 @@ Public NotInheritable Class ModDecoder
         If copy.Length > MaxBytes Then Return Nothing
         Dim song = ModSong.Load(copy.ToArray())
         If song Is Nothing Then Return Nothing
-        Dim player As New ModPlayer(song, SampleRate) With {.StereoSeparation = StereoSeparation}
+        Dim player As New ModPlayer(song, SampleRate) With {.StereoSeparation = StereoSeparation, .Ntsc = Ntsc}
         RaiseEvent Opened(player)
         Return player
       End Using

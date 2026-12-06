@@ -22,6 +22,13 @@ Public Class X11Platform
   Private m_eventBuffer As IntPtr
   Private m_fullScreen As Boolean
 
+  ' Dropped files (XDND): the atoms of the protocol, and the state of the drag that is over the window
+  Private m_wmProtocols, m_wmDelete As ULong
+  Private m_xdndEnter, m_xdndPosition, m_xdndStatus, m_xdndLeave, m_xdndDrop, m_xdndFinished As ULong
+  Private m_xdndSelection, m_xdndActionCopy, m_uriList As ULong
+  Private m_dragSource As IntPtr
+  Private m_dragAccepts As Boolean
+
   Public ReadOnly Property Display As IntPtr Implements IX11Window.Display
     Get
       Return m_display
@@ -68,6 +75,106 @@ Public Class X11Platform
     End If
     X11.XDestroyWindow(m_display, m_window)
     X11.XCloseDisplay(m_display)
+  End Sub
+
+  Private Function Atom(name As String) As ULong
+    Return CULng(CUInt(X11.XInternAtom(m_display, name, False)))
+  End Function
+
+  ' Files can be dropped on the window, from a file manager that speaks XDND (they all do): the window says it understands the
+  ' protocol (version 5), and the source sends client messages as the drag enters, moves over and drops on the window.
+  Private Sub EnableFileDrops()
+    m_wmProtocols = Atom("WM_PROTOCOLS")
+    m_wmDelete = Atom("WM_DELETE_WINDOW")
+    m_xdndEnter = Atom("XdndEnter") : m_xdndPosition = Atom("XdndPosition") : m_xdndStatus = Atom("XdndStatus")
+    m_xdndLeave = Atom("XdndLeave") : m_xdndDrop = Atom("XdndDrop") : m_xdndFinished = Atom("XdndFinished")
+    m_xdndSelection = Atom("XdndSelection") : m_xdndActionCopy = Atom("XdndActionCopy") : m_uriList = Atom("text/uri-list")
+    Const XA_ATOM As ULong = 4UL
+    X11.XChangeProperty(m_display, m_window, New UIntPtr(Atom("XdndAware")), New UIntPtr(XA_ATOM), 32, 0, {New UIntPtr(5UL)}, 1)
+  End Sub
+
+  ' A client message the window system or a drag source sent to the window
+  Private Sub HandleClientMessage(message As X11.XClientMessageEvent)
+
+    Dim type = message.Message_Type
+    If type = m_wmProtocols Then
+      If CULng(message.L0) = m_wmDelete Then m_host.Terminate() ' the close button
+    ElseIf type = m_xdndEnter Then
+      ' The drag has the data in up to three formats, or says (bit 0) that there are more; it is wanted as a list of file names
+      m_dragSource = New IntPtr(message.L0)
+      m_dragAccepts = (message.L1 And 1L) <> 0 OrElse CULng(message.L2) = m_uriList OrElse CULng(message.L3) = m_uriList OrElse CULng(message.L4) = m_uriList
+    ElseIf type = m_xdndPosition Then
+      ' Say whether a drop here would be taken (a copy of the files)
+      SendDragMessage(m_xdndStatus, If(m_dragAccepts, 1L, 0L), 0, 0, If(m_dragAccepts, CLng(m_xdndActionCopy), 0L))
+    ElseIf type = m_xdndLeave Then
+      m_dragSource = IntPtr.Zero
+    ElseIf type = m_xdndDrop Then
+      If m_dragAccepts Then
+        ' Ask the source for the list; it arrives as a SelectionNotify
+        X11.XConvertSelection(m_display, m_xdndSelection, m_uriList, m_xdndSelection, m_window, CULng(message.L2))
+        X11.XFlush(m_display)
+      Else
+        SendDragMessage(m_xdndFinished, 0, 0, 0, 0)
+        m_dragSource = IntPtr.Zero
+      End If
+    End If
+
+  End Sub
+
+  ' The list of dropped files has come from the drag source: a text/uri-list, one file:// address a line
+  Private Sub HandleSelectionNotify(selection As X11.XSelectionEvent)
+
+    If selection.Selection <> m_xdndSelection Then Return
+
+    Dim files As New List(Of String)
+    If selection.Property <> 0 Then
+      Dim actualType As ULong, actualFormat As Integer, count As ULong, remaining As ULong, data As IntPtr
+      If X11.XGetWindowProperty(m_display, m_window, selection.Property, 0, 65536, True, 0UL, actualType, actualFormat, count, remaining, data) = 0 AndAlso data <> IntPtr.Zero Then
+        Dim bytes(CInt(count) - 1) As Byte
+        Marshal.Copy(data, bytes, 0, bytes.Length)
+        X11.XFree(data)
+        For Each line In Text.Encoding.UTF8.GetString(bytes).Split({vbCr, vbLf}, StringSplitOptions.RemoveEmptyEntries)
+          If line.StartsWith("file://", StringComparison.Ordinal) Then
+            ' file:///path, or file://localhost/path; spaces and the like come percent-encoded
+            Dim path = line.Substring(7)
+            If Not path.StartsWith("/", StringComparison.Ordinal) Then path = path.Substring(Math.Max(0, path.IndexOf("/"c)))
+            files.Add(Uri.UnescapeDataString(path))
+          End If
+        Next
+      End If
+    End If
+
+    ' Tell the source it is done, and whether the drop was taken
+    SendDragMessage(m_xdndFinished, If(files.Count > 0, 1L, 0L), If(files.Count > 0, CLng(m_xdndActionCopy), 0L), 0, 0)
+    m_dragSource = IntPtr.Zero
+    If files.Count > 0 Then m_host.UpdateFilesDropped(files)
+
+  End Sub
+
+  ' A client message to the window the drag came from
+  Private Sub SendDragMessage(type As ULong, l1 As Long, l2 As Long, l3 As Long, l4 As Long)
+
+    If m_dragSource = IntPtr.Zero Then Return
+    Dim message As X11.XClientMessageEvent
+    message.Type = X11.XEventType.ClientMessage
+    message.Display = m_display
+    message.Window = m_dragSource
+    message.Message_Type = type
+    message.Format = 32
+    message.L0 = m_window.ToInt64()
+    message.L1 = l1
+    message.L2 = l2
+    message.L3 = l3
+    message.L4 = l4
+    Dim buffer = Marshal.AllocHGlobal(Marshal.SizeOf(Of X11.XEvent)())
+    Try
+      Marshal.StructureToPtr(message, buffer, False)
+      X11.XSendEvent(m_display, m_dragSource, False, 0, buffer)
+      X11.XFlush(m_display)
+    Finally
+      Marshal.FreeHGlobal(buffer)
+    End Try
+
   End Sub
 
   ' The engine's own icon (_NET_WM_ICON: width, height, then ARGB pixels, each as a C long), until the application gives the window another
@@ -139,6 +246,7 @@ Public Class X11Platform
     X11.XMapWindow(m_display, m_window)
     X11.XStoreName(m_display, m_window, "vbPixelGameEngine")
     SetDefaultIcon()
+    EnableFileDrops()
 
     If fullScreen Then ' Thanks DragonEye, again :D
       Dim wm_state = X11.XInternAtom(m_display, "_NET_WM_STATE", False)
@@ -280,7 +388,9 @@ Public Class X11Platform
         Case X11.XEventType.FocusOut
           m_host.UpdateKeyFocus(False)
         Case X11.XEventType.ClientMessage
-          m_host.Terminate()
+          HandleClientMessage(CType(Marshal.PtrToStructure(m_eventBuffer, GetType(X11.XClientMessageEvent)), X11.XClientMessageEvent))
+        Case X11.XEventType.SelectionNotify
+          HandleSelectionNotify(CType(Marshal.PtrToStructure(m_eventBuffer, GetType(X11.XSelectionEvent)), X11.XSelectionEvent))
         Case Else
       End Select
 

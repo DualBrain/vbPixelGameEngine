@@ -115,6 +115,9 @@ Public Class WindowsPlatform
 
     SetDefaultIcon()
 
+    ' Let files be dropped on the window
+    Win32.DragAcceptFiles(m_hWnd, True)
+
     ' Create Keyboard Mapping
     m_keyMap(&H0) = Key.NONE
     m_keyMap(&H41) = Key.A : m_keyMap(&H42) = Key.B : m_keyMap(&H43) = Key.C : m_keyMap(&H44) = Key.D : m_keyMap(&H45) = Key.E
@@ -330,6 +333,18 @@ Public Class WindowsPlatform
         Return IntPtr.Zero
       Case WM_MBUTTONUP
         host.UpdateMouseButton(2, False)
+        Return IntPtr.Zero
+      Case Win32.WM_DROPFILES
+        Dim files As New List(Of String)
+        Dim count = Win32.DragQueryFile(wParam, &HFFFFFFFFUI, Nothing, 0UI) ' 0xFFFFFFFF asks how many
+        For i = 0UI To count - 1UI
+          Dim length = Win32.DragQueryFile(wParam, i, Nothing, 0UI)
+          Dim path As New System.Text.StringBuilder(CInt(length) + 1)
+          Win32.DragQueryFile(wParam, i, path, length + 1UI)
+          files.Add(path.ToString())
+        Next
+        Win32.DragFinish(wParam)
+        host.UpdateFilesDropped(files)
         Return IntPtr.Zero
       Case WM_CLOSE
         host.Terminate()

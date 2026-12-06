@@ -47,6 +47,7 @@ Public MustInherit Class PixelGameEngine
   Private ReadOnly m_keyNewState(255) As Boolean
   Private ReadOnly m_keyOldState(255) As Boolean
   Private m_frameStamp As Long
+  Private ReadOnly m_droppedFiles As New System.Collections.Concurrent.ConcurrentQueue(Of String())
   Private m_f11WasHeld As Boolean
   Private ReadOnly m_keyboardState(255) As HwButton
   Private m_capsLockState As Boolean = False ' Tracks CapsLock lock state, not key press state
@@ -1530,6 +1531,14 @@ next4:
     Return True
   End Function
 
+  ''' <summary>
+  ''' Called, on the game's thread just before <see cref="OnUserUpdate"/>, when the user drops files on the window. <paramref name="files"/>
+  ''' holds the full paths. (olcPixelGameEngine 1.24 has no such event; this is an addition.) A browser has no folders
+  ''' to drag from, so there the files are written to a "dropped" folder first and these are the paths of those copies.
+  ''' </summary>
+  Protected Overridable Sub OnUserFilesDropped(files As String())
+  End Sub
+
   Private Sub Pge_UpdateViewport()
 
     Dim ww = m_screenWidth * m_pixelWidth
@@ -1620,6 +1629,11 @@ next4:
 
   Private Sub HostUpdateWindowSize(width As Integer, height As Integer) Implements IEngineHost.UpdateWindowSize
     Pge_UpdateWindowSize(width, height)
+  End Sub
+
+  Private Sub HostUpdateFilesDropped(files As IReadOnlyList(Of String)) Implements IEngineHost.UpdateFilesDropped
+    ' The platform may call from its own thread; the game hears about it on the engine thread, at the start of the next frame
+    If files IsNot Nothing AndAlso files.Count > 0 Then m_droppedFiles.Enqueue(files.ToArray())
   End Sub
 
   Private Sub HostTerminate() Implements IEngineHost.Terminate
@@ -1739,6 +1753,12 @@ next4:
 
   ' Collect typed characters while text entry is enabled
   If m_textEntryEnable Then UpdateTextEntry()
+
+  ' Files dropped on the window since the last frame
+  Dim dropped As String() = Nothing
+  While m_droppedFiles.TryDequeue(dropped)
+    OnUserFilesDropped(dropped)
+  End While
 
   ' Handle Frame Update
   m_lastElapsed = elapsedTime

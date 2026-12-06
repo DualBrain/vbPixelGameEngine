@@ -10,7 +10,7 @@ Imports VbPixelGameEngine.PixelGameEngine
 ''' <see cref="Sound.AddDecoder"/>.
 ''' </summary>
 Public NotInheritable Class SoftwareAudioEngine
-  Implements IAudioEngine, IUserSound, IPumpedAudioEngine
+  Implements IAudioEngine, IUserSound, IPumpedAudioEngine, IPausableAudioEngine
 
   Private NotInheritable Class Entry
     Public Sample As Sound.AudioSample
@@ -231,6 +231,18 @@ Public NotInheritable Class SoftwareAudioEngine
     End SyncLock
   End Sub
 
+  Private m_paused As Boolean
+
+  ''' <summary>While True the mixer sends silence and leaves every sound where it is, so playing carries on from the same place.</summary>
+  Public Property Paused As Boolean Implements IPausableAudioEngine.Paused
+    Get
+      Return Volatile.Read(m_paused)
+    End Get
+    Set(value As Boolean)
+      Volatile.Write(m_paused, value)
+    End Set
+  End Property
+
   Public Sub StopAll() Implements IAudioEngine.StopAll
     SyncLock m_lock
       For Each s In m_active : s.FlagForStop = True : Next
@@ -414,6 +426,12 @@ Public NotInheritable Class SoftwareAudioEngine
 
   ' Fills one block with mixed sound
   Private Sub MixBlock(block As Short(), ByRef globalTime As Double)
+
+    ' On hold: silence, and nothing is read or moved
+    If Paused Then
+      Array.Clear(block)
+      Return
+    End If
 
     Refill()
 

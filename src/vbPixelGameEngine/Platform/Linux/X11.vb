@@ -816,6 +816,20 @@ Friend Class X11
     Public L4 As Long
   End Structure
 
+  ''' <summary>The answer to XConvertSelection (used to receive dropped files).</summary>
+  <StructLayout(LayoutKind.Sequential)>
+  Public Structure XSelectionEvent
+    Public Type As XEventType
+    Public Serial As Long
+    Public Send_Event As Boolean
+    Public Display As IntPtr
+    Public Requestor As IntPtr
+    Public Selection As ULong
+    Public Target As ULong
+    Public [Property] As ULong
+    Public Time As ULong
+  End Structure
+
   <StructLayout(LayoutKind.Sequential)>
   Public Structure XConfigureEvent
     Public Type As XEventType
@@ -1182,6 +1196,13 @@ Friend Class X11
 #Disable Warning CA2101 ' Specify marshaling for P/Invoke string arguments
   Friend Declare Function XChangeProperty Lib "libX11.so.6" (display As IntPtr, window As IntPtr, [property] As UIntPtr, type As UIntPtr, format As Integer, mode As Integer, data As UIntPtr(), nelements As Integer) As Integer
   Friend Declare Sub XStoreName Lib "libX11.so.6" (display As IntPtr, window As IntPtr, <MarshalAs(UnmanagedType.LPStr)> title As String)
+
+  ' Drag and drop (the XDND protocol): ask the source for the dropped data, read it, free it. Atoms and times are unsigned longs.
+  Friend Declare Function XConvertSelection Lib "libX11.so.6" (display As IntPtr, selection As ULong, target As ULong, [property] As ULong, requestor As IntPtr, time As ULong) As Integer
+  Friend Declare Function XGetWindowProperty Lib "libX11.so.6" (display As IntPtr, window As IntPtr, [property] As ULong, longOffset As Long, longLength As Long, [delete] As Boolean,
+                                                                requestedType As ULong, ByRef actualType As ULong, ByRef actualFormat As Integer, ByRef itemCount As ULong,
+                                                                ByRef bytesAfter As ULong, ByRef data As IntPtr) As Integer
+  Friend Declare Function XFree Lib "libX11.so.6" (data As IntPtr) As Integer
 
   ' Xkb declarations for CapsLock state
   Friend Declare Function XkbQueryExtension Lib "libX11.so.6" (display As IntPtr, ByRef majorOpcode As Short, ByRef minorOpcode As Short, ByRef majorVersion As Short, ByRef minorVersion As Short) As Integer
