@@ -72,13 +72,22 @@ Public Class X11Platform
 
   ' The engine's own icon (_NET_WM_ICON: width, height, then ARGB pixels, each as a C long), until the application gives the window another
   Private Sub SetDefaultIcon()
-    Const size = 48
-    Dim rgba = EngineIcon.Render(size)
-    Dim data(2 + size * size - 1) As UIntPtr
-    data(0) = CType(size, UIntPtr) : data(1) = CType(size, UIntPtr)
-    For i = 0 To size * size - 1
-      Dim argb = (CUInt(rgba(i * 4 + 3)) << 24) Or (CUInt(rgba(i * 4)) << 16) Or (CUInt(rgba(i * 4 + 1)) << 8) Or rgba(i * 4 + 2)
-      data(2 + i) = CType(argb, UIntPtr)
+    ' Several sizes, so the window system can take a native one for the title bar and another for the task bar
+    Dim sizes = {16, 32, 48, 64}
+    Dim total = 0
+    For Each size In sizes
+      total += 2 + size * size
+    Next
+    Dim data(total - 1) As UIntPtr
+    Dim at = 0
+    For Each size In sizes
+      Dim rgba = EngineIcon.Render(size)
+      data(at) = CType(size, UIntPtr) : data(at + 1) = CType(size, UIntPtr)
+      For i = 0 To size * size - 1
+        Dim argb = (CUInt(rgba(i * 4 + 3)) << 24) Or (CUInt(rgba(i * 4)) << 16) Or (CUInt(rgba(i * 4 + 1)) << 8) Or rgba(i * 4 + 2)
+        data(at + 2 + i) = CType(argb, UIntPtr)
+      Next
+      at += 2 + size * size
     Next
     Dim prop = New UIntPtr(CUInt(X11.XInternAtom(m_display, "_NET_WM_ICON", False)))
     X11.XChangeProperty(m_display, m_window, prop, New UIntPtr(6UL), 32, 0, data, data.Length) ' XA_CARDINAL, PropModeReplace
