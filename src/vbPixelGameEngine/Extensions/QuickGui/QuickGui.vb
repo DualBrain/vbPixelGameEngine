@@ -86,10 +86,6 @@ Namespace QuickGui
     ''' <param name="pge"></param>
     Public MustOverride Sub Draw(pge As PixelGameEngine)
     ''' <summary>
-    ''' Draws the control using "decal" based GPU operations
-    ''' </summary>
-    ''' <param name="pge"></param>
-    ''' <summary>
     ''' Draws the control as a "decal". olcPixelGameEngine 1.24 has no decals, so this draws it with <see cref="Draw"/>
     ''' </summary>
     Public Overridable Sub DrawDecal(pge As PixelGameEngine)

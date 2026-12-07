@@ -354,7 +354,7 @@ Public NotInheritable Class Hardware3D
     m.AddVertex(c.X, c.Y, c.Z, nx, ny, nz, 1, 0, Presets.White)
   End Sub
 
-  ''' <summary>A box from the corner <paramref name="offset"/> (the origin if omitted) to that plus <paramref name="size"/>: 6 sides, 36 corners, each side with the whole texture. Its triangles run counterclockwise as seen from outside, so <c>CullMode.CCW</c> hides only the inside.</summary>
+  ''' <summary>A box from the origin (or from a corner, with the overload that takes an offset) to that plus <paramref name="size"/>: 6 sides, 36 corners, each side with the whole texture. Its triangles run counterclockwise as seen from outside, so <c>CullMode.CCW</c> hides only the inside.</summary>
   Public Shared Function CreateCube(size As Vf3d) As Mesh
     Return CreateCube(size, New Vf3d(0, 0, 0))
   End Function

@@ -551,7 +551,7 @@ Public Class Shade
     Return 0
   End Function
 
-  ''' <summary>Begins drawing with an effect into the target decals. Everything drawn until <see cref="End"/> goes through it.</summary>
+  ''' <summary>Begins drawing with an effect into the target decals. Everything drawn until <c>End</c> goes through it.</summary>
   ''' <returns>0 when it worked; otherwise the effect is not usable, or no target decal is set, or the card cannot draw into the targets.</returns>
   Public Function Start(effect As Effect) As Integer
     EnsureReady()
@@ -664,7 +664,7 @@ Public Class Shade
 
 #Region "Drawing"
 
-  ''' <summary>Fills the target with a color (transparent by default). Call it between <see cref="Start"/> and <see cref="End"/>.</summary>
+  ''' <summary>Fills the target with a color (transparent by default). Call it between <c>Start</c> and <c>End</c>.</summary>
   Public Sub Clear(Optional p As Pixel = Nothing)
     glClearColor(p.R / 255.0F, p.G / 255.0F, p.B / 255.0F, p.A / 255.0F)
     glClear(GL_COLOR_BUFFER_BIT)
@@ -675,7 +675,7 @@ Public Class Shade
     Return New Vf2d(MathF.Floor(pos.x) * m_targets(0).InvSize.x * 2.0F - 1.0F, MathF.Floor(pos.y) * m_targets(0).InvSize.y * 2.0F - 1.0F)
   End Function
 
-  ''' <summary>Draws a decal into the target at a pixel position, <paramref name="scale"/> times its size, through the effect.</summary>
+  ''' <summary>Draws a decal into the target at a pixel position, through the effect (the overloads with a scale draw it that many times its size).</summary>
   Public Sub DrawDecal(pos As Vf2d, decal As Decal)
     DrawDecal(pos, decal, New Vf2d(1, 1), Presets.White)
   End Sub

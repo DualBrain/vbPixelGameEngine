@@ -14,6 +14,12 @@ The engine provides a pixel-perfect, retro-style graphics API with hardware acce
 - **Simple API**: Easy to learn and use for rapid prototyping
 - **Extensible**: Supports extensions for additional functionality
 
+## Install
+
+```powershell
+dotnet add package vbPixelGameEngine
+```
+
 ## Getting Started
 
 To create a game with vbPixelGameEngine:

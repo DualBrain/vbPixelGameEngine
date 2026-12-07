@@ -10,10 +10,43 @@
     <LangVersion>latest</LangVersion>
     <IsTrimmable>true</IsTrimmable>
     <IsAotCompatible>true</IsAotCompatible>
-    <!-- The experimental features (PGEX001 patches, PGEX002 Hardware3D, PGEX003 hardware 3D, PGEX004 manual rendering) are used inside the library freely -->
+    <!-- The experimental features (PGEX001 patches, PGEX002 extensions, PGEX003 hardware 3D, PGEX004 manual rendering) are used inside the library freely -->
     <!-- The browser backend calls the JavaScript interop, which only exists in a browser; it is used only there -->
     <NoWarn>$(NoWarn);CA1416;PGEX001;PGEX002;PGEX003;PGEX004</NoWarn>
   </PropertyGroup>
+
+  <!-- The version: change it here only (the window title and PixelGameEngine.EngineVersion read it) -->
+  <PropertyGroup>
+    <Version>1.0.0</Version>
+  </PropertyGroup>
+
+  <!-- The NuGet package -->
+  <PropertyGroup>
+    <PackageId>vbPixelGameEngine</PackageId>
+    <Title>vbPixelGameEngine</Title>
+    <Authors>Cory Smith</Authors>
+    <Description>A fast, simple pixel drawing framework for Visual Basic: sprites, decals and layers, text, sound, input, a console, and Direct3D 11, OpenGL, GDI and X11 backends on Windows and Linux. A VB.NET port of olcPixelGameEngine.</Description>
+    <PackageTags>vb;visualbasic;game;gamedev;pixel;graphics;2d;3d;retro;olcPixelGameEngine;pixelgameengine</PackageTags>
+    <PackageProjectUrl>https://github.com/DualBrain/vbPixelGameEngine</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/DualBrain/vbPixelGameEngine.git</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>PACKAGE.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
+    <Copyright>Copyright (c) Cory Smith</Copyright>
+    <!-- Debug information travels inside the assembly, with SourceLink (built into the .NET SDK), so a separate symbol package is not needed -->
+    <DebugType>embedded</DebugType>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="PACKAGE.md" Pack="true" PackagePath="\" />
+    <None Include="icon.png" Pack="true" PackagePath="\" />
+    <None Include="..\..\LICENSE" Pack="true" PackagePath="\" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="System.Drawing.Common" Version="10.0.0" />

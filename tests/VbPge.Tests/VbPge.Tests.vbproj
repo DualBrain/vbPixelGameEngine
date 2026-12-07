@@ -13,8 +13,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\vbPixelGameEngine\vbPixelGameEngine.vbproj" />
-    <!-- The windowless backend of the BackendHeadless sample: it gives the tests a frame to look at -->
-    <Compile Include="..\..\samples\misc\BackendHeadless\Backend.vb" Link="Headless\Backend.vb" />
   </ItemGroup>
 
 </Project>

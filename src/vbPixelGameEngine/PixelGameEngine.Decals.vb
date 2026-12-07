@@ -289,7 +289,7 @@ Partial Public MustInherit Class PixelGameEngine
     Queue(decal, 4, pos, uv, w, {tint, tint, tint, tint})
   End Sub
 
-  ''' <summary>Draws a decal turned by <paramref name="angle"/> (radians) about <paramref name="center"/>, a point in the picture's own pixels.</summary>
+  ''' <summary>Draws a decal turned by <paramref name="angle"/> (radians) about a center (the middle of the picture unless you give one), a point in the picture's own pixels.</summary>
   Public Sub DrawRotatedDecal(pos As Vf2d, decal As Decal, angle As Single)
     DrawRotatedDecal(pos, decal, angle, New Vf2d(0, 0), New Vf2d(1, 1), Presets.White)
   End Sub
@@ -418,7 +418,7 @@ Partial Public MustInherit Class PixelGameEngine
     Queue(decal, pos.Count, pos, uv, depth, cols)
   End Sub
 
-  ''' <summary>Draws a patch of a decal with its top left corner at <paramref name="pos"/>, <paramref name="scale"/> big in pixels (as olcPixelGameEngine 2.x does: it is a size here, not a factor).</summary>
+  ''' <summary>Draws a patch of a decal with its top left corner at <paramref name="pos"/>, as big in pixels as the size you give (as olcPixelGameEngine 2.x does: it is a size here, not a factor).</summary>
   <System.Diagnostics.CodeAnalysis.Experimental("PGEX001")>
   Public Sub DrawDecal(pos As Vf2d, patch As DecalPatch)
     DrawDecal(pos, patch, New Vf2d(1, 1))
@@ -430,7 +430,7 @@ Partial Public MustInherit Class PixelGameEngine
     DrawPolygonDecal(patch.Decal, verts, patch.Coords, Presets.White)
   End Sub
 
-  ''' <summary>Draws a patch of a sprite, <paramref name="scale"/> big in pixels, with the sprite's pixels (see <see cref="DrawDecal(Vf2d, DecalPatch, Vf2d)"/>).</summary>
+  ''' <summary>Draws a patch of a sprite, as big in pixels as the size you give, with the sprite's pixels (see <see cref="DrawDecal(Vf2d, DecalPatch, Vf2d)"/>).</summary>
   <System.Diagnostics.CodeAnalysis.Experimental("PGEX001")>
   Public Sub DrawSprite(pos As Vf2d, patch As SpritePatch)
     DrawSprite(pos, patch, New Vf2d(1, 1))
@@ -578,7 +578,7 @@ Partial Public MustInherit Class PixelGameEngine
     Next
   End Sub
 
-  ''' <summary>Draws text turned by <paramref name="angle"/> (radians) about <paramref name="center"/>, a point in the text's own pixels.</summary>
+  ''' <summary>Draws text turned by <paramref name="angle"/> (radians) about a center (the middle of the text unless you give one), a point in the text's own pixels.</summary>
   Public Sub DrawRotatedStringDecal(pos As Vf2d, text As String, angle As Single)
     DrawRotatedStringDecal(pos, text, angle, New Vf2d(0, 0), Presets.White, New Vf2d(1, 1))
   End Sub

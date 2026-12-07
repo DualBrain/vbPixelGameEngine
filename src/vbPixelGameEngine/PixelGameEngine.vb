@@ -18,6 +18,14 @@ Partial Public MustInherit Class PixelGameEngine
 
   Public Property AppName As String
 
+  ''' <summary>The version of vbPixelGameEngine, such as 1.0.0 (the library's assembly version, set in its project file).</summary>
+  Public Shared ReadOnly Property EngineVersion As String
+    Get
+      Dim v = GetType(PixelGameEngine).Assembly.GetName().Version
+      Return If(v Is Nothing, "0.0.0", $"{v.Major}.{v.Minor}.{v.Build}")
+    End Get
+  End Property
+
 
   Private m_pixelMode As Pixel.Mode
   Private m_blendFactor As Single = 1.0F
@@ -2439,9 +2447,9 @@ next4:
     m_frameTimer -= 1.0F
     Dim title As String = Nothing
     'If Not ShowEngineName Then title = If(ShowIPS, $"{AppName} - IPS: {m_frameCount} ({avg})", AppName)
-    'If ShowEngineName Then title = If(ShowIPS, $"vbPixelGameEngine v0.0.1 - {AppName} - IPS: {m_frameCount} ({avg})", $"vbPixelGameEngine v0.0.1 - {AppName}")
+    'If ShowEngineName Then title = If(ShowIPS, $"vbPixelGameEngine v{EngineVersion} - {AppName} - IPS: {m_frameCount} ({avg})", $"vbPixelGameEngine v{EngineVersion} - {AppName}")
     If Not ShowEngineName Then title = If(ShowIPS AndAlso Not m_enableVSYNC, $"{AppName} - IPS: {m_frameCount}", AppName)
-    If ShowEngineName Then title = If(ShowIPS AndAlso Not m_enableVSYNC, $"vbPixelGameEngine v0.0.1 - {AppName} - IPS: {m_frameCount}", $"vbPixelGameEngine v0.0.1 - {AppName}")
+    If ShowEngineName Then title = If(ShowIPS AndAlso Not m_enableVSYNC, $"vbPixelGameEngine v{EngineVersion} - {AppName} - IPS: {m_frameCount}", $"vbPixelGameEngine v{EngineVersion} - {AppName}")
     m_lastFps = m_frameCount
     m_frameCount = 0
 
