@@ -48,10 +48,28 @@ Located in `samples/olc/`
 - Ported examples from the original olcPixelGameEngine
 - Direct compatibility demonstrations
 
+## Feature demos (start here to see one thing at a time)
+
+Each of these is a small program in `samples/misc/` that shows a single feature of the library, with a comment at the top saying what the keys do. They are the quickest way to see what the engine offers and to copy from.
+
+| Demo | Shows |
+|---|---|
+| `DecalDemo` | Decals and layers: turned, scaled and warped pictures, blend modes, text at odd sizes, a scrolling background layer ([Decals](Decals.md)) |
+| `ConsoleDemo` | The in-game console: commands, history, and `Console.WriteLine` going to it (F1) |
+| `WindowIcon` | Changing the window's icon (and the tab's icon in a web page) |
+| `SoundDemo` | The Sound extension with no files: a synth, built-in sounds, music |
+| `ModDemo`, `Mp3Demo` | Playing tracker modules and MP3s (the latter shows how to teach the sound engine a new format) |
+| `PopUpMenuDemo`, `QuickGuiDemo` | Pop-up menus, and every QuickGui control in one window |
+| `WireframeDemo` | Hierarchical wireframe models |
+| `NetworkDemo` | A chat over the Network extension (a console program) |
+| `Backend*` | One complete backend each: how to write a platform and a renderer (Direct3D 11, OpenGL 3.3 and GDI renderers, SDL2, Avalonia, GLUT, a browser page, headless...). See [Backends](Backends.md) |
+
+The `ModDemo`, `Mp3Demo`, `WindowIcon` and Shadow of the Beast samples also have a `Web` folder that runs the same game in a browser: `dotnet run` in it.
+
 ## Running Examples
 
-1. Open the VB.NET project file (.vbproj) in Visual Studio
-2. Build and run
+1. Open `samples/VbPgeSamples.sln`, or one project file (.vbproj), in Visual Studio or VS Code
+2. Build and run (`dotnet run` in a project's folder does the same)
 3. Most examples use keyboard controls (see console output or source comments)
 
 ## Key Example Patterns
