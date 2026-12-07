@@ -11,6 +11,9 @@ Friend Module Program
   Function Main(args As String()) As Integer
     Dim gpu = args.Contains("--gpu")
 
+    Console.WriteLine("== Public surface")
+    PublicSurfaceTests.Run()
+
     Console.WriteLine("== Extension hooks and SplashScreen")
     SplashScreenTests.Run()
 

@@ -600,7 +600,7 @@ Partial Public MustInherit Class PixelGameEngine
     End Get
   End Property
 
-  Friend Function GetElapsedTime() As Single
+  Public Function GetElapsedTime() As Single
     Return m_lastElapsed
   End Function
 
@@ -738,11 +738,11 @@ Partial Public MustInherit Class PixelGameEngine
     Return m_drawTarget.GetPixel(x, y)
   End Function
 
-  Protected Function Draw(pos As Vi2d) As Boolean
+  Public Function Draw(pos As Vi2d) As Boolean
     Return Draw(pos.x, pos.y, Presets.White)
   End Function
 
-  Protected Function Draw(pos As Vi2d, p As Pixel) As Boolean
+  Public Function Draw(pos As Vi2d, p As Pixel) As Boolean
     Return Draw(pos.x, pos.y, p)
   End Function
 
@@ -1474,7 +1474,7 @@ next4:
 
   End Sub
 
-  Protected Function GetTextSize(text As String) As Vi2d
+  Public Function GetTextSize(text As String) As Vi2d
     Dim size = New Vi2d(0, 1)
     Dim pos = New Vi2d(0, 1)
     For Each c In text
@@ -1563,7 +1563,7 @@ next4:
 
   End Sub
 
-  Friend Function GetTextSizeProp(text As String) As Vi2d
+  Public Function GetTextSizeProp(text As String) As Vi2d
     Dim size = New Vi2d(0, 1)
     Dim pos = New Vi2d(0, 1)
     For Each c In text
@@ -1582,15 +1582,15 @@ next4:
     Return size
   End Function
 
-  Friend Sub DrawStringProp(pos As Vi2d, text As String)
+  Public Sub DrawStringProp(pos As Vi2d, text As String)
     DrawStringProp(pos, text, Presets.White, 1)
   End Sub
 
-  Friend Sub DrawStringProp(pos As Vi2d, text As String, col As Pixel, Optional scale As Integer = 1)
+  Public Sub DrawStringProp(pos As Vi2d, text As String, col As Pixel, Optional scale As Integer = 1)
     DrawStringProp(pos.x, pos.y, text, col, scale)
   End Sub
 
-  Friend Sub DrawStringProp(x As Integer, y As Integer, text As String, col As Pixel, Optional scale As Integer = 1)
+  Public Sub DrawStringProp(x As Integer, y As Integer, text As String, col As Pixel, Optional scale As Integer = 1)
 
     Dim sx = 0
     Dim sy = 0
