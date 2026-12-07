@@ -1,6 +1,6 @@
 ﻿#Disable Warning IDE1006 ' Naming Styles
 Public Class QB64
-  Inherits PgeX
+  Inherits PgeExtension
 
   Private Shared m_fg As New Pixel(128, 128, 128)
 

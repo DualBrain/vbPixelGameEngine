@@ -11,7 +11,7 @@
 
 ' Container class for wireframe models
 Public Class Wireframe
-  Inherits PgeX
+  Inherits PgeExtension
 
   ''' <summary>A polygon outline: the points are joined in order, and the last point joins back to the first.</summary>
   ''' <remarks>The C++ original calls this type <c>Mesh</c>; here it is a plain list so it can be built and edited directly.</remarks>

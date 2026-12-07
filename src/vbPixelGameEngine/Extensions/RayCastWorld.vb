@@ -75,7 +75,7 @@ Namespace Rcw
 
   ''' <summary>The renderer and physics of a ray cast world. Inherit from it and implement the MustOverride methods.</summary>
   Public MustInherit Class Engine
-    Inherits PgeX
+    Inherits PgeExtension
 
     ''' <summary>Which side of a cell a point is on.</summary>
     Public Enum CellSide

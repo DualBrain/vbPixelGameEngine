@@ -192,7 +192,7 @@ Sprites load image files with what the system offers: GDI+ on Windows, libpng on
 
 ## Audio engines
 
-Sound is pluggable the same way. `Sound` (in `PGEX/Sound.vb`) is a facade over an `IAudioEngine`: load a sample, load music, play (looping, with a volume), stop. The engine comes from `AudioBackend`, which works like `Backend`: `AudioBackend.Software` is the built-in engine, `Default` is the first of `Available` that works, and `Fallback` is what a system with no built-in output gets (set it once at start up, as `Backend.Fallback`). To replace sound completely, write an `IAudioEngine` and make an `AudioBackend` for it.
+Sound is pluggable the same way. `Sound` (in `Extensions/Sound.vb`) is a facade over an `IAudioEngine`: load a sample, load music, play (looping, with a volume), stop. The engine comes from `AudioBackend`, which works like `Backend`: `AudioBackend.Software` is the built-in engine, `Default` is the first of `Available` that works, and `Fallback` is what a system with no built-in output gets (set it once at start up, as `Backend.Fallback`). To replace sound completely, write an `IAudioEngine` and make an `AudioBackend` for it.
 
 Most programs only want another way to reach the speakers or another file format, and the built-in `SoftwareAudioEngine` keeps those separate:
 

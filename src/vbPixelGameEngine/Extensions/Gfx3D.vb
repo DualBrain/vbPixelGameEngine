@@ -5,7 +5,7 @@
 
 ' Container class for Advanced 3D Drawing functions
 Public Class Gfx3D
-  Inherits PgeX
+  Inherits PgeExtension
 
   Private Shared m_DepthBuffer As Single()
 

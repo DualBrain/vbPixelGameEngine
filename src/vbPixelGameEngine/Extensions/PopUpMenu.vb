@@ -278,7 +278,7 @@ Namespace PopUp
 
   ''' <summary>Tracks the open panels (a submenu opens on top of its parent) and routes the keys to the front one.</summary>
   Public Class Manager
-    Inherits PgeX
+    Inherits PgeExtension
 
     Private ReadOnly m_panels As New List(Of Menu)
 

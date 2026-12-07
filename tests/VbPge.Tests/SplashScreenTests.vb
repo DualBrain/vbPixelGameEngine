@@ -1,12 +1,12 @@
 Imports VbPixelGameEngine
 Imports VbPge.Tests.Harness
 
-' The engine's extension hooks (PgeX with hook = True) and the SplashScreen built on them.
+' The engine's extension hooks (PgeExtension with hook = True) and the SplashScreen built on them.
 Friend Module SplashScreenTests
 
   ' An extension that writes down what the engine called, and may change the elapsed time or take over frames
   Private NotInheritable Class Probe
-    Inherits PgeX
+    Inherits PgeExtension
 
     Public Calls As New List(Of String)
     Public SetElapsed As Single = -1.0F

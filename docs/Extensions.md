@@ -1,4 +1,4 @@
-# Extensions (PGEX)
+# Extensions
 
 vbPixelGameEngine supports extensions that add additional functionality. Extensions are implemented as separate modules that can be imported.
 
@@ -165,7 +165,7 @@ Private ReadOnly m_splash As New SplashScreen(mySprite, "My Studio")            
 
 For about five seconds it draws the logo as decals, and the program's `OnUserUpdate` is not called; then the program runs as usual. `IsComplete` says when the splash has finished. A custom picture's fully transparent pixels are left out, and the text may be Nothing for none. `EngineWordmark()` is the logo of the web loading screen (platform badges, the "vb" disc, "PixelGameEngine" in pixel letters and the three blocks; 240 x 62 pixels), and `EngineLogo(size)` is just the three blocks of the window icon (96 pixels square unless you say otherwise). Leave the extension out and nothing is shown. See the `SplashDemo` sample, which shows the engine's wordmark.
 
-It is built on the engine's extension hooks (olcPixelGameEngine 2.x's `PGEX(true)`), which any extension can use: derive from `PgeX`, call `MyBase.New(True)`, and override `OnBeforeUserCreate`, `OnAfterUserCreate`, `OnBeforeUserUpdate(ByRef elapsedTime)` (change the elapsed time the program gets, or return True to take over the frame and skip the program's update) and `OnAfterUserUpdate`. The engine must exist first, so make the extension as a field of the program's engine class.
+It is built on the engine's extension hooks (olcPixelGameEngine 2.x's `PGEX(true)`), which any extension can use: derive from `PgeExtension`, call `MyBase.New(True)`, and override `OnBeforeUserCreate`, `OnAfterUserCreate`, `OnBeforeUserUpdate(ByRef elapsedTime)` (change the elapsed time the program gets, or return True to take over the frame and skip the program's update) and `OnAfterUserUpdate`. The engine must exist first, so make the extension as a field of the program's engine class.
 
 ### RayCastWorld
 A first person view of a tile map drawn by ray casting, with textured walls, floors and ceilings, objects drawn as billboards and a simple physics step (port of olcPGEX_RayCastWorld v1.02). Namespace `Rcw`.
@@ -274,11 +274,11 @@ See the `QuickGuiDemo` sample.
 
 ## Creating Extensions
 
-Extensions inherit from `PgeX` and reach the running engine through the protected `Pge` property.
+Extensions inherit from `PgeExtension` and reach the running engine through the protected `Pge` property.
 
 ```vb
 Public Class MyExtension
-  Inherits PgeX
+  Inherits PgeExtension
 
   Public Shared Sub DoSomething()
     Pge.Draw(10, 10, Presets.Red) ' Access the main engine

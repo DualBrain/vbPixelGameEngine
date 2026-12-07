@@ -763,7 +763,7 @@ Namespace QuickGui
   ''' <c>OnUserUpdate</c> instead, and skip the rest of your update while it returns True.
   ''' </summary>
   Public Class ModalDialog
-    Inherits PgeX
+    Inherits PgeExtension
 
     Private m_showDialog As Boolean = False
 

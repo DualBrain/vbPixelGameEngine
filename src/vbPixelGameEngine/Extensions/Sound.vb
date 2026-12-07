@@ -35,7 +35,7 @@ Imports VbPixelGameEngine.PixelGameEngine
 
 ' Container class for sound
 Public Class Sound
-  Inherits PgeX
+  Inherits PgeExtension
 
   ''' <summary>A wave file, read into memory as floating point samples between -1 and 1.</summary>
   Public NotInheritable Class AudioSample

@@ -240,9 +240,9 @@ Partial Public MustInherit Class PixelGameEngine
 
   Private m_activeBackend As Backend
 
-  Private ReadOnly m_extensions As New List(Of PgeX)
+  Private ReadOnly m_extensions As New List(Of PgeExtension)
 
-  Friend Sub AddExtension(extension As PgeX)
+  Friend Sub AddExtension(extension As PgeExtension)
     m_extensions.Add(extension)
   End Sub
 
@@ -2582,7 +2582,7 @@ next4:
 End Class
 
 ''' <summary>Base class for engine extensions, like PGEX in olcPixelGameEngine 1.24. An extension reaches the running engine through <see cref="Pge"/>.</summary>
-Public MustInherit Class PgeX
+Public MustInherit Class PgeExtension
 
   ''' <summary>For an extension that takes no part in the program's frames.</summary>
   Protected Sub New()

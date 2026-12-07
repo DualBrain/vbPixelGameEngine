@@ -12,7 +12,7 @@ The engine provides a pixel-perfect, retro-style graphics API with hardware acce
 - **Hardware Accelerated**: Direct3D 11 and OpenGL backends (with GDI and XRender as fallbacks), chosen automatically or by you
 - **Cross-platform**: Supports Windows and Linux
 - **Simple API**: Easy to learn and use for rapid prototyping
-- **Extensible**: Supports extensions (PGEX) for additional functionality
+- **Extensible**: Supports extensions for additional functionality
 
 ## Getting Started
 
@@ -60,7 +60,7 @@ End Sub
 - [Vf2d Structure](Vf2d.md) - Float 2D vector
 - [ResourcePack Class](ResourcePack.md) - Resource management
 - [Decals and Layers](Decals.md) - Rotated, scaled and warped pictures, blend modes, and layers
-- [Extensions (PGEX)](Extensions.md) - Additional functionality
+- [Extensions](Extensions.md) - Additional functionality
 - [Backends](Backends.md) - Choosing a window and graphics backend, and writing your own
 - [Examples](Examples.md) - Sample code and usage patterns
 

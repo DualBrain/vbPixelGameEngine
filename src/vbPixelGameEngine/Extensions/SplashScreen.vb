@@ -11,7 +11,7 @@
 
 ''' <summary>A splash screen: about five seconds of a logo before the program's own updates begin.</summary>
 Public Class SplashScreen
-  Inherits PgeX
+  Inherits PgeExtension
 
   ' One pixel of the logo, flying
   Private Structure Particle

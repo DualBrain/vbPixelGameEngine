@@ -2,7 +2,7 @@
 
 ' Container class for Advanced 2D Drawing functions
 Public Class Gfx2D
-  Inherits PgeX
+  Inherits PgeExtension
 
   ' A representation of an affine transform, used to rotate, scale, offset & shear space
   Public Class Transform2D

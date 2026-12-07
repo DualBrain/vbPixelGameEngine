@@ -1,5 +1,5 @@
 ﻿Public Class Stella
-  Inherits PgeX
+  Inherits PgeExtension
 
   ' 128 indexes - 16 colors x 8 shades
   Public Shared ReadOnly Palette As New List(Of Pixel) From {New Pixel(&H0, &H0, &H0, &HFF),

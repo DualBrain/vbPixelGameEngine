@@ -15,7 +15,7 @@
 
 ''' <summary>A view onto a world that can be panned and zoomed. Draw in world units; the view turns them into screen pixels.</summary>
 Public Class TransformedView
-  Inherits PgeX
+  Inherits PgeExtension
   Implements Wireframe.IWireRenderer
 
   Protected m_worldOffset As New Vf2d(0.0F, 0.0F)

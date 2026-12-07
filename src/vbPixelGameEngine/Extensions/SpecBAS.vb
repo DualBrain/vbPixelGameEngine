@@ -1,5 +1,5 @@
 ﻿Public Class SpecBAS
-  Inherits PgeX
+  Inherits PgeExtension
 
   Public Const PI As Single = 3.14159274
   Public Const TAU As Single = 6.28318548

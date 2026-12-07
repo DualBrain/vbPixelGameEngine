@@ -208,7 +208,7 @@ End Class
 
 ''' <summary>Draws decals into decals through an <see cref="Effect"/>, on the GPU. Needs the OpenGL 3.3 backend; see the notes at the top of this file.</summary>
 Public Class Shade
-  Inherits PgeX
+  Inherits PgeExtension
   Implements IDisposable
 
   Private Const GL_TEXTURE_2D As UInteger = &HDE1
