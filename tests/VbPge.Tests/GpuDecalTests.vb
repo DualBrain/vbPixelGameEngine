@@ -65,7 +65,7 @@ Friend Module GpuDecalTests
   ' A renderer (Direct3D 11 or the Windows OpenGL one) that, after each frame, copies the window's pixels with GDI. They are kept the way OpenGL gives
   ' them (R, G, B, A bytes, the bottom row first), so the comparison does not care which renderer it was.
   Private NotInheritable Class CaptureGdi
-    Implements IGrab, IDecalRenderer, IHardware3DRenderer
+    Implements IGrab, IDecalRenderer, IHardware3DRenderer, IManualRenderer
 
     Private ReadOnly m_inner As IRenderer
     Private m_window As IntPtr
@@ -121,6 +121,31 @@ Friend Module GpuDecalTests
       CType(m_inner, IDecalRenderer).DisplayLayers(layers, view)
       m_used = True
       Grab(view)
+    End Sub
+
+    Private m_manualView As RenderView
+
+    Public Sub BeginManualFrame(view As RenderView) Implements IManualRenderer.BeginManualFrame
+      m_manualView = view
+      CType(m_inner, IManualRenderer).BeginManualFrame(view)
+    End Sub
+
+    Public Sub SetViewport(x As Integer, y As Integer, width As Integer, height As Integer, clear As Boolean) Implements IManualRenderer.SetViewport
+      CType(m_inner, IManualRenderer).SetViewport(x, y, width, height, clear)
+    End Sub
+
+    Public Sub DrawLayer(layer As LayerDesc, refresh As Boolean) Implements IManualRenderer.DrawLayer
+      CType(m_inner, IManualRenderer).DrawLayer(layer, refresh)
+    End Sub
+
+    Public Sub DrawTasks(tasks As IReadOnlyList(Of GPUTask)) Implements IManualRenderer.DrawTasks
+      CType(m_inner, IManualRenderer).DrawTasks(tasks)
+    End Sub
+
+    Public Sub EndManualFrame() Implements IManualRenderer.EndManualFrame
+      CType(m_inner, IManualRenderer).EndManualFrame()
+      m_used = True
+      Grab(m_manualView)
     End Sub
 
     Private Sub Grab(view As RenderView)
@@ -199,7 +224,7 @@ Friend Module GpuDecalTests
 
   ' A renderer that passes everything to the real one and keeps what each frame drew
   Private NotInheritable Class Capture
-    Implements IGrab, IDecalRenderer, IHardware3DRenderer
+    Implements IGrab, IDecalRenderer, IHardware3DRenderer, IManualRenderer
 
     Private ReadOnly m_context As New ReadbackContext
     Private ReadOnly m_inner As Gl33Renderer
@@ -253,6 +278,28 @@ Friend Module GpuDecalTests
       m_inner.DisplayLayers(layers, view)
       UsedGpuDecals = True
     End Sub
+
+    Public Sub BeginManualFrame(view As RenderView) Implements IManualRenderer.BeginManualFrame
+      m_context.View = view
+      m_inner.BeginManualFrame(view)
+    End Sub
+
+    Public Sub SetViewport(x As Integer, y As Integer, width As Integer, height As Integer, clear As Boolean) Implements IManualRenderer.SetViewport
+      m_inner.SetViewport(x, y, width, height, clear)
+    End Sub
+
+    Public Sub DrawLayer(layer As LayerDesc, refresh As Boolean) Implements IManualRenderer.DrawLayer
+      m_inner.DrawLayer(layer, refresh)
+    End Sub
+
+    Public Sub DrawTasks(tasks As IReadOnlyList(Of GPUTask)) Implements IManualRenderer.DrawTasks
+      m_inner.DrawTasks(tasks)
+    End Sub
+
+    Public Sub EndManualFrame() Implements IManualRenderer.EndManualFrame
+      m_inner.EndManualFrame()
+      UsedGpuDecals = True
+    End Sub
   End Class
 
   Public Sub Run()
@@ -271,20 +318,50 @@ Friend Module GpuDecalTests
 
     Dim decals As Action(Of ScriptGame, Integer) = Sub(g, n) TransformedViewTests.DrawDecalScene(g, decal, white)
     Dim scene3D As Action(Of ScriptGame, Integer) = Sub(g, n) Hardware3DTests.DrawScene(g, decal)
+    Dim w3 = Hardware3DTests.SceneWidth, h3 = Hardware3DTests.SceneHeight
+    Dim manual3D As Action(Of ScriptGame, Integer) = Sub(g, n) ManualRenderingTests.DrawManually(g, decal)
     Compare("OpenGL 3.3 decals", 160, 120, decals, New Capture)
-    Compare("OpenGL 3.3 hardware 3D", Hardware3DTests.SceneWidth, Hardware3DTests.SceneHeight, scene3D, New Capture)
+    Compare("OpenGL 3.3 hardware 3D", w3, h3, scene3D, New Capture)
+    Compare("OpenGL 3.3 manually rendered hardware 3D", w3, h3, scene3D, New Capture, manual3D)
+    RunRegions("OpenGL 3.3", New Capture)
     If Not OperatingSystem.IsWindows() Then Return
     Compare("Direct3D 11 decals", 160, 120, decals, New CaptureGdi(New D3d11Renderer))
-    Compare("Direct3D 11 hardware 3D", Hardware3DTests.SceneWidth, Hardware3DTests.SceneHeight, scene3D, New CaptureGdi(New D3d11Renderer))
+    Compare("Direct3D 11 hardware 3D", w3, h3, scene3D, New CaptureGdi(New D3d11Renderer))
+    Compare("Direct3D 11 manually rendered hardware 3D", w3, h3, scene3D, New CaptureGdi(New D3d11Renderer), manual3D)
+    RunRegions("Direct3D 11", New CaptureGdi(New D3d11Renderer))
     Compare("Windows OpenGL (WGL) decals", 160, 120, decals, New CaptureGdi(New WglRenderer))
-    Compare("Windows OpenGL (WGL) hardware 3D", Hardware3DTests.SceneWidth, Hardware3DTests.SceneHeight, scene3D, New CaptureGdi(New WglRenderer))
+    Compare("Windows OpenGL (WGL) hardware 3D", w3, h3, scene3D, New CaptureGdi(New WglRenderer))
+    Compare("Windows OpenGL (WGL) manually rendered hardware 3D", w3, h3, scene3D, New CaptureGdi(New WglRenderer), manual3D)
+    RunRegions("Windows OpenGL (WGL)", New CaptureGdi(New WglRenderer))
+  End Sub
+
+  ' A program that draws a frame in regions of the window, on a GPU renderer: what each region of the window shows
+  Private Sub RunRegions(name As String, capture As IGrab)
+    Dim game As New ScriptGame With {.Frames = 4, .Frame = Sub(g, n) ManualRenderingTests.DrawRegions(g)}
+    If Not game.Construct(160, 120, 1, 1) Then
+      Skip("manual rendering: " & name, "the window could not be made")
+      Return
+    End If
+    game.Backend = New Backend("capture", Function() Backend.Find("gl33").CreatePlatform(), Function() CType(capture, IRenderer))
+    game.Start()
+    If capture.Pixels Is Nothing Then
+      Skip("manual rendering: " & name, "nothing was captured")
+      Return
+    End If
+    Check("manual rendering is supported (" & name & ")", game.IsManualRenderingSupported)
+    ' The capture keeps the bottom row first, as OpenGL gives it
+    Dim pixels = capture.Pixels, w = capture.GrabWidth, h = capture.GrabHeight
+    ManualRenderingTests.CheckRegions(name, w, h, Function(x, y)
+                                                    Dim o = ((h - 1 - y) * w + x) * 4
+                                                    Return New Pixel(pixels(o), pixels(o + 1), pixels(o + 2), 255)
+                                                  End Function)
   End Sub
 
   ' Draws a scene in software (the windowless backend) and on the GPU, and compares the two
-  Private Sub Compare(name As String, width As Integer, height As Integer, scene As Action(Of ScriptGame, Integer), capture As IGrab)
+  Private Sub Compare(name As String, width As Integer, height As Integer, scene As Action(Of ScriptGame, Integer), capture As IGrab, Optional gpuScene As Action(Of ScriptGame, Integer) = Nothing)
     Dim software = RunHeadless(width, height, scene)
 
-    Dim game As New ScriptGame With {.Frames = 4, .Frame = scene}
+    Dim game As New ScriptGame With {.Frames = 4, .Frame = If(gpuScene, scene)}
     If Not game.Construct(width, height, 1, 1) Then
       Skip("GPU against software: " & name, "the window could not be made")
       Return

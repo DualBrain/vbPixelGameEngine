@@ -6,7 +6,7 @@ Imports System.Runtime.InteropServices
 ''' It also draws layers and decals on the GPU (<see cref="IDecalRenderer"/>), at the window's resolution.
 ''' </summary>
 Public Class WglRenderer
-  Implements IRenderer, IDecalRenderer, IColorClearRenderer, IHardware3DRenderer
+  Implements IRenderer, IDecalRenderer, IColorClearRenderer, IHardware3DRenderer, IManualRenderer
 
   Private Delegate Function wglSwapInterval_t(interval As Integer) As Integer
 
@@ -181,49 +181,80 @@ Public Class WglRenderer
 
   Public Sub DisplayLayers(layers As IReadOnlyList(Of LayerDesc), view As RenderView) Implements IDecalRenderer.DisplayLayers
 
-    DeleteDeadTextures()
-    Win32.glViewport(view.ViewX, view.ViewY, view.ViewWidth, view.ViewHeight)
+    BeginManualFrame(view)
     Win32.glClearColor(0.0F, 0.0F, 0.0F, 1.0F)
     Win32.glClear(GL_COLOR_BUFFER_BIT Or GL_DEPTH_BUFFER_BIT)
-    Win32.glEnable(GL_BLEND)
-    Win32.glEnable(GL_TEXTURE_2D)
-    Win32.glTexEnvf(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE)
-    m_blendMode = -1
 
     For i = layers.Count - 1 To 0 Step -1
       Dim layer = layers(i)
       If i > 0 AndAlso Not layer.Show Then Continue For
-
-      If layer.Hook IsNot Nothing Then
-        layer.Hook()
-        m_blendMode = -1
-        Continue For
-      End If
-
-      ' The layer's picture, over the whole view
-      Dim sprite = layer.DrawTarget.Sprite()
-      Dim tex = BindTexture(layer.RendererData, sprite, 0, False, True, i = 0 OrElse layer.Update)
-      layer.RendererData = tex
-      Win32.glEnable(GL_TEXTURE_2D)
-      SetBlend(DecalMode.Normal)
-      Dim tint = layer.Tint
-      Win32.glColor4ub(tint.R, tint.G, tint.B, tint.A)
-      Dim u0 = layer.Offset.x, v0 = layer.Offset.y, u1 = layer.Scale.x + layer.Offset.x, v1 = layer.Scale.y + layer.Offset.y
-      Win32.glBegin(GL_QUADS)
-      Win32.glTexCoord2f(u0, v1) : Win32.glVertex3f(-1.0F + view.SubPixelOffsetX, -1.0F + view.SubPixelOffsetY, 0.0F)
-      Win32.glTexCoord2f(u0, v0) : Win32.glVertex3f(-1.0F + view.SubPixelOffsetX, 1.0F + view.SubPixelOffsetY, 0.0F)
-      Win32.glTexCoord2f(u1, v0) : Win32.glVertex3f(1.0F + view.SubPixelOffsetX, 1.0F + view.SubPixelOffsetY, 0.0F)
-      Win32.glTexCoord2f(u1, v1) : Win32.glVertex3f(1.0F + view.SubPixelOffsetX, -1.0F + view.SubPixelOffsetY, 0.0F)
-      Win32.glEnd()
-
-      For Each task In layer.Tasks
-        DrawTask(task)
-      Next
+      DrawLayer(layer, i = 0 OrElse layer.Update)
+      If layer.Hook Is Nothing Then DrawTasks(layer.Tasks)
     Next
 
+    EndManualFrame()
+  End Sub
+
+#Region "Manual rendering"
+
+  Private m_manualView As RenderView
+
+  Public Sub BeginManualFrame(view As RenderView) Implements IManualRenderer.BeginManualFrame
+    DeleteDeadTextures()
+    m_manualView = view
+    Win32.glViewport(view.ViewX, view.ViewY, view.ViewWidth, view.ViewHeight)
+    Win32.glEnable(GL_BLEND)
+    Win32.glEnable(GL_TEXTURE_2D)
+    Win32.glTexEnvf(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE)
+    m_blendMode = -1
+  End Sub
+
+  ' OpenGL counts rows from the bottom of the window, the engine from the top
+  Public Sub SetViewport(x As Integer, y As Integer, width As Integer, height As Integer, clear As Boolean) Implements IManualRenderer.SetViewport
+    Win32.glViewport(x, m_manualView.WindowHeight - (y + height), width, height)
+    If clear Then
+      Win32.glClearColor(0.0F, 0.0F, 0.0F, 1.0F)
+      Win32.glClear(GL_COLOR_BUFFER_BIT Or GL_DEPTH_BUFFER_BIT)
+    End If
+  End Sub
+
+  Public Sub DrawLayer(layer As LayerDesc, refresh As Boolean) Implements IManualRenderer.DrawLayer
+    If layer.Hook IsNot Nothing Then
+      layer.Hook()
+      m_blendMode = -1
+      Return
+    End If
+
+    ' The layer's picture, over the whole viewport
+    Dim view = m_manualView
+    Dim sprite = layer.DrawTarget.Sprite()
+    Dim tex = BindTexture(layer.RendererData, sprite, 0, False, True, refresh)
+    layer.RendererData = tex
+    Win32.glEnable(GL_TEXTURE_2D)
+    SetBlend(DecalMode.Normal)
+    Dim tint = layer.Tint
+    Win32.glColor4ub(tint.R, tint.G, tint.B, tint.A)
+    Dim u0 = layer.Offset.x, v0 = layer.Offset.y, u1 = layer.Scale.x + layer.Offset.x, v1 = layer.Scale.y + layer.Offset.y
+    Win32.glBegin(GL_QUADS)
+    Win32.glTexCoord2f(u0, v1) : Win32.glVertex3f(-1.0F + view.SubPixelOffsetX, -1.0F + view.SubPixelOffsetY, 0.0F)
+    Win32.glTexCoord2f(u0, v0) : Win32.glVertex3f(-1.0F + view.SubPixelOffsetX, 1.0F + view.SubPixelOffsetY, 0.0F)
+    Win32.glTexCoord2f(u1, v0) : Win32.glVertex3f(1.0F + view.SubPixelOffsetX, 1.0F + view.SubPixelOffsetY, 0.0F)
+    Win32.glTexCoord2f(u1, v1) : Win32.glVertex3f(1.0F + view.SubPixelOffsetX, -1.0F + view.SubPixelOffsetY, 0.0F)
+    Win32.glEnd()
+  End Sub
+
+  Public Sub DrawTasks(tasks As IReadOnlyList(Of GPUTask)) Implements IManualRenderer.DrawTasks
+    For Each task In tasks
+      DrawTask(task)
+    Next
+  End Sub
+
+  Public Sub EndManualFrame() Implements IManualRenderer.EndManualFrame
     Win32.glColor4ub(255, 255, 255, 255)
     Win32.SwapBuffers(m_deviceContext)
   End Sub
+
+#End Region
 
   Private Sub DrawTask(task As GPUTask)
     If task.Vertices.Count = 0 Then Return
@@ -305,7 +336,7 @@ Public Class WglRenderer
 
   Public Sub ClearBuffer(color As Pixel, depth As Boolean) Implements IColorClearRenderer.ClearBuffer
     Win32.glClearColor(color.R / 255.0F, color.G / 255.0F, color.B / 255.0F, color.A / 255.0F)
-    Win32.glClear(GL_COLOR_BUFFER_BIT)
+    Win32.glClear(If(depth, GL_COLOR_BUFFER_BIT Or GL_DEPTH_BUFFER_BIT, GL_COLOR_BUFFER_BIT))
     Win32.glClearColor(0.0F, 0.0F, 0.0F, 1.0F)
   End Sub
 

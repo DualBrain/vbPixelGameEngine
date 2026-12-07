@@ -28,6 +28,7 @@ New to the library? Go through these in order. Each program is short, and the co
 | `SplashDemo` | The splash screen extension, showing the engine's own logo |
 | `RayCastDemo` | The RayCastWorld extension: a first person view of a brick room with barrels to push around |
 | `Hardware3DDemo` | Hardware 3D: three textured cubes turning in a perspective view, with keys for the depth test, face culling and wire frame |
+| `SplitScreenDemo` | Manual rendering: the window split into two views of a turning cube (front and top), each drawn by the program in its own rectangle |
 | `NetworkDemo` | A chat over the Network extension (a console program: run it with no arguments for a server and two clients in one program) |
 
 ## 3. Whole games

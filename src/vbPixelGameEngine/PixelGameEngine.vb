@@ -2294,6 +2294,7 @@ next4:
   m_lastElapsed = userElapsed
   ' Extensions that hook the frame may take it over (a splash screen, for one): then the program's own update is skipped
   Dim extensionBlocksFrame = False
+  BeginManualFrame()
   For Each ext In m_extensions.ToArray()
     If ext.CallBeforeUserUpdate(userElapsed) Then extensionBlocksFrame = True
   Next
@@ -2304,15 +2305,17 @@ next4:
     ext.CallAfterUserUpdate(userElapsed)
   Next
 
-  ' The console goes on top of whatever the program drew
-  UpdateConsole()
+  If m_manualBegun AndAlso m_manualRequested Then
+    ' The program drew the frame itself (ManualRendering): the engine only shows it
+    EndManualFrame()
+  Else
+    m_manualBegun = False
+    ' The console goes on top of whatever the program drew
+    UpdateConsole()
 
-  'If True Then
-
-  ' Show the frame
-  ShowFrame(New RenderView With {.WindowWidth = m_windowWidth, .WindowHeight = m_windowHeight,
-                                 .ViewX = m_viewX, .ViewY = m_viewY, .ViewWidth = m_viewW, .ViewHeight = m_viewH,
-                                 .SubPixelOffsetX = m_subPixelOffsetX, .SubPixelOffsetY = m_subPixelOffsetY})
+    ' Show the frame
+    ShowFrame(CurrentView())
+  End If
 
   ' Update Title Bar
   m_frameTimer += elapsedTime

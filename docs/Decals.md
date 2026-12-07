@@ -98,6 +98,20 @@ Matrices are 16 `Single`s, column by column, as OpenGL takes them (the translati
 
 Where it is drawn: the renderers with `IHardware3DRenderer` (Direct3D 11, OpenGL 3.3 and fixed-function OpenGL) draw the 3D tasks on the GPU, with a depth buffer the size of the window. On any other backend the engine draws the whole frame in software, at the canvas's resolution, with a depth buffer of its own and the same rules, so a program works the same everywhere, only sharper on a GPU. The `Wireframe` decal mode draws a 3D shape's edges. A 3D task is drawn after its layer's picture, in queue order, and shares one depth buffer with every other layer's 3D tasks for the frame. There is no lighting and there are no normals; shade the vertex colors yourself.
 
+## Manual rendering
+
+The `adv_` calls of 2.30, with .NET names: the program draws the frame itself, a step at a time, instead of the engine drawing the layers when the frame ends. It is for a program that wants to draw parts of the window separately (split screen, a game view beside a toolbar) or to mix its own drawing with the engine's. It needs a renderer that can be driven by hand (`IManualRenderer`: the Direct3D 11, OpenGL 3.3 and OpenGL 1.x renderers); on any other, `ManualRendering` stays False, the calls below do nothing, and the engine draws the frame as usual, so a program can ask for it and still run. `IsManualRenderingSupported` says which.
+
+| Call | What it does |
+|---|---|
+| `ManualRendering` | True to draw the frame yourself. The engine then skips the layers and the console when the frame ends and only shows what you drew. Each frame starts with the whole window as the viewport and nothing cleared |
+| `SetRenderViewport(pos, size [, clear [, regionCoordinates]])` | Draws into a rectangle of the screen (in screen pixels, top left origin) from now on. `clear` first clears the whole window to black, depth buffer included. The decal mode goes back to normal. Decals queued afterward are laid out over the whole screen's coordinates, squeezed into the rectangle; with `regionCoordinates` they are laid out over the rectangle's own size, so (0, 0) is its corner |
+| `DrawLayer(layer)` | Draws a layer now: its picture over the viewport, or its custom render function if it has one. A layer that is not shown is skipped |
+| `FlushLayerDecals(layer)` | Draws the 2D decals queued on the layer now, in order, and removes them from it |
+| `FlushLayerGPUTasks(layer)` | The same for the 3D shapes (`DrawMesh3D` and the others) |
+
+Anything left queued when the frame ends is dropped. `ClearBuffer(color, depth)` clears the window to a color, and the depth buffer too when `depth` is True (the default), which is also how a program clears depth between two views. In 2.30 the first two flushes draw the decals and the GPU tasks of a layer from two lists, GPU tasks first; here there is one queue, so `FlushLayerDecals` takes the 2D tasks in it and `FlushLayerGPUTasks` the 3D ones. The `SplitScreenDemo` sample draws two views of a cube this way.
+
 ## Not here yet
 
-The `adv_` manual rendering of 2.30 is not ported yet: it needs a renderer the program can drive itself. `EnablePixelTransfer` exists and does nothing, since drawing here has no upload step. The `Hook` of a layer is called in place of drawing it: on a GPU renderer it can draw with that renderer's own calls (OpenGL ones on the OpenGL renderers), and the software path has nothing of its own to draw with.
+`EnablePixelTransfer` exists and does nothing, since drawing here has no upload step. The `Hook` of a layer is called in place of drawing it: on a GPU renderer it can draw with that renderer's own calls (OpenGL ones on the OpenGL renderers), and the software path has nothing of its own to draw with.

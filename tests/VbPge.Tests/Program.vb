@@ -26,6 +26,9 @@ Friend Module Program
     Console.WriteLine("== Hardware 3D (software rasterizer)")
     Hardware3DTests.Run()
 
+    Console.WriteLine("== Manual rendering without a renderer that can")
+    ManualRenderingTests.Run()
+
     If gpu Then
       Console.WriteLine("== Shaders (OpenGL 3.3)")
       ShaderTests.Run()

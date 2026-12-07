@@ -145,6 +145,34 @@ Public Interface IColorClearRenderer
 
 End Interface
 
+''' <summary>
+''' Optional: a renderer the program can drive itself, a step at a time, instead of having the engine draw the frame at its end
+''' (<see cref="PixelGameEngine.ManualRendering"/>). It is the same drawing <see cref="IDecalRenderer.DisplayLayers"/> does, in pieces.
+''' </summary>
+''' <remarks>
+''' All of these are called on the engine thread, during the program's update. Between <see cref="BeginManualFrame"/> and
+''' <see cref="EndManualFrame"/> the renderer keeps its state (viewport, blending, bound pictures) as the pieces leave it. Window
+''' rectangles have their origin at the window's top left corner, as everything in the engine does.
+''' </remarks>
+Public Interface IManualRenderer
+
+  ''' <summary>Starts a frame: the whole view is the viewport and blending is on. Nothing is cleared.</summary>
+  Sub BeginManualFrame(view As RenderView)
+
+  ''' <summary>Draws into a rectangle of the window from now on; <paramref name="clear"/> also clears the whole window to black (and the depth buffer).</summary>
+  Sub SetViewport(x As Integer, y As Integer, width As Integer, height As Integer, clear As Boolean)
+
+  ''' <summary>Draws a layer as <see cref="IDecalRenderer"/> does: its <see cref="LayerDesc.Hook"/> is called if it has one, otherwise its picture (sent again first when <paramref name="refresh"/>) fills the viewport. Its tasks are not drawn.</summary>
+  Sub DrawLayer(layer As LayerDesc, refresh As Boolean)
+
+  ''' <summary>Draws the tasks, in order, in the current viewport.</summary>
+  Sub DrawTasks(tasks As IReadOnlyList(Of GPUTask))
+
+  ''' <summary>Ends the frame: shows it.</summary>
+  Sub EndManualFrame()
+
+End Interface
+
 ''' <summary>Optional: a platform that can report and change its window.</summary>
 Public Interface IWindowControl
 

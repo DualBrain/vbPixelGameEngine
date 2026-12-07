@@ -153,7 +153,9 @@ Partial Public MustInherit Class PixelGameEngine
   End Sub
 
   Private Function ToClip(p As Vf2d) As Vf2d
-    Return New Vf2d(p.x / m_screenWidth * 2.0F - 1.0F, -(p.y / m_screenHeight * 2.0F - 1.0F))
+    Dim w = If(m_regionWidth > 0, m_regionWidth, m_screenWidth)
+    Dim h = If(m_regionHeight > 0, m_regionHeight, m_screenHeight)
+    Return New Vf2d(p.x / w * 2.0F - 1.0F, -(p.y / h * 2.0F - 1.0F))
   End Function
 
   ' Queues one piece of drawing: positions in pixels, texture coordinates already multiplied by w

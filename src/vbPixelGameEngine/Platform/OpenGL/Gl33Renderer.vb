@@ -10,7 +10,7 @@ Imports System.Runtime.InteropServices
 
 ''' <summary>Draws into the platform's window using an OpenGL 3.3 core context (and layers and decals, at the window's resolution).</summary>
 Public NotInheritable Class Gl33Renderer
-  Implements IRenderer, IDecalRenderer, IGlHost, IColorClearRenderer, IHardware3DRenderer
+  Implements IRenderer, IDecalRenderer, IGlHost, IColorClearRenderer, IHardware3DRenderer, IManualRenderer
 
   Private Const GL_TEXTURE_2D As UInteger = &HDE1
   Private Const GL_TEXTURE_MAG_FILTER As UInteger = &H2800
@@ -415,7 +415,7 @@ Public NotInheritable Class Gl33Renderer
 
   Public Sub ClearBuffer(color As Pixel, depth As Boolean) Implements IColorClearRenderer.ClearBuffer
     glClearColor(color.R / 255.0F, color.G / 255.0F, color.B / 255.0F, color.A / 255.0F)
-    glClear(GL_COLOR_BUFFER_BIT)
+    glClear(If(depth, GL_COLOR_BUFFER_BIT Or GL_DEPTH_BUFFER_BIT, GL_COLOR_BUFFER_BIT))
     glClearColor(0.0F, 0.0F, 0.0F, 1.0F)
   End Sub
 
@@ -520,36 +520,67 @@ Public NotInheritable Class Gl33Renderer
 
   Public Sub DisplayLayers(layers As IReadOnlyList(Of LayerDesc), view As RenderView) Implements IDecalRenderer.DisplayLayers
 
-    DeleteDeadTextures()
-    glViewport(view.ViewX, view.ViewY, view.ViewWidth, view.ViewHeight)
+    BeginManualFrame(view)
     glClearColor(0.0F, 0.0F, 0.0F, 1.0F)
     glClear(GL_COLOR_BUFFER_BIT Or GL_DEPTH_BUFFER_BIT)
-    glEnable(GL_BLEND)
-    m_blendMode = -1
 
     For i = layers.Count - 1 To 0 Step -1
       Dim layer = layers(i)
       If i > 0 AndAlso Not layer.Show Then Continue For
-
-      If layer.Hook IsNot Nothing Then
-        layer.Hook()
-        m_blendMode = -1
-        Continue For
-      End If
-
-      ' The layer's picture, over the whole view
-      layer.RendererData = BindPicture(layer.RendererData, layer.DrawTarget.Sprite(), 0, False, True, i = 0 OrElse layer.Update)
-      SetBlend(DecalMode.Normal)
-      DrawScreenQuad(view, layer.Offset.x, layer.Offset.y, layer.Scale.x + layer.Offset.x, layer.Scale.y + layer.Offset.y, layer.Tint)
-
-      m_uniform2f(m_offsetLocation, 0.0F, 0.0F)
-      For Each task In layer.Tasks
-        DrawTask(task)
-      Next
+      DrawLayer(layer, i = 0 OrElse layer.Update)
+      If layer.Hook Is Nothing Then DrawTasks(layer.Tasks)
     Next
 
+    EndManualFrame()
+  End Sub
+
+#Region "Manual rendering"
+
+  Private m_manualView As RenderView
+
+  Public Sub BeginManualFrame(view As RenderView) Implements IManualRenderer.BeginManualFrame
+    DeleteDeadTextures()
+    m_manualView = view
+    glViewport(view.ViewX, view.ViewY, view.ViewWidth, view.ViewHeight)
+    glEnable(GL_BLEND)
+    m_blendMode = -1
+  End Sub
+
+  ' OpenGL counts rows from the bottom of the window, the engine from the top
+  Public Sub SetViewport(x As Integer, y As Integer, width As Integer, height As Integer, clear As Boolean) Implements IManualRenderer.SetViewport
+    glViewport(x, m_manualView.WindowHeight - (y + height), width, height)
+    If clear Then
+      glClearColor(0.0F, 0.0F, 0.0F, 1.0F)
+      glClear(GL_COLOR_BUFFER_BIT Or GL_DEPTH_BUFFER_BIT)
+    End If
+  End Sub
+
+  Public Sub DrawLayer(layer As LayerDesc, refresh As Boolean) Implements IManualRenderer.DrawLayer
+    If layer.Hook IsNot Nothing Then
+      layer.Hook()
+      m_blendMode = -1
+      Return
+    End If
+
+    ' The layer's picture, over the whole viewport
+    layer.RendererData = BindPicture(layer.RendererData, layer.DrawTarget.Sprite(), 0, False, True, refresh)
+    SetBlend(DecalMode.Normal)
+    DrawScreenQuad(m_manualView, layer.Offset.x, layer.Offset.y, layer.Scale.x + layer.Offset.x, layer.Scale.y + layer.Offset.y, layer.Tint)
+    m_uniform2f(m_offsetLocation, 0.0F, 0.0F)
+  End Sub
+
+  Public Sub DrawTasks(tasks As IReadOnlyList(Of GPUTask)) Implements IManualRenderer.DrawTasks
+    m_uniform2f(m_offsetLocation, 0.0F, 0.0F)
+    For Each task In tasks
+      DrawTask(task)
+    Next
+  End Sub
+
+  Public Sub EndManualFrame() Implements IManualRenderer.EndManualFrame
     m_context.SwapBuffers()
   End Sub
+
+#End Region
 
   Private Sub DrawTask(task As GPUTask)
     Dim count = task.Vertices.Count

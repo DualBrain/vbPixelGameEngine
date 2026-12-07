@@ -66,6 +66,7 @@ Each of these is a small program in `samples/misc/` that shows a single feature 
 | `SplashDemo` | The splash screen extension, showing the engine's own logo |
 | `RayCastDemo` | The RayCastWorld extension: a first person view of a brick room with barrels to push around |
 | `Hardware3DDemo` | Hardware 3D: three textured cubes turning in a perspective view, with keys for the depth test, face culling and wire frame |
+| `SplitScreenDemo` | Manual rendering: the window split into two views of a turning cube (front and top), each drawn by the program in its own rectangle |
 | `NetworkDemo` | A chat over the Network extension (a console program) |
 | `Backend*` | One complete backend each: how to write a platform and a renderer (Direct3D 11, OpenGL 3.3 and GDI renderers, SDL2, Avalonia, GLUT, a browser page, headless...). See [Backends](Backends.md) |
 
