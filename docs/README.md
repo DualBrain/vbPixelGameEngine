@@ -64,6 +64,10 @@ End Sub
 - [Backends](Backends.md) - Choosing a window and graphics backend, and writing your own
 - [Examples](Examples.md) - Sample code and usage patterns
 
+## Trimming and native AOT
+
+The library is marked trimmable and AOT compatible (`IsTrimmable`, `IsAotCompatible`), so a game can be published trimmed or as a single native executable (`dotnet publish -r win-x64 -p:PublishAot=true`) and the parts it does not use, such as backends, extensions and audio decoders, are dropped. It uses no reflection over its own types, and its native calls are plain declarations. This was checked by publishing a sample with the whole library kept (about 4.3 MB) and with only what the sample uses (about 2.6 MB): neither gives a trim or AOT warning, and the executables run. Keep in mind that Visual Basic's analyzers for these warnings do not exist, so the check is the publish itself; run it after adding code that uses reflection.
+
 ## License
 
 vbPixelGameEngine is licensed under the MIT license (see `LICENSE`); some portions may fall under the OLC-3 license as derived work of olcPixelGameEngine.

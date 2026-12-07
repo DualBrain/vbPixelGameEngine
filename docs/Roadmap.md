@@ -33,6 +33,7 @@ Done so far: the 1.24 API, decals and layers (software and GPU), the console, wi
 - [x] **Window placement** on browser, framebuffer and headless: not applicable (no window of their own to place). Wayland: a client cannot position its window in the core protocol, so `IWindowPlacement` stays unimplemented there on purpose.
 - [x] **Dropped files**: done on Windows, X11, the browser, SDL2 and Avalonia. GLUT cannot on Linux (freeglut owns the X event queue) and has no Windows version.
 - [x] **ALSA streaming**: checked under WSLg (through its PulseAudio): the output pulls samples at the sample rate (45.5 k/s for 44.1 kHz over 3 s) and shuts down cleanly. Not heard on real hardware.
+- [x] **Trimming and AOT flags**: the library sets `IsTrimmable` and `IsAotCompatible`. Published with native AOT on Windows with the whole library kept as a root: no warnings, 4.3 MB, and `ShaderDemo` and `ConsoleDemo` run. Not published on Linux.
 - [x] **Native AOT with the decoders**: `ModDemo` (ModDecoder) publishes as one 2.7 MB executable with no files beside it and runs; `Mp3Demo` (NLayer) is the 2.5 MB one in Backends.md.
 - [ ] Needs a real Linux desktop, so it waits: Wayland file drops (`wl_data_device`; WSLg does not pass drags in from Windows), a drag from a real Linux file manager (X11, SDL2), and the Linux window icon (`_NET_WM_ICON`; the `WindowIcon` sample, checked by eye).
 - macOS stays untracked until there is a Mac to test on.
