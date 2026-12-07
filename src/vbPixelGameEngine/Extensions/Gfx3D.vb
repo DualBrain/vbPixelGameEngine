@@ -847,7 +847,12 @@ Public Class Gfx3D
         ' All points lie on the inside of plane, so do nothing
         ' and allow the triangle to simply pass through
 
-        outTri1 = New Triangle(inTri)
+        ' (copy into the caller's triangle: assigning to the parameter would only change the local variable)
+        For c = 0 To 2
+          outTri1.P(c) = New Vec3d(inTri.P(c))
+          outTri1.T(c) = New Vec2d(inTri.T(c))
+          outTri1.Col(c) = inTri.Col(c)
+        Next
 
         Return 1 ' Just the one returned original triangle is valid
 

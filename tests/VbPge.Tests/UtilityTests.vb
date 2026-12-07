@@ -14,6 +14,7 @@ Friend Module UtilityTests
     PaletteChecks()
     CameraChecks()
     AnimationChecks()
+    Gfx3DChecks()
   End Sub
 
   Private Sub PaletteChecks()
@@ -236,6 +237,16 @@ Friend Module UtilityTests
     hero.UpdateState(a, 1.1F)
     hero.UpdateState(b, 0.1F)
     Check("animate: tokens are independent", hero.GetFrame(a).SourcePosition.x = 20 AndAlso hero.GetFrame(b).SourcePosition.x = 0)
+  End Sub
+
+  ' A triangle wholly on the inside of the plane must come back in the caller's triangle (it once came back empty, so nothing was drawn)
+  Private Sub Gfx3DChecks()
+    Dim tri As New Gfx3D.Triangle({0.0F, 0.0F, 5.0F, 1.0F, 1.0F, 0.0F, 5.0F, 1.0F, 0.0F, 1.0F, 5.0F, 1.0F, 0.0F, 0.0F, 1.0F, 1.0F, 0.0F, 1.0F, 0.0F, 1.0F, 1.0F})
+    Dim a As New Gfx3D.Triangle, b As New Gfx3D.Triangle
+    Dim n = Gfx3D.Math.Triangle_ClipAgainstPlane(New Gfx3D.Vec3d(0.0F, 0.0F, 0.1F), New Gfx3D.Vec3d(0.0F, 0.0F, 1.0F), tri, a, b)
+    Check("gfx3d: a triangle inside the plane is returned whole", n = 1 AndAlso a.P(1).X = 1.0F AndAlso a.P(2).Y = 1.0F AndAlso a.P(0).Z = 5.0F AndAlso a.T(1).X = 1.0F)
+    Dim outside As New Gfx3D.Triangle({0.0F, 0.0F, -5.0F, 1.0F, 1.0F, 0.0F, -5.0F, 1.0F, 0.0F, 1.0F, -5.0F, 1.0F, 0.0F, 0.0F, 1.0F, 1.0F, 0.0F, 1.0F, 0.0F, 1.0F, 1.0F})
+    Check("gfx3d: a triangle behind the plane is dropped", Gfx3D.Math.Triangle_ClipAgainstPlane(New Gfx3D.Vec3d(0.0F, 0.0F, 0.1F), New Gfx3D.Vec3d(0.0F, 0.0F, 1.0F), outside, a, b) = 0)
   End Sub
 
 End Module
