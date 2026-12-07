@@ -374,6 +374,32 @@ Differences from the original, which is generic over the number type (VB cannot 
 - A rectangle's or triangle's collision normal can point either way (into or out of the shape, depending on which side was hit, as in the original); `Reflect` bounces the same either way.
 - `Overlaps(circle, rect)` is false for a circle that only just touches the rectangle, and `Overlaps(line, line)` is false for two parallel lines even when they lie along one another; both as in the original.
 
+### QuadTree
+A tree for finding which of many rectangles touch a given area without looking at all of them (port of olcUTIL_QuadTree v1.0). `QuadTree(Of T)` keeps items of any type, each with a `Geometry2D.Rect`:
+
+```vb
+Dim tree As New QuadTree(Of Enemy)(New Geometry2D.Rect(New Vf2d(0, 0), New Vf2d(1000, 1000)))
+Dim entry = tree.Insert(enemy, New Geometry2D.Rect(enemy.Pos, enemy.Size))
+
+tree.Relocate(entry, New Geometry2D.Rect(enemy.Pos, enemy.Size))   ' it moved
+For Each e In tree.Search(New Geometry2D.Rect(New Vf2d(100, 100), New Vf2d(50, 50)))
+  Console.WriteLine(e.Item)                                       ' each e is an Entry
+Next
+tree.Remove(entry)
+```
+
+- `Insert(item, area)` returns an `Entry` (`Item`, `Area`, `IsRemoved`); keep it to move or remove the item later. `Remove(entry)` and `Relocate(entry, area)` take it back.
+- `Search(area)` returns the entries whose rectangle overlaps the area (touching counts), or `Search(area, list)` adds them to a list you reuse so a frame allocates nothing.
+- `Count`, `Entries` (in the order inserted), `Area`, `Clear()`, and `Resize(area)`, which keeps every item and files it again.
+- `New(area, maxDepth)` sets how deep the tree may divide (default 8). Items that do not fit in one quarter stay in the cell above; items outside the area are kept and found too.
+
+Differences from the original:
+
+- One class takes the place of its `DynamicQuadTree` and `QuadTreeContainer`, and entries replace iterators and pointers into a list.
+- The original's removal, relocation, `Resize` and `Clear` have defects (items lost or left behind, empty cells never freed); here every answer is checked against looking at each item, after inserts, removals, moves, resizes and at several depths.
+- Empty cells are freed as items leave, so a tree that is moved through every frame does not grow.
+- Built on `Geometry2D`, so it takes `Single` rectangles like the rest.
+
 ## Creating Extensions
 
 Extensions inherit from `PgeExtension` and reach the running engine through the protected `Pge` property.

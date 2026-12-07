@@ -29,6 +29,9 @@ Friend Module Program
     Console.WriteLine("== Geometry2D")
     GeometryTests.Run()
 
+    Console.WriteLine("== QuadTree")
+    QuadTreeTests.Run()
+
     Console.WriteLine("== Hardware 3D (software rasterizer)")
     Hardware3DTests.Run()
 
