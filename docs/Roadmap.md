@@ -22,7 +22,8 @@ Done so far: the 1.24 API, decals and layers (software and GPU), the console, wi
 - [x] **Geometry2D** ported, `Single` only (VB cannot do arithmetic on a generic type), shapes nested in `Geometry2D`, the stub pairs left out and the differences listed in `docs/Extensions.md`; 118 checks in `GeometryTests`; sample `GeometryDemo`.
 - [x] **QuadTree** ported as one generic `QuadTree(Of T)` on top of Geometry2D, with entry handles; the upstream defects (relocate, remove, resize, clear) fixed and listed in `docs/Extensions.md`; checks against brute force in `QuadTreeTests`; sample `QuadTreeDemo`.
 - [x] **Container** ported: the file only holds `SingleSelection`, here `Container.SingleSelection(Of T)`, a list that keeps its selection right and with the upstream defects fixed; 27 checks in `ContainerTests`; sample `LayerListDemo`.
-- [ ] Still to decide: Hardware3D (work in progress upstream, p5.js license note on the orbit camera: wait), DataFile (low value: skip unless wanted).
+- [x] **Hardware3D** ported (user's call, despite being work in progress upstream): `Vf3d`, `Mat4`, `Mesh` with cubes and an OBJ loader, ray tests, and the simple, first person and orbit cameras, nested in `Hardware3D`; defects fixed and differences listed in `docs/Extensions.md`; checks in `Hardware3DUtilityTests`; sample `OrbitCameraDemo`.
+- DataFile is skipped on purpose: `System.Text.Json` or a plain text file does the same job in .NET.
 
 ## 4. Platform gaps
 

@@ -421,6 +421,38 @@ Differences from the original, which derives from `std::vector` and so cannot ke
 - An empty list is handled: `Select` does nothing and `Selected` is an `InvalidOperationException` (the original wraps around or reads past the end).
 - The original's header promises "an assortment of containers", but `SingleSelection` is the only one in it.
 
+### Hardware3D
+Helpers for the engine's 3D drawing (`SetProjection3D`, `DrawMesh3D`, `DrawLine3D`; see Decals.md), a port of olcUTIL_Hardware3D v1.01. Everything is nested in `Hardware3D` (`Hardware3D.Vf3d`, `Hardware3D.Mat4` and so on; add `Imports VbPixelGameEngine.Hardware3D` to use the short names). The world is left handed, as in the original: +x to the right, +y up, +z away from you.
+
+- **`Vf3d`** and **`Mat4`**: a 3D vector (`Dot`, `Cross`, `Norm`, `Lerp`, the arithmetic operators) and a 4x4 matrix (`Translation`, `Scaling`, `RotationX/Y/Z`, `Projection`, `PointAt`, `QuickInvert`, `Invert`, `Transpose`, `*` with a matrix or a point). `Mat4.ToArray()` is the 16 numbers the engine's calls take, column by column.
+- **Meshes**: `Mesh` is lists of positions, normals, texture coordinates and colors, which is what `DrawMesh3D(modelView, decal, mesh.Layout, mesh.Pos, mesh.UV, mesh.Col)` takes. `CreateCube(size, offset)`, `CreateSanityCube()` (a unit cube whose sides take their pictures from one cross shaped texture) and `LoadObj(path)` / `ParseObj(lines)`.
+- **Rays**: `RayVsTriangle`, `RayVsPlane` and `RayVsMesh` (every triangle hit, nearest first), each giving a `RayHit` (`Point`, `T`).
+- **Cameras**: `Camera3D` (position, target, field of view, screen size, clipping planes, `Projection`, `View`, `ScreenRay(screenPos)`), `Camera3DSimpleFPS` (walk, strafe, turn) and `Camera3DOrbit` (`Spin`, `Pan`, `Zoom` about a target).
+
+```vb
+Dim cam As New Camera3DOrbit With {.Target = New Vf3d(0, 0, 0), .Position = New Vf3d(0, 3, -10)}
+cam.ScreenSize = New Vi2d(ScreenWidth, ScreenHeight)
+
+' every frame
+If GetMouse(0).Held Then cam.Spin(New Vf2d(mouseDx, mouseDy))
+cam.Update()
+SetProjection3D(cam.Projection.ToArray())
+DrawMesh3D((cam.View * Mat4.Translation(2, 0, 0)).ToArray(), texture, mesh.Layout, mesh.Pos, mesh.UV, mesh.Col)
+
+Dim ray = cam.ScreenRay(New Vf2d(GetMouseX, GetMouseY))
+Dim hits = RayVsMesh(cam.Position - New Vf3d(2, 0, 0), ray, mesh)   ' the mesh sits at 2, 0, 0
+```
+
+Differences from the original:
+
+- `Vf3d` and `Mat4` are `Single` only and are not the engine's `Vf2d` family; the matrix is a class with `m(column, row)`. `Mat4.Projection` gives the clip space the engine takes (the original's put depth from 0 to 1).
+- `Invert` returns Nothing for a matrix with no inverse, and the original's reference-returning `GetViewForward` and `GetViewRight` (which hand back a destroyed temporary) are plain properties.
+- `LoadObj` handles `v//vn`, `v/vt`, negative indices and faces with more than three corners (cut into triangles), where the original read past the end on `v//vn`, dropped everything but triangles and threw on bad numbers.
+- `RayVsPlane` only gives points in front of the ray, `RayVsMesh` also tests fans and strips (the original had empty stubs), and `ScreenRay` needs `ScreenSize`.
+- A spin on the orbit camera is used up by one `Update`; in the original it kept turning until told zero. `Pan(Vf2d)` takes the pixels the mouse moved, so the scene follows the mouse (the original's `Pan(Vf3d)` is there too).
+- Both cubes wind counterclockwise as seen from outside, so `CullMode.CCW` hides only the inside (the original's two cubes wound opposite ways).
+- The default field of view is 60 degrees (the original's was 180). The orbit camera's turn follows the p5.js trackball gesture, as in the original.
+
 ## Creating Extensions
 
 Extensions inherit from `PgeExtension` and reach the running engine through the protected `Pge` property.
