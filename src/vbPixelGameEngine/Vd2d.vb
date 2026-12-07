@@ -17,6 +17,11 @@
     Return Math.Sqrt(x * x + y * y)
   End Function
 
+  ''' <summary>The area of a rectangle of this size: x times y.</summary>
+  Public Function Area() As Double
+    Return x * y
+  End Function
+
   Public Function Mag2() As Double
     Return x * x + y * y
   End Function

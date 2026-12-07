@@ -14,7 +14,7 @@ The name of the application, displayed in the window title.
 
 ### Construct
 ```vb
-Public Function Construct(screen_w As UInteger, screen_h As UInteger, pixel_w As UInteger, pixel_h As UInteger, Optional full_screen As Boolean = False, Optional vsync As Boolean = False) As RCode
+Public Function Construct(screen_w As UInteger, screen_h As UInteger, pixel_w As UInteger, pixel_h As UInteger, Optional full_screen As Boolean = False, Optional vsync As Boolean = False, Optional cohesion As Boolean = False, Optional real_window As Boolean = False) As RCode
 ```
 Initializes the engine with screen dimensions and pixel scaling.
 
@@ -25,6 +25,8 @@ Initializes the engine with screen dimensions and pixel scaling.
 - `pixel_h`: Pixel height scaling
 - `full_screen`: Whether to run in fullscreen mode
 - `vsync`: Whether to enable VSync
+- `cohesion`: When the window is resized, scale the picture by whole numbers of window pixels only (every engine pixel the same size; the rest is border) instead of stretching it to fit
+- `real_window`: Make the screen exactly as big as the window, one pixel to one, and follow the window when it is resized (the pixel size then only says how big the window starts: 240 by 135 at 4 by 4 starts as a 960 by 540 screen). The screen changes size between frames, so `ScreenWidth` and `ScreenHeight` stay put during one `OnUserUpdate`
 
 **Returns:** `RCode.Ok` on success, `RCode.Fail` on failure
 

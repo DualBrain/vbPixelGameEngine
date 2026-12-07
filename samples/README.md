@@ -34,6 +34,7 @@ New to the library? Go through these in order. Each program is short, and the co
 | `QuadTreeDemo` | QuadTree: thousands of drifting squares, the ones inside the mouse's search area found by a tree and by a plain loop, with the time of each |
 | `LayerListDemo` | Container.SingleSelection: a layers panel with one layer selected, moved up and down, added and removed |
 | `OrbitCameraDemo` | The Hardware3D helpers: a grid of textured cubes seen through an orbit or first person camera, the cube and floor point under the mouse found with a ray |
+| `WindowModeDemo` | Construct's cohesion and real window options (start it with `cohesion` or `real`, then resize the window) |
 | `NetworkDemo` | A chat over the Network extension (a console program: run it with no arguments for a server and two clients in one program) |
 
 ## 3. Whole games

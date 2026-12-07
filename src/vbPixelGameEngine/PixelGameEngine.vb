@@ -29,6 +29,9 @@ Partial Public MustInherit Class PixelGameEngine
   Private m_pixelHeight As Integer
   Private m_fullScreen As Boolean
   Private m_enableVSYNC As Boolean
+  Private m_cohesion As Boolean
+  Private m_realWindow As Boolean
+  Private m_resizeRequested As Boolean
   Private m_pixelX As Single
   Private m_pixelY As Single
   Private m_defaultDrawTarget As Sprite
@@ -369,8 +372,17 @@ Partial Public MustInherit Class PixelGameEngine
     Return Construct(screenW, screenH, 1, 1, fullScreen, vsync)
   End Function
 
-  Public Overloads Function Construct(screenW As Integer, screenH As Integer, pixelW As Integer, pixelH As Integer, Optional fullScreen As Boolean = False, Optional vsync As Boolean = False) As Boolean 'RCode
+  ''' <summary>
+  ''' Sets the size of the screen (in engine pixels), of each pixel (in window pixels) and a few options. Two more are for 2.x programs:
+  ''' <paramref name="cohesion"/> keeps every engine pixel the same whole number of window pixels across when the window is resized
+  ''' (the picture is then smaller than the window, with a border, instead of stretched to fit); <paramref name="realWindow"/> makes the
+  ''' screen exactly as big as the window, one pixel to one, and follows the window when it is resized (the pixel size you give is
+  ''' taken as a way to say how big the window starts: a 240 by 135 screen of 4 by 4 pixels is a 960 by 540 screen).
+  ''' </summary>
+  Public Overloads Function Construct(screenW As Integer, screenH As Integer, pixelW As Integer, pixelH As Integer, Optional fullScreen As Boolean = False, Optional vsync As Boolean = False, Optional cohesion As Boolean = False, Optional realWindow As Boolean = False) As Boolean 'RCode
 
+    m_cohesion = cohesion
+    m_realWindow = realWindow
     m_screenWidth = screenW
     m_screenHeight = screenH
     m_pixelWidth = pixelW
@@ -403,6 +415,8 @@ Partial Public MustInherit Class PixelGameEngine
     m_screenWidth = w
     m_screenHeight = h
     m_defaultDrawTarget = New Sprite(m_screenWidth, m_screenHeight)
+    m_pixelX = 2.0F / m_screenWidth
+    m_pixelY = 2.0F / m_screenHeight
     ResetLayers()
     SetDrawTarget(Nothing)
 
@@ -465,6 +479,19 @@ Partial Public MustInherit Class PixelGameEngine
     m_renderer = chosen.CreateRenderer()
 
     If Not m_platform.ApplicationStartUp(Me) Then m_deviceFailed = True : Return RCode.Fail
+
+    If m_realWindow Then
+      ' The screen is the window, a pixel to a pixel: what was asked for becomes the size of the window to begin with
+      m_screenWidth *= m_pixelWidth
+      m_screenHeight *= m_pixelHeight
+      m_pixelWidth = 1
+      m_pixelHeight = 1
+      m_pixelX = 2.0F / m_screenWidth
+      m_pixelY = 2.0F / m_screenHeight
+      m_defaultDrawTarget = New Sprite(m_screenWidth, m_screenHeight)
+      ResetLayers()
+      SetDrawTarget(Nothing)
+    End If
 
     Dim width = m_screenWidth * m_pixelWidth
     Dim height = m_screenHeight * m_pixelHeight
@@ -2049,6 +2076,25 @@ next4:
 
   Private Sub Pge_UpdateViewport()
 
+    If m_realWindow Then
+      ' The picture is the whole window
+      m_viewW = m_windowWidth
+      m_viewH = m_windowHeight
+      m_viewX = 0
+      m_viewY = 0
+      Return
+    End If
+
+    If m_cohesion Then
+      ' A whole number of window pixels to each engine pixel, the same across and down; the rest of the window is border
+      Dim k = Math.Max(1, Math.Min(m_windowWidth \ Math.Max(1, m_screenWidth), m_windowHeight \ Math.Max(1, m_screenHeight)))
+      m_viewW = k * m_screenWidth
+      m_viewH = k * m_screenHeight
+      m_viewX = (m_windowWidth - m_viewW) \ 2
+      m_viewY = (m_windowHeight - m_viewH) \ 2
+      Return
+    End If
+
     Dim ww = m_screenWidth * m_pixelWidth
     Dim wh = m_screenHeight * m_pixelHeight
     Dim wasp = CSng(ww / wh)
@@ -2069,6 +2115,8 @@ next4:
   Private Sub Pge_UpdateWindowSize(x As Integer, y As Integer)
     m_windowWidth = x
     m_windowHeight = y
+    ' A real window: the screen follows it, but between frames, not under the program's feet
+    If m_realWindow AndAlso x > 0 AndAlso y > 0 AndAlso (x <> m_screenWidth OrElse y <> m_screenHeight) Then m_resizeRequested = True
     Pge_UpdateViewport()
   End Sub
 
@@ -2344,6 +2392,11 @@ next4:
 
     m_platform.SetWindowTitle(title)
 
+  End If
+
+  If m_resizeRequested Then
+    m_resizeRequested = False
+    If m_windowWidth > 0 AndAlso m_windowHeight > 0 Then SetScreenSize(m_windowWidth, m_windowHeight)
   End If
 
     ' The user asked to stop: let them free resources if they have overridden the destroy function
