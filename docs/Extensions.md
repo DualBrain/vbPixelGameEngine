@@ -152,6 +152,28 @@ Hierarchical 2D wireframe models (port of olcPGEX_Wireframe v1.0).
 - `IWireRenderer` - what `DrawModel` draws through (a plain engine overload is provided)
 - `MeshCircle`, `MeshRectangle`, `MeshGear` - outline factories
 
+### TransformedView
+A pannable, zoomable view of a world (port of olcPGEX_TransformedView v1.10). You draw in world units; the view turns them into screen pixels (`screen = (world - offset) * scale`).
+
+**Key Types:**
+- `TransformedView` - `Initialise(viewArea[, pixelScale])`, `HandlePanAndZoom` (pan with a mouse button, zoom with the wheel, once a frame), `ZoomAtScreenPos`, `SetZoom`, `SetWorldOffset`, `SetWorldScale`, `SetScaleExtents` with `EnableScaleClamp`, `WorldToScreen`, `ScreenToWorld`, `ScaleToWorld`, `ScaleToScreen`, `IsPointVisible`, `IsRectVisible`, `GetWorldTL`, `GetWorldBR`
+- Drawing in world units: `Draw`, `DrawLine`, `DrawCircle`, `FillCircle`, `DrawRect`, `FillRect`, `DrawTriangle`, `FillTriangle`, `DrawSprite`, `DrawPartialSprite` (sampled for each screen pixel, and only the visible part), `DrawString`, and every decal call (`DrawDecal`, `DrawPartialDecal`, `DrawRotatedDecal`, `DrawWarpedDecal`, `DrawStringDecal`, `FillRectDecal`, `DrawPolygonDecal` and the rest)
+- `TileTransformedView` - a view where one world unit is one tile: `GetTopLeftTile`, `GetBottomRightTile`, `GetVisibleTiles`, `GetTileUnderScreenPos`, `GetTileOffset`
+- It implements `Wireframe.IWireRenderer`, so `Wireframe` models can be drawn through a view
+
+The shader overloads of the original are not ported (there is no Shaders extension). A color left out is white. `DrawSprite` and `DrawPartialSprite` also accept `flip`. See the `TransformedViewDemo` sample.
+
+```vb
+Dim view As New TileTransformedView(New Vi2d(ScreenWidth, ScreenHeight), New Vi2d(16, 16))
+' In OnUserUpdate
+view.HandlePanAndZoom(1) ' right button pans
+For y = view.GetTopLeftTile().y To view.GetBottomRightTile().y
+  For x = view.GetTopLeftTile().x To view.GetBottomRightTile().x
+    view.FillRectDecal(New Vf2d(x, y), New Vf2d(1, 1), TileColor(x, y))
+  Next
+Next
+```
+
 ### Gfx3D
 A software 3D pipeline (port of olcPGEX_Graphics3D).
 

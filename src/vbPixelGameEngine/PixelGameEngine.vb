@@ -1641,6 +1641,13 @@ next4:
     End Get
   End Property
 
+  ''' <summary>The function of the custom pixel mode (Nothing when none was set); lets an extension put the mode back after changing it.</summary>
+  Friend ReadOnly Property PixelModeFunction As PixelModeDelegate
+    Get
+      Return funcPixelMode
+    End Get
+  End Property
+
   Public Sub SetPixelMode(pixelMode As PixelModeDelegate)
     funcPixelMode = pixelMode
     m_pixelMode = Pixel.Mode.Custom

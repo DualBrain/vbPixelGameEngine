@@ -23,6 +23,7 @@ New to the library? Go through these in order. Each program is short, and the co
 | `ModDemo`, `Mp3Demo` | Tracker modules and MP3s (`Mp3Demo` shows how to add a format the sound engine lacks) |
 | `PopUpMenuDemo`, `QuickGuiDemo` | Menus, and every QuickGui control in one window |
 | `WireframeDemo` | Hierarchical wireframe models |
+| `TransformedViewDemo` | A map you can pan and zoom, with `TileTransformedView` |
 | `NetworkDemo` | A chat over the Network extension (a console program: run it with no arguments for a server and two clients in one program) |
 
 ## 3. Whole games
