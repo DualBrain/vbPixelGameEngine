@@ -269,7 +269,7 @@ A software 3D pipeline (port of olcPGEX_Graphics3D).
 - `PipeLine` - `SetProjection`, `SetCamera`, `SetTransform`, `SetTexture`, `SetLightSource` and `Render` (also `RenderLine` and `RenderCircleXZ`); `RenderFlags` selects wireframe, textured or flat rendering
 - `Vec3d`, `Mat4x4`, `Triangle`, `Math` - Vector and matrix types (`Mat_*` and `Vec_*` functions)
 
-See the `36 - CarCrimeCity1` and `40 - CarCrimeCity2` samples.
+See the `CarCrimeCity1` and `CarCrimeCity2` samples in the Examples repository.
 
 ### QuickGUI
 Simple GUI controls (port of olcPGEX_QuickGUI).

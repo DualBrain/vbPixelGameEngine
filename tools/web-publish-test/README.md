@@ -6,7 +6,7 @@ In everyday work, `dotnet run` in a web project (the ones on the `Microsoft.NET.
 
 ```
 play.cmd samples\games\SotB\Web\SotB.Web.vbproj        (Windows)
-./play.sh samples/games/SotB/Web/SotB.Web.vbproj       (Linux, macOS)
+./play.sh <path to a web sample project>       (Linux, macOS)
 ```
 
 It publishes to `bin/play` here (ignored by git), then serves it with `serve.py` (Python 3; sends the `.br` and `.gz` files with the right headers and turns caching off, so a test always sees the latest build) on `http://127.0.0.1:5190/` (a second argument changes the port) and opens it. The published `wwwroot` folder is plain static files that any static web host can serve.
