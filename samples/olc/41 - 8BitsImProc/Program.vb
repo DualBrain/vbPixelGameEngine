@@ -299,8 +299,8 @@ Friend Class ImageProcessing
       Case Algorithm.Adaptive
 
         ' Respond to user input
-        If GetKey(Key.Z).Pressed Then m_adaptiveBias -= 0.1F * elapsedTime
-        If GetKey(Key.X).Pressed Then m_adaptiveBias += 0.1F * elapsedTime
+        If GetKey(Key.Z).Held Then m_adaptiveBias -= 0.1F * elapsedTime
+        If GetKey(Key.X).Held Then m_adaptiveBias += 0.1F * elapsedTime
         If m_adaptiveBias > 1.5F Then m_adaptiveBias = 1.5F
         If m_adaptiveBias < 0.5F Then m_adaptiveBias = 0.5F
 

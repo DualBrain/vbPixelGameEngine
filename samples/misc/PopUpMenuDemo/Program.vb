@@ -66,10 +66,10 @@ Friend Class PopUpMenuDemo
 
   Protected Overrides Function OnUserUpdate(elapsedTime As Single) As Boolean
 
-    If GetKey(Key.UP).Pressed Then m_manager.OnUp()
-    If GetKey(Key.DOWN).Pressed Then m_manager.OnDown()
-    If GetKey(Key.LEFT).Pressed Then m_manager.OnLeft()
-    If GetKey(Key.RIGHT).Pressed Then m_manager.OnRight()
+    If KeyRepeated(Key.UP) Then m_manager.OnUp()
+    If KeyRepeated(Key.DOWN) Then m_manager.OnDown()
+    If KeyRepeated(Key.LEFT) Then m_manager.OnLeft()
+    If KeyRepeated(Key.RIGHT) Then m_manager.OnRight()
     If GetKey(Key.Z).Pressed Then m_manager.OnBack()
     If GetKey(Key.TAB).Pressed AndAlso Not m_manager.IsOpen Then m_manager.Open(m_menu)
 

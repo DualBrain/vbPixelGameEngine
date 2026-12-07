@@ -302,8 +302,8 @@ Friend Class ModDemo
   Private Sub HandleKeys()
 
     If GetKey(Key.SPACE).Pressed Then TogglePause()
-    If GetKey(Key.RIGHT).Pressed Then Skip(True)
-    If GetKey(Key.LEFT).Pressed Then Skip(False)
+    If KeyRepeated(Key.RIGHT) Then Skip(True)
+    If KeyRepeated(Key.LEFT) Then Skip(False)
     If GetKey(Key.I).Pressed Then m_interpolate = Not m_interpolate : ApplySettings()
     If GetKey(Key.S).Pressed Then m_separation = (m_separation + 1) Mod Separations.Length : ApplySettings()
     If GetKey(Key.N).Pressed Then m_ntsc = Not m_ntsc : ApplySettings()
@@ -312,8 +312,8 @@ Friend Class ModDemo
       If GetKey(CType(Key.K1 + c, Key)).Pressed AndAlso m_player IsNot Nothing Then m_player.ChannelMuted(c) = Not m_player.ChannelMuted(c)
     Next
 
-    If GetKey(Key.DOWN).Pressed AndAlso m_sel < m_files.Count - 1 Then m_sel += 1 : ShowRow(m_sel)
-    If GetKey(Key.UP).Pressed AndAlso m_sel > 0 Then m_sel -= 1 : ShowRow(m_sel)
+    If KeyRepeated(Key.DOWN) AndAlso m_sel < m_files.Count - 1 Then m_sel += 1 : ShowRow(m_sel)
+    If KeyRepeated(Key.UP) AndAlso m_sel > 0 Then m_sel -= 1 : ShowRow(m_sel)
     If GetKey(Key.ENTER).Pressed Then PlayIndex(m_sel)
     If GetKey(Key.DEL).Pressed Then RemoveSelected()
     If GetKey(Key.A).Pressed Then Say("Drop modules on the window")

@@ -63,8 +63,8 @@ Friend NotInheritable Class QuadTreeDemo
   Protected Overrides Function OnUserUpdate(elapsedTime As Single) As Boolean
     If GetKey(Key.ESCAPE).Pressed Then Return False
     If GetKey(Key.T).Pressed Then m_useTree = Not m_useTree
-    If GetKey(Key.UP).Pressed Then AddMovers(1000)
-    If GetKey(Key.DOWN).Pressed AndAlso m_movers.Count >= 1000 Then
+    If KeyRepeated(Key.UP) Then AddMovers(1000)
+    If KeyRepeated(Key.DOWN) AndAlso m_movers.Count >= 1000 Then
       For i = 1 To 1000
         Dim last = m_movers(m_movers.Count - 1)
         m_tree.Remove(last.Entry)

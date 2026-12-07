@@ -166,6 +166,13 @@ Friend Module BehaviorTests
              End Sub)
     Check("behavior: a held key is Pressed for one frame only", pressedFrames = 1)
     Check("behavior: a held key repeats in the press list after a delay", repeats >= 1)
+    Dim repeated = 0
+    RunInput(8, Sub(host, n) If n = 1 Then host.UpdateKey(PixelGameEngine.Key.A, True),
+             Sub(g, n)
+               If g.KeyRepeated(PixelGameEngine.Key.A) Then repeated += 1
+               Threading.Thread.Sleep(90)
+             End Sub)
+    Check("behavior: KeyRepeated is true on the press and again on repeats", repeated >= 2)
   End Sub
 
 End Module

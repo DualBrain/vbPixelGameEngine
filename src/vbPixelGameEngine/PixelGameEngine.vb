@@ -756,6 +756,11 @@ Partial Public MustInherit Class PixelGameEngine
     Return m_keyPressCache
   End Function
 
+  ''' <summary>True for the frame a key is pressed and again each time it repeats while held (after about 0.275 seconds, then every 0.075). Use it for things that should keep stepping while a key is held, such as moving through a list; <c>GetKey(k).Pressed</c> is true once only.</summary>
+  Public Function KeyRepeated(k As Key) As Boolean
+    Return m_keyPressCache.Contains(k)
+  End Function
+
   ''' <summary>
   ''' The text a key types: with <paramref name="shift"/>, or else <paramref name="ctrl"/>, or else <paramref name="alt"/> held (as in
   ''' olcPixelGameEngine 2.x, where the letters keep their plain form with ctrl or alt). An empty string for a key with no text. Text entry's

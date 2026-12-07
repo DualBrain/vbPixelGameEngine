@@ -75,7 +75,7 @@ Friend Class ShaderDemo
     m_time += elapsedTime
     Dim n = m_effects.Count
     If GetKey(Key.SPACE).Pressed Then m_current = (m_current + 1) Mod n
-    Dim step1 = If(GetKey(Key.UP).Pressed, 1, If(GetKey(Key.DOWN).Pressed, -1, 0))
+    Dim step1 = If(KeyRepeated(Key.UP), 1, If(KeyRepeated(Key.DOWN), -1, 0))
 
     Dim item = m_effects(m_current)
     Select Case item.Name

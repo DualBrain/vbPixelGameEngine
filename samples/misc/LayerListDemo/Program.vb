@@ -35,10 +35,10 @@ Friend NotInheritable Class LayerListDemo
     If GetKey(Key.ESCAPE).Pressed Then Return False
     Dim shift = GetKey(Key.SHIFT).Held
     ' "Up" is toward the end of the list, which is drawn at the top
-    If GetKey(Key.UP).Pressed Then
+    If KeyRepeated(Key.UP) Then
       If shift Then m_layers.MoveUp() Else m_layers.Select(m_layers.Selection + 1)
     End If
-    If GetKey(Key.DOWN).Pressed Then
+    If KeyRepeated(Key.DOWN) Then
       If shift Then m_layers.MoveDown() Else m_layers.Select(m_layers.Selection - 1)
     End If
     If GetKey(Key.N).Pressed Then
