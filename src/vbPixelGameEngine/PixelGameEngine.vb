@@ -867,6 +867,13 @@ Partial Public MustInherit Class PixelGameEngine
                                      Return CInt(pattern And 1) <> 0
                                    End Function)
 
+    ' As in 2.x, the line is first cut to the draw target (the steps below then run on the cut ends)
+    Dim c1 = New Vi2d(x1, y1)
+    Dim c2 = New Vi2d(x2, y2)
+    If Not ClipLineToDrawTarget(c1, c2) Then Return
+    x1 = c1.x : y1 = c1.y
+    x2 = c2.x : y2 = c2.y
+
     ' straight line idea by gurkanctn
     If dx = 0 Then ' Line is vertical
       If y2 < y1 Then Swap(y1, y2)
@@ -976,20 +983,31 @@ Partial Public MustInherit Class PixelGameEngine
 
   Public Sub DrawCircle(x As Integer, y As Integer, radius As Integer, p As Pixel, Optional mask As Byte = &HFF)
 
+    ' As in 2.x: nothing if it is wholly off the draw target, a single pixel for a radius of 0, and no point drawn twice
+    If radius < 0 OrElse x < -radius OrElse y < -radius OrElse x - GetDrawTargetWidth > radius OrElse y - GetDrawTargetHeight > radius Then Return
+
+    If radius = 0 Then
+      Draw(x, y, p)
+      Return
+    End If
+
     Dim x0 = 0
     Dim y0 = radius
     Dim d = 3 - 2 * radius
-    If radius = 0 Then Return
 
     While y0 >= x0 ' only formulate 1/8 of circle
+      ' The even octants
       If (mask And &H1) <> 0 Then Draw(x + x0, y - y0, p)
-      If (mask And &H2) <> 0 Then Draw(x + y0, y - x0, p)
       If (mask And &H4) <> 0 Then Draw(x + y0, y + x0, p)
-      If (mask And &H8) <> 0 Then Draw(x + x0, y + y0, p)
       If (mask And &H10) <> 0 Then Draw(x - x0, y + y0, p)
-      If (mask And &H20) <> 0 Then Draw(x - y0, y + x0, p)
       If (mask And &H40) <> 0 Then Draw(x - y0, y - x0, p)
-      If (mask And &H80) <> 0 Then Draw(x - x0, y - y0, p)
+      ' The odd ones, except where they would land on a point already drawn
+      If x0 <> 0 AndAlso x0 <> y0 Then
+        If (mask And &H2) <> 0 Then Draw(x + y0, y - x0, p)
+        If (mask And &H8) <> 0 Then Draw(x + x0, y + y0, p)
+        If (mask And &H20) <> 0 Then Draw(x - y0, y + x0, p)
+        If (mask And &H80) <> 0 Then Draw(x - x0, y - y0, p)
+      End If
       If d < 0 Then
         d += 4 * x0 + 6 : x0 += 1
       Else
@@ -1049,10 +1067,17 @@ Partial Public MustInherit Class PixelGameEngine
 
   Public Sub FillCircle(x As Integer, y As Integer, radius As Integer, p As Pixel)
 
+    ' As in 2.x: nothing if wholly off the draw target, one pixel for a radius of 0, and no row drawn twice
+    If radius < 0 OrElse x < -radius OrElse y < -radius OrElse x - GetDrawTargetWidth > radius OrElse y - GetDrawTargetHeight > radius Then Return
+
+    If radius = 0 Then
+      Draw(x, y, p)
+      Return
+    End If
+
     Dim x0 = 0
     Dim y0 = radius
     Dim d = 3 - 2 * radius
-    If radius = 0 Then Return
 
     Dim drawLine = Sub(sx As Integer, ex As Integer, ny As Integer)
                      For i = sx To ex
@@ -1061,19 +1086,20 @@ Partial Public MustInherit Class PixelGameEngine
                    End Sub
 
     While y0 >= x0
-      drawLine(x - x0, x + x0, y - y0)
       drawLine(x - y0, x + y0, y - x0)
-      drawLine(x - x0, x + x0, y + y0)
-      drawLine(x - y0, x + y0, y + x0)
+      If x0 > 0 Then drawLine(x - y0, x + y0, y + x0)
       If d < 0 Then
         d += 4 * x0 + 6 : x0 += 1
       Else
+        If x0 <> y0 Then
+          drawLine(x - x0, x + x0, y - y0)
+          drawLine(x - x0, x + x0, y + y0)
+        End If
         d += 4 * (x0 - y0) + 10 : x0 += 1 : y0 -= 1
       End If
     End While
 
   End Sub
-
   Public Sub DrawRect(pos As Vi2d, size As Vi2d)
     DrawRect(pos.x, pos.y, size.x, size.y, Presets.White)
   End Sub
@@ -1510,6 +1536,12 @@ next4:
 
   End Sub
 
+  ' Where a character is in the built in font (its sheet holds the characters from the space to ~, 96 of them), or -1 if it is not there
+  Private Shared Function GlyphIndex(c As Char) As Integer
+    Dim code = AscW(c) - 32
+    Return If(code >= 0 AndAlso code < 96, code, -1)
+  End Function
+
   Public Function GetTextSize(text As String) As Vi2d
     Dim size = New Vi2d(0, 1)
     Dim pos = New Vi2d(0, 1)
@@ -1554,21 +1586,28 @@ next4:
     Dim sy = 0
     Dim m = m_pixelMode
 
-    'If m <> Pixel.Custom Then
-    If col.A <> 255 Then
-      SetPixelMode(Pixel.Mode.Alpha)
-    Else
-      SetPixelMode(Pixel.Mode.Mask)
+    ' (a custom pixel mode is left alone, as in 2.x, so text can go through a "shader")
+    If m <> Pixel.Mode.Custom Then
+      If col.A <> 255 Then
+        SetPixelMode(Pixel.Mode.Alpha)
+      Else
+        SetPixelMode(Pixel.Mode.Mask)
+      End If
     End If
-    'End If
 
     For Each c In text
       If c = vbLf Then
         sx = 0
         sy += 8 * scale
+      ElseIf c = vbTab Then
+        sx += 8 * m_tabSizeInSpaces * scale
+      ElseIf GlyphIndex(c) < 0 Then
+        ' Not a character of the built in font: nothing is drawn, but it takes the room of one
+        sx += 8 * scale
       Else
-        Dim ox = (Asc(c) - 32) Mod 16
-        Dim oy = (Asc(c) - 32) \ 16
+        Dim glyph = GlyphIndex(c)
+        Dim ox = glyph Mod 16
+        Dim oy = glyph \ 16
         If scale > 1 Then
           For i = 0 To 7
             For j = 0 To 7
@@ -1609,7 +1648,7 @@ next4:
       ElseIf c = vbTab Then
         pos.x += m_tabSizeInSpaces * 8
       Else
-        pos.x += m_fontSpacing(AscW(c) - 32).y
+        pos.x += m_fontSpacing(Math.Max(0, GlyphIndex(c))).y
       End If
       size.x = Math.Max(size.x, pos.x)
       size.y = Math.Max(size.y, pos.y)
@@ -1632,13 +1671,14 @@ next4:
     Dim sy = 0
     Dim m = m_pixelMode
 
-    'If m <> Pixel.Custom Then
-    If col.A <> 255 Then
-      SetPixelMode(Pixel.Mode.Alpha)
-    Else
-      SetPixelMode(Pixel.Mode.Mask)
+    ' (a custom pixel mode is left alone, as in 2.x, so text can go through a "shader")
+    If m <> Pixel.Mode.Custom Then
+      If col.A <> 255 Then
+        SetPixelMode(Pixel.Mode.Alpha)
+      Else
+        SetPixelMode(Pixel.Mode.Mask)
+      End If
     End If
-    'End If
 
     For Each c In text
       If c = vbLf Then
@@ -1647,7 +1687,7 @@ next4:
       ElseIf c = vbTab Then
         sx += 8 * m_tabSizeInSpaces * scale
       Else
-        Dim ch = (Asc(c) - 32)
+        Dim ch = Math.Max(0, GlyphIndex(c))    ' not a character of the font: a space
         Dim ox = ch Mod 16
         Dim oy = ch \ 16
         If scale > 1 Then

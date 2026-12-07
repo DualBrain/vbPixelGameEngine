@@ -37,6 +37,7 @@ Friend Module Program
 
     Console.WriteLine("== Window modes")
     WindowModeTests.Run()
+    BehaviorTests.Run()
 
     Console.WriteLine("== Hardware3D utility")
     Hardware3DUtilityTests.Run()

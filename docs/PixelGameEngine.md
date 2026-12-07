@@ -229,6 +229,8 @@ Draw a line between two points.
 - `p`: Color
 - `pattern`: Bit pattern for dashed lines
 
+As in olcPixelGameEngine 2.x, the line is clipped to the draw target first, so a line that runs off the edge ends at the edge. (1.24 drew the whole line and dropped the pixels outside, which put a clipped diagonal on slightly different pixels.)
+
 ### DrawCircle / FillCircle
 ```vb
 Public Sub DrawCircle(x As Integer, y As Integer, radius As Integer, p As Pixel, Optional mask As Byte = &HFF)
@@ -241,7 +243,7 @@ Draw or fill circles.
 **Parameters:**
 - `x`, `y`: Center position
 - `pos`: Center vector
-- `radius`: Circle radius
+- `radius`: Circle radius (0 is a single pixel; a circle wholly off the draw target draws nothing, and no point is drawn twice, which matters in alpha mode)
 - `p`: Color
 - `mask`: Octant mask for partial circles
 
