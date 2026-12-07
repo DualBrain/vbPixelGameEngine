@@ -66,6 +66,19 @@ Friend Module BehaviorTests
             modeKept = g.GetPixelMode = Pixel.Mode.Custom
           End Sub)
     Check("behavior: DrawString leaves a custom pixel mode alone", modeKept)
+
+    ' Sprites: a scale of 0 draws at normal size, as in the original
+    Dim spr As New Sprite(3, 2)
+    For y = 0 To 1
+      For x = 0 To 2
+        spr.SetPixel(x, y, Presets.White)
+      Next
+    Next
+    Dim z = Frame(Sub(g) g.DrawSprite(5, 5, spr, 0))
+    Dim o = Frame(Sub(g) g.DrawSprite(5, 5, spr, 1))
+    Check("behavior: DrawSprite with scale 0 draws at normal size", Count(z) = 6 AndAlso Count(o) = 6)
+    Dim zp = Frame(Sub(g) g.DrawPartialSprite(5, 5, spr, 0, 0, 3, 2, 0, Sprite.Flip.Horizontal))
+    Check("behavior: DrawPartialSprite with scale 0 draws at normal size", Count(zp) = 6)
   End Sub
 
 End Module

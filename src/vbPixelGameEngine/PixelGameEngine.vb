@@ -1449,7 +1449,8 @@ next4:
   ''' <summary>Draws a sprite, <paramref name="scale"/> times bigger, and mirrored when <paramref name="flip"/> says so.</summary>
   Public Sub DrawSprite(x As Integer, y As Integer, sprite As Sprite, Optional scale As Integer = 1, Optional flip As Sprite.Flip = Sprite.Flip.None)
 
-    If sprite Is Nothing OrElse m_drawTarget Is Nothing OrElse scale < 1 Then Return
+    If sprite Is Nothing OrElse m_drawTarget Is Nothing Then Return
+    If scale < 1 Then scale = 1 ' a scale of 0 draws at normal size, as in the original
 
     ' Only the part of the sprite that lands on the draw target matters. A sprite can be far bigger than the screen (a scrolling
     ' background, say), and looping over all of it for every frame would cost far more than drawing what shows.
