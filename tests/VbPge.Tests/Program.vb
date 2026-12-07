@@ -1,0 +1,31 @@
+Imports VbPixelGameEngine
+
+' Tests for vbPixelGameEngine. Run from the repository root:
+'
+'   dotnet run --project tests/VbPge.Tests            the tests that need no window or graphics card
+'   dotnet run --project tests/VbPge.Tests -- --gpu   also the ones that open a window on the OpenGL 3.3 backend (shaders, GPU decals)
+'
+' The exit code is 0 when everything that ran passed.
+Friend Module Program
+
+  Function Main(args As String()) As Integer
+    Dim gpu = args.Contains("--gpu")
+
+    Console.WriteLine("== TransformedView")
+    TransformedViewTests.Run()
+
+    If gpu Then
+      Console.WriteLine("== Shaders (OpenGL 3.3)")
+      ShaderTests.Run()
+      Console.WriteLine("== GPU decals against software decals (OpenGL 3.3)")
+      GpuDecalTests.Run()
+    Else
+      Harness.Skip("Shaders and GPU decals", "add --gpu to run these; they open a window")
+    End If
+
+    Console.WriteLine()
+    Console.WriteLine("{0} passed, {1} failed, {2} skipped", Harness.Passed, Harness.Failures, Harness.Skipped)
+    Return If(Harness.Failures = 0, 0, 1)
+  End Function
+
+End Module

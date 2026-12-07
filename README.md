@@ -42,3 +42,12 @@ Please reach out to me on Discord:
 ## Documentation
 
 Please see [wiki](https://github.com/DualBrain/vbPixelGameEngine/wiki).
+
+## Tests
+
+`tests/VbPge.Tests` checks the extensions and decals, headless, and, with `--gpu`, shaders and GPU decals in a window on the OpenGL 3.3 backend:
+
+```
+dotnet run --project tests/VbPge.Tests
+dotnet run --project tests/VbPge.Tests -- --gpu
+```

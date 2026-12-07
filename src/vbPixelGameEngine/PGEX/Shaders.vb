@@ -150,11 +150,14 @@ End Class
 
 ''' <summary>A compiled effect, made by <see cref="Shade.MakeEffect"/>. Check <see cref="IsOK"/> before using it: <see cref="GetStatus"/> holds what the compiler said.</summary>
 Public NotInheritable Class Effect
+  Implements IDisposable
 
   Friend ProgramId As UInteger
   Friend VertexId As UInteger
   Friend PixelId As UInteger
   Friend InputSlots As Integer
+  Friend Owner As Shade
+  Friend Generation As Integer
   Friend TargetSlots As Integer
   Friend ReadOnly Uniforms As New Dictionary(Of String, Object)
   Private ReadOnly m_status As New StringBuilder
@@ -196,11 +199,17 @@ Public NotInheritable Class Effect
     Uniforms(name) = value
   End Sub
 
+  ''' <summary>Frees the effect's program on the graphics card. Call it on the thread that runs the game (<c>OnUserCreate</c> and <c>OnUserUpdate</c>), or let it go when the game ends, which frees everything.</summary>
+  Public Sub Dispose() Implements IDisposable.Dispose
+    Owner?.Release(Me)
+  End Sub
+
 End Class
 
 ''' <summary>Draws decals into decals through an <see cref="Effect"/>, on the GPU. Needs the OpenGL 3.3 backend; see the notes at the top of this file.</summary>
 Public Class Shade
   Inherits PgeX
+  Implements IDisposable
 
   Private Const GL_TEXTURE_2D As UInteger = &HDE1
   Private Const GL_TEXTURE0 As UInteger = &H84C0
@@ -290,6 +299,11 @@ Public Class Shade
   Private m_framebufferTexture2D As FramebufferTextureFn
   Private m_drawBuffers As DrawBuffersFn
   Private m_activeTexture As ActiveTextureFn
+  Private m_deleteProgram As ObjectFn
+  Private m_deleteShader As ObjectFn
+  Private m_deleteBuffers As GenFn
+  Private m_deleteVertexArrays As GenFn
+  Private m_deleteFramebuffers As GenFn
 
   Private Structure Slot
     Public InUse As Boolean
@@ -311,6 +325,8 @@ Public Class Shade
   Private m_vertices(FloatsPerVertex * 256 - 1) As Single
   Private m_dummy As Decal
   Private m_active As Boolean
+  Private m_thread As Integer
+  Private m_generation As Integer
 
   ''' <summary>True when the game is running on a backend that can run shaders (the OpenGL 3.3 one). Only meaningful once <c>Start</c> has chosen it.</summary>
   Public Shared ReadOnly Property IsSupported As Boolean
@@ -321,12 +337,32 @@ Public Class Shade
 
 #Region "Setting up"
 
+  ' The OpenGL objects belong to the context of the thread that runs the game, and to the engine run that made it
   Private Sub EnsureReady()
-    If m_ready Then Return
-    m_host = TryCast(If(Pge Is Nothing, Nothing, Pge.ActiveRenderer), IGlHost)
+    Dim renderer = If(Pge Is Nothing, Nothing, Pge.ActiveRenderer)
+    If renderer Is Nothing Then
+      Throw New InvalidOperationException("Shade can be used once the game is running: from OnUserCreate on.")
+    End If
+    If m_ready Then
+      If Not ReferenceEquals(renderer, m_host) Then
+        ' A new run of the engine (or another backend): the old objects died with their context, and effects made then are no use
+        m_ready = False
+        m_active = False
+        m_generation += 1
+        Array.Clear(m_targets, 0, m_targets.Length)
+        Array.Clear(m_sources, 0, m_sources.Length)
+      Else
+        If Environment.CurrentManagedThreadId <> m_thread Then
+          Throw New InvalidOperationException("Shade must be used on the thread that runs the game (OnUserCreate and OnUserUpdate): OpenGL belongs to that thread.")
+        End If
+        Return
+      End If
+    End If
+    m_host = TryCast(renderer, IGlHost)
     If m_host Is Nothing Then
       Throw New InvalidOperationException("Shade needs the OpenGL 3.3 backend, which is not the one running. Set PixelGameEngine.Backend = Backend.Find(""gl33"") before Start, or set the VBPGE_BACKEND environment variable to gl33.")
     End If
+    m_thread = Environment.CurrentManagedThreadId
 
     m_createShader = Load(Of CreateShaderFn)("glCreateShader")
     m_shaderSource = Load(Of ShaderSourceFn)("glShaderSource")
@@ -356,6 +392,11 @@ Public Class Shade
     m_framebufferTexture2D = Load(Of FramebufferTextureFn)("glFramebufferTexture2D")
     m_drawBuffers = Load(Of DrawBuffersFn)("glDrawBuffers")
     m_activeTexture = Load(Of ActiveTextureFn)("glActiveTexture")
+    m_deleteProgram = Load(Of ObjectFn)("glDeleteProgram")
+    m_deleteShader = Load(Of ObjectFn)("glDeleteShader")
+    m_deleteBuffers = Load(Of GenFn)("glDeleteBuffers")
+    m_deleteVertexArrays = Load(Of GenFn)("glDeleteVertexArrays")
+    m_deleteFramebuffers = Load(Of GenFn)("glDeleteFramebuffers")
 
     ' The frame buffer that stands for "the target decals", and the vertex stream shared by every shape
     m_genFramebuffers(1, m_framebuffer)
@@ -421,6 +462,8 @@ Public Class Shade
     pixel.Append(config.PixelSource)
 
     Dim effect = ConstructShader(vertex.ToString(), pixel.ToString())
+    effect.Owner = Me
+    effect.Generation = m_generation
     effect.InputSlots = config.Inputs
     effect.TargetSlots = config.Outputs
     Return effect
@@ -509,6 +552,7 @@ Public Class Shade
   Public Function Start(effect As Effect) As Integer
     EnsureReady()
     If effect Is Nothing OrElse Not effect.IsOK() OrElse effect.ProgramId = 0 Then Return -1
+    If effect.Generation <> m_generation Then Return -4 ' made for an earlier run of the engine
     If effect.TargetSlots < 1 OrElse effect.TargetSlots > MaxSlots Then Return -1
     For i = 0 To effect.TargetSlots - 1
       If Not m_targets(i).InUse Then Return -2
@@ -579,6 +623,37 @@ Public Class Shade
       pixels.Free()
     End Try
     m_host.RestoreState()
+  End Sub
+
+#End Region
+
+#Region "Freeing"
+
+  ' Only while the context they belong to is alive; after that the graphics card has already freed them
+  Private Function ContextIsAlive() As Boolean
+    Return m_ready AndAlso Singleton.AtomActive AndAlso Pge IsNot Nothing AndAlso ReferenceEquals(Pge.ActiveRenderer, m_host) AndAlso Environment.CurrentManagedThreadId = m_thread
+  End Function
+
+  Friend Sub Release(effect As Effect)
+    If effect.ProgramId = 0 AndAlso effect.VertexId = 0 AndAlso effect.PixelId = 0 Then Return
+    If effect.Generation = m_generation AndAlso ContextIsAlive() Then
+      If effect.ProgramId <> 0 Then m_deleteProgram(effect.ProgramId)
+      If effect.VertexId <> 0 Then m_deleteShader(effect.VertexId)
+      If effect.PixelId <> 0 Then m_deleteShader(effect.PixelId)
+    End If
+    effect.ProgramId = 0
+    effect.VertexId = 0
+    effect.PixelId = 0
+  End Sub
+
+  ''' <summary>Frees what the extension made on the graphics card (not the effects, which are freed one by one with <see cref="Effect.Dispose"/>).</summary>
+  Public Sub Dispose() Implements IDisposable.Dispose
+    If ContextIsAlive() Then
+      m_deleteFramebuffers(1, m_framebuffer)
+      m_deleteBuffers(1, m_vertexBuffer)
+      m_deleteVertexArrays(1, m_vertexArray)
+    End If
+    m_ready = False
   End Sub
 
 #End Region

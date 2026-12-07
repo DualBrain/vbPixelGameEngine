@@ -43,6 +43,8 @@ game.BackendPreference = Backend.Choose("gl33", "d3d11", "gdi")
 
 Built-in backends only use what the operating system already has, so they add nothing to ship with a game. A backend that needs a library of its own (SDL2, for one) lives in your project and brings that library with it.
 
+Some features need a particular backend. The `Shade` extension (pixel shaders, see [Extensions](Extensions.md)) runs GLSL, so it needs `gl33`, and the automatic order tries Direct3D 11 first on Windows: ask for `Backend.Find("gl33")` (or set `VBPGE_BACKEND=gl33`) before `Start`. `Shade.IsSupported` tells a program whether the running backend can; on any other, using it throws an error that says so.
+
 To plug in your own:
 
 ```vb
@@ -124,6 +126,8 @@ Implement these on the platform when the window system supports them; the engine
 | `IWindowPlacement` | The window's position on the screen, moving and resizing it (`GetWindowPos`, `SetWindowSize`), and taking its frame away (`ShowWindowFrame`). Windows, X11, the SDL2 sample and the Avalonia sample have it; the other backends have no window to place |
 | `ILockKeys` | The real state of Caps Lock and Num Lock |
 | `IWin32Window`, `IX11Window` | Native handles, for renderers that need them |
+
+Renderers have optional interfaces too. `IDecalRenderer` lets one draw layers and decals itself (see [Decals](Decals.md)). `IGlHost` is for an OpenGL 3.3 renderer that lets an extension do some OpenGL of its own on the game's thread: it gives the address of a GL function, the GL texture that holds a decal's picture, and `RestoreState`, which puts back what the renderer relies on afterwards. `Gl33Renderer` has it; the `Shade` extension is built on it.
 
 ## Dropped files
 
