@@ -362,13 +362,13 @@ Public ReadOnly Property ConsoleOut As TextWriter
 Public Sub ConsoleCaptureStdOut(capture As Boolean)
 Public Overridable Function OnConsoleCommand(command As String) As Boolean
 ```
-A console to type commands into and to read what the program writes, drawn over the picture after `OnUserUpdate` (alpha blended on the canvas itself, so its text is as big as the canvas's pixels).
+A console to type commands into and to read what the program writes, drawn over the picture after `OnUserUpdate` as decals on the front layer, so it never touches the canvas's own pixels. Where the renderer draws decals itself (Direct3D 11 and OpenGL) it is crisp at the window's resolution, with each character 8 by 10 window pixels, or larger by a whole number in a big window (one step for each 640 pixels of width); elsewhere (GDI, XRender, `HardwareDecals = False`) it is drawn at the canvas's resolution, as big as the canvas's pixels.
 
 - `ConsoleShow` opens it; typing then goes into it until `keyExit` is pressed (that key is not typed). It does nothing if the console is showing already. With `suspendTime`, `OnUserUpdate` is given an elapsed time of 0 while it is open, so a game stands still. A typical call is `If GetKey(Key.F1).Pressed Then ConsoleShow(Key.F1)`.
 - Enter echoes the line (`>` and the text) and calls `OnConsoleCommand`. Return `True` if the command was understood: it is then kept in the history, which the Up and Down arrows walk through (past the newest is an empty line). Left, Right, Backspace and Delete edit the line as in any text entry.
 - `ConsoleOut` is where a program writes for the console (`ConsoleOut.WriteLine("hello")`); any thread may. Text is collected while the console is closed and is there when it opens. Printable ASCII only; a line that is full wraps.
 - `ConsoleCaptureStdOut(True)` sends `Console.Write` and `Console.WriteLine` to the console too, `False` puts standard output back (the engine does it when the program ends).
-- `ConsoleClear` empties the text. The console's size in characters follows the canvas (8 by 10 pixels a character); a change of size starts the text again.
+- `ConsoleClear` empties the text. The console's size in characters follows the canvas and the size of a character on the screen; when that changes (the window is resized, say) the newest text that fits is kept.
 
 `samples/misc/ConsoleDemo` is a ball that obeys `color`, `speed`, `clear` and `help`.
 

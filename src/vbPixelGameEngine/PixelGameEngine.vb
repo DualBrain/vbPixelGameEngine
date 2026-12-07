@@ -1796,6 +1796,7 @@ next4:
   Private m_consoleSuspendTime As Boolean
   Private m_consoleKeyExit As Key = Key.NONE
   Private m_consoleCols, m_consoleRows As Integer
+  Private m_consoleUnit As Single = 1.0F ' how many canvas pixels one console pixel is
   Private m_consoleCursorX, m_consoleCursorY As Integer
   Private m_savedStdOut As System.IO.TextWriter
 
@@ -1860,19 +1861,26 @@ next4:
     Return False
   End Function
 
-  ' The console's size in characters follows the canvas; a different size starts the text again
+  ' The console's size in characters follows the canvas and the size of a console pixel; a different size keeps the newest text that fits
   Private Sub ConsoleFit()
-    Dim cols = Math.Max(1, m_screenWidth \ ConsoleCellWidth - 2)
-    Dim rows = Math.Max(1, m_screenHeight \ ConsoleCellHeight - 3) ' the last row of the screen's text is the input line
+    Dim cols = Math.Max(1, CInt(Math.Floor(m_screenWidth / m_consoleUnit / ConsoleCellWidth)) - 2)
+    Dim rows = Math.Max(1, CInt(Math.Floor(m_screenHeight / m_consoleUnit / ConsoleCellHeight)) - 3) ' the last row of the screen's text is the input line
     If rows <> m_consoleRows OrElse cols <> m_consoleCols OrElse m_consoleLines.Count <> rows Then
+      Dim old = m_consoleLines.ToList()
+      Dim lastUsed = Math.Min(m_consoleCursorY, old.Count - 1)
       m_consoleCols = cols
       m_consoleRows = rows
       m_consoleLines.Clear()
-      For i = 1 To rows
-        m_consoleLines.Add(New System.Text.StringBuilder())
+      Dim first = Math.Max(0, lastUsed - rows + 1)
+      For r = first To lastUsed
+        Dim text = old(r).ToString()
+        m_consoleLines.Add(New System.Text.StringBuilder(If(text.Length > cols, text.Substring(0, cols), text)))
       Next
-      m_consoleCursorX = 0
-      m_consoleCursorY = 0
+      m_consoleCursorY = Math.Max(0, m_consoleLines.Count - 1)
+      While m_consoleLines.Count < rows
+        m_consoleLines.Add(New System.Text.StringBuilder())
+      End While
+      m_consoleCursorX = If(m_consoleLines.Count > 0 AndAlso old.Count > 0, Math.Min(m_consoleLines(m_consoleCursorY).Length, cols - 1), 0)
     End If
   End Sub
 
@@ -1900,6 +1908,16 @@ next4:
       m_consoleShow = False
     End If
 
+    ' The console is made of decals. Where the renderer draws them at the window's resolution a console pixel is a whole number of
+    ' window pixels (more of them for a big window, so the text stays readable); otherwise it is one canvas pixel
+    Dim unit As Single = 1.0F
+    If IsHardwareDecalsActive AndAlso m_viewW > 0 AndAlso m_viewH > 0 Then
+      Dim perCanvasPixel = m_viewW / CSng(m_screenWidth)
+      Dim k = Math.Max(1, CInt(Math.Round(m_viewW / 640.0)))
+      unit = k / perCanvasPixel
+    End If
+    m_consoleUnit = unit
+
     ConsoleFit()
     Dim written = m_consoleBuffer.Take()
     For Each c In written
@@ -1908,23 +1926,27 @@ next4:
 
     If Not m_consoleShow Then Return
 
-    ' Draw on the screen itself, whatever the program was drawing on, and put its drawing state back after
-    Dim target = m_drawTarget
-    Dim mode = m_pixelMode
-    Dim blend = m_blendFactor
-    m_drawTarget = m_defaultDrawTarget
-    SetPixelMode(Pixel.Mode.Alpha)
-    m_blendFactor = 1.0F
+    ' Decals on the front layer, whatever the program was drawing on, and its decal state put back after
+    Dim layer = m_targetLayer
+    Dim mode = m_decalMode
+    Dim layout = m_decalStructure
+    m_targetLayer = 0
+    m_decalMode = DecalMode.Normal
+    m_decalStructure = DecalStructure.Fan
+
+    Dim u = m_consoleUnit
+    Dim glyph As New Vf2d(u, u)
+    Dim cellW = ConsoleCellWidth * u
+    Dim cellH = ConsoleCellHeight * u
 
     ' A shadow over the picture that gets darker toward the bottom
-    For y = 0 To m_screenHeight - 1
-      Dim t = y / CSng(Math.Max(1, m_screenHeight - 1))
-      FillRect(0, y, m_screenWidth, 1, New Pixel(CByte(0), CByte(0), CByte(48 + CInt(t * 40)), CByte(150 + CInt(t * 60))))
-    Next
+    Dim top As New Pixel(0, 0, 48, 150)
+    Dim bottom As New Pixel(0, 0, 88, 210)
+    GradientFillRectDecal(New Vf2d(0, 0), New Vf2d(m_screenWidth, m_screenHeight), top, bottom, bottom, top)
 
     Dim white As Pixel = Presets.White
     For i = 0 To m_consoleRows - 1
-      If m_consoleLines(i).Length > 0 Then DrawString(ConsoleCellWidth, ConsoleCellHeight + i * ConsoleCellHeight, m_consoleLines(i).ToString(), white)
+      If m_consoleLines(i).Length > 0 Then DrawStringDecal(New Vf2d(cellW, cellH + i * cellH), m_consoleLines(i).ToString(), white, glyph)
     Next
 
     ' The line being typed: ">" and the text (the end of it, if it is longer than the console is wide), with a block for the cursor
@@ -1933,17 +1955,17 @@ next4:
     Dim room = Math.Max(1, m_consoleCols - 1)
     Dim first = Math.Max(0, cursor - room + 1)
     Dim shown = entry.Substring(first, Math.Min(room, entry.Length - first))
-    Dim inputY = ConsoleCellHeight + m_consoleRows * ConsoleCellHeight
+    Dim inputY = cellH + m_consoleRows * cellH
     Dim yellow As Pixel = Presets.Yellow
-    DrawString(ConsoleCellWidth, inputY, ">" & shown, yellow)
+    DrawStringDecal(New Vf2d(cellW, inputY), ">" & shown, yellow, glyph)
     Dim cursorColor As Pixel = Presets.DarkCyan
     If CInt(Stopwatch.GetTimestamp() \ (Stopwatch.Frequency \ 2)) Mod 2 = 0 Then
-      FillRect(ConsoleCellWidth + (cursor - first + 1) * ConsoleCellWidth, inputY, ConsoleCellWidth, 8, cursorColor)
+      FillRectDecal(New Vf2d(cellW + (cursor - first + 1) * cellW, inputY), New Vf2d(cellW, 8 * u), cursorColor)
     End If
 
-    m_drawTarget = target
-    m_pixelMode = mode
-    m_blendFactor = blend
+    m_targetLayer = layer
+    m_decalMode = mode
+    m_decalStructure = layout
   End Sub
 
 #End Region
