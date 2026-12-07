@@ -61,7 +61,34 @@ Public NotInheritable Class GPUTask
   Public Mode As DecalMode = DecalMode.Normal
   ''' <summary>A color every vertex's color is multiplied by.</summary>
   Public Tint As Pixel = Presets.White
+
+  ' Hardware 3D (see PixelGameEngine.DrawMesh3D). A task with a model view matrix is a 3D one: its vertices are in model space (X, Y, Z;
+  ' W is ignored and taken as 1; U and V are plain texture coordinates, not multiplied by anything), they are moved by ModelView, then
+  ' by Projection, and drawn with the depth buffer and face culling below. Matrices are 16 numbers, column by column, as OpenGL takes them.
+
+  ''' <summary>The model view matrix of a 3D task (16 numbers, column by column), or Nothing for a 2D task.</summary>
+  Public ModelView As Single()
+  ''' <summary>The projection matrix that was set when a 3D task was queued (16 numbers, column by column); Nothing is the identity.</summary>
+  Public Projection As Single()
+  ''' <summary>True to depth test (and write depth) while drawing a 3D task.</summary>
+  Public Depth As Boolean
+  ''' <summary>Which faces of a 3D task are left out: <see cref="CullMode.CW"/> shows only clockwise triangles, <see cref="CullMode.CCW"/> only counterclockwise ones.</summary>
+  Public Cull As CullMode = CullMode.None
+
+  ''' <summary>True for a 3D task (one with a model view matrix).</summary>
+  Public ReadOnly Property Is3D As Boolean
+    Get
+      Return ModelView IsNot Nothing
+    End Get
+  End Property
 End Class
+
+''' <summary>
+''' Optional: a renderer that draws 3D <see cref="GPUTask"/>s (those with <see cref="GPUTask.Is3D"/>) itself, with a depth buffer. The
+''' engine hands 3D tasks to an <see cref="IDecalRenderer"/> only when it has this too; otherwise it draws the frame in software.
+''' </summary>
+Public Interface IHardware3DRenderer
+End Interface
 
 ''' <summary>
 ''' A picture ready to be drawn as a decal: a <see cref="Sprite"/> and how it is read (smoothed or blocky, clamped or repeating).

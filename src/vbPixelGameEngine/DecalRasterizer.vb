@@ -10,6 +10,7 @@ Friend Module DecalRasterizer
   Friend Sub Compose(layers As List(Of LayerDesc), dest As Sprite)
     Dim data = dest.GetData()
     Array.Fill(data, New Pixel(0, 0, 0, 255), 0, dest.Width * dest.Height)
+    Rasterizer3D.ClearDepth(dest.Width * dest.Height)
 
     For i = layers.Count - 1 To 0 Step -1
       Dim layer = layers(i)
@@ -65,7 +66,7 @@ Friend Module DecalRasterizer
     Next
   End Sub
 
-  Private NotInheritable Class Context
+  Friend NotInheritable Class Context
     Public Data As Pixel()
     Public Width, Height As Integer
     Public Task As GPUTask
@@ -77,6 +78,10 @@ Friend Module DecalRasterizer
   Friend Sub DrawTask(dest As Sprite, task As GPUTask)
     Dim n = task.Vertices.Count
     If n = 0 Then Return
+    If task.Is3D Then
+      Rasterizer3D.DrawTask(dest, task)
+      Return
+    End If
 
     Dim c As New Context With {.Data = dest.GetData(), .Width = dest.Width, .Height = dest.Height, .Task = task, .Mode = task.Mode, .Tint = task.Tint}
     ReDim c.X(n - 1) : ReDim c.Y(n - 1)
@@ -131,7 +136,7 @@ Friend Module DecalRasterizer
   End Sub
 
   ' Mixes a color (0 to 255 each, alpha too) into a pixel the way the decal's mode says
-  Private Sub Blend(c As Context, index As Integer, r As Single, g As Single, b As Single, a As Single)
+  Friend Sub Blend(c As Context, index As Integer, r As Single, g As Single, b As Single, a As Single)
     Dim d = c.Data(index)
     Dim sr = r / 255.0F, sg = g / 255.0F, sb = b / 255.0F, sa = a / 255.0F
     Dim dr = d.R / 255.0F, dg = d.G / 255.0F, db = d.B / 255.0F

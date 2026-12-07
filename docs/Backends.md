@@ -128,7 +128,7 @@ Implement these on the platform when the window system supports them; the engine
 | `ILockKeys` | The real state of Caps Lock and Num Lock |
 | `IWin32Window`, `IX11Window` | Native handles, for renderers that need them |
 
-Renderers have optional interfaces too. `IDecalRenderer` lets one draw layers and decals itself (see [Decals](Decals.md)). `IGlHost` is for an OpenGL 3.3 renderer that lets an extension do some OpenGL of its own on the game's thread: it gives the address of a GL function, the GL texture that holds a decal's picture, and `RestoreState`, which puts back what the renderer relies on afterwards. `Gl33Renderer` has it; the `Shade` extension is built on it.
+Renderers have optional interfaces too. `IDecalRenderer` lets one draw layers and decals itself (see [Decals](Decals.md)). `IHardware3DRenderer` marks a renderer that also draws 3D tasks (`DrawMesh3D` and the rest, see [Decals](Decals.md#hardware-3d)) with a depth buffer; without it the engine draws a frame that has 3D in software. The Direct3D 11, OpenGL 3.3 and fixed-function OpenGL renderers have it. `IGlHost` is for an OpenGL 3.3 renderer that lets an extension do some OpenGL of its own on the game's thread: it gives the address of a GL function, the GL texture that holds a decal's picture, and `RestoreState`, which puts back what the renderer relies on afterwards. `Gl33Renderer` has it; the `Shade` extension is built on it.
 
 ## Dropped files
 

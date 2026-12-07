@@ -23,10 +23,13 @@ Friend Module Program
     Console.WriteLine("== TransformedView")
     TransformedViewTests.Run()
 
+    Console.WriteLine("== Hardware 3D (software rasterizer)")
+    Hardware3DTests.Run()
+
     If gpu Then
       Console.WriteLine("== Shaders (OpenGL 3.3)")
       ShaderTests.Run()
-      Console.WriteLine("== GPU decals against software decals (OpenGL 3.3)")
+      Console.WriteLine("== GPU against software: decals and hardware 3D")
       GpuDecalTests.Run()
     Else
       Harness.Skip("Shaders and GPU decals", "add --gpu to run these; they open a window")

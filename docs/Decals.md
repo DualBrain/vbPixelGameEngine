@@ -81,6 +81,23 @@ Layer 0 is the canvas, always shown, and the front. `CreateLayer` adds one behin
 
 `SetLayerOffset` and `SetLayerScale` choose which part of the layer's picture the screen shows (as fractions of it; the picture's edge pixels repeat beyond it), so a layer can be scrolled or zoomed without drawing it again. `SetLayerTint` multiplies it by a color, and its alpha makes the layer see-through.
 
+## Hardware 3D
+
+Lightweight 3D drawing, the `HW3D_` calls of olcPixelGameEngine 2.30 with .NET names: meshes with a projection matrix, a depth buffer and face culling. Each call queues a 3D `GPUTask` on the draw target's layer, like a decal, and the end of the frame draws them.
+
+| Call | What it does |
+|---|---|
+| `SetProjection3D(matrix)` | The projection matrix for what is queued from now on (each piece of drawing keeps the one set when it was queued). The identity until set |
+| `DepthTest3D` | True (the default) hides what is behind what is nearer |
+| `CullMode3D` | Which faces are drawn: `CullMode.None` (all, the default), `CW` (only clockwise triangles on the screen), `CCW` (only counterclockwise ones) |
+| `DrawMesh3D(modelView, decal, layout, vertices [, tint])` | A shape: `GPUVertex`es (X, Y, Z in model space, U and V, a color; W is ignored) made into triangles by `layout` (`Fan`, `Strip`, `List`, or `Line`), moved by `modelView`, then projected. `decal` may be Nothing for plain colors. An overload takes the positions, texture coordinates and colors as separate lists, as 2.30 does |
+| `DrawLine3D(modelView, p1, p2, color)` | A line between two points (each `{x, y, z}`) |
+| `DrawBox3D(modelView, pos, size, color)` | The edges of a box; `pos` is its corner with the smallest x, y and z |
+
+Matrices are 16 `Single`s, column by column, as OpenGL takes them (the translation is the last four numbers), so a matrix made for OpenGL or for the 2.30 engine works as it is; clip space is OpenGL's too, from -1 to 1 in x, y and z with +1 at the top and far away. The engine has no matrix type for this (the `Graphics3D` extension has its own `Mat4x4`, which is row by row), so a program brings its own: the `Hardware3DDemo` sample has a perspective, a translation, two rotations and a product in under thirty lines.
+
+Where it is drawn: the renderers with `IHardware3DRenderer` (Direct3D 11, OpenGL 3.3 and fixed-function OpenGL) draw the 3D tasks on the GPU, with a depth buffer the size of the window. On any other backend the engine draws the whole frame in software, at the canvas's resolution, with a depth buffer of its own and the same rules, so a program works the same everywhere, only sharper on a GPU. The `Wireframe` decal mode draws a 3D shape's edges. A 3D task is drawn after its layer's picture, in queue order, and shares one depth buffer with every other layer's 3D tasks for the frame. There is no lighting and there are no normals; shade the vertex colors yourself.
+
 ## Not here yet
 
-The `HW3D_` 3D calls and `adv_` manual rendering of 2.30 are not ported: they need a GPU (a 3D pipeline with a depth buffer, and a renderer the program can drive itself). `EnablePixelTransfer` exists and does nothing, since drawing here has no upload step. The `Hook` of a layer is called in place of drawing it: on a GPU renderer it can draw with that renderer's own calls (OpenGL ones on the OpenGL renderers), and the software path has nothing of its own to draw with.
+The `adv_` manual rendering of 2.30 is not ported yet: it needs a renderer the program can drive itself. `EnablePixelTransfer` exists and does nothing, since drawing here has no upload step. The `Hook` of a layer is called in place of drawing it: on a GPU renderer it can draw with that renderer's own calls (OpenGL ones on the OpenGL renderers), and the software path has nothing of its own to draw with.

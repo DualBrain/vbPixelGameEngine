@@ -11,7 +11,7 @@ Imports System.Runtime.InteropServices
 
 ''' <summary>Draws into a Win32 window with Direct3D 11 (and layers and decals, at the window's resolution).</summary>
 Public NotInheritable Class D3d11Renderer
-  Implements IRenderer, IDecalRenderer, IColorClearRenderer
+  Implements IRenderer, IDecalRenderer, IColorClearRenderer, IHardware3DRenderer
 
   Private Const DXGI_FORMAT_R8G8B8A8_UNORM As UInteger = 28UI
   Private Const DXGI_USAGE_RENDER_TARGET_OUTPUT As UInteger = &H20UI
@@ -29,9 +29,14 @@ Public NotInheritable Class D3d11Renderer
     "  o.pos = float4(uv * float2(2, -2) + float2(-1, 1), 0, 1); o.uv = uv; return o; }" & vbLf &
     "Texture2D tex : register(t0); SamplerState smp : register(s0);" & vbLf &
     "float4 ps(VOut i) : SV_Target { return tex.Sample(smp, i.uv); }" & vbLf &
-    "struct DIn { float2 pos : POSITION; float3 uvq : TEXCOORD0; float4 col : COLOR; };" & vbLf &
+    "struct DIn { float3 pos : POSITION; float3 uvq : TEXCOORD0; float4 col : COLOR; };" & vbLf &
     "struct DOut { float4 pos : SV_Position; float3 uvq : TEXCOORD0; float4 col : COLOR; };" & vbLf &
-    "DOut vsDecal(DIn i) { DOut o; o.pos = float4(i.pos, 0, 1); o.uvq = i.uvq; o.col = i.col; return o; }" & vbLf &
+    "DOut vsDecal(DIn i) { DOut o; o.pos = float4(i.pos.xy, 0, 1); o.uvq = i.uvq; o.col = i.col; return o; }" & vbLf &
+    "cbuffer Matrices : register(b0) { float4x4 mvp; };" & vbLf &
+    "DOut vs3D(DIn i) {" & vbLf &
+    "  DOut o; float4 p = mul(mvp, float4(i.pos, 1));" & vbLf &
+    "  p.z = (p.z + p.w) * 0.5;" & vbLf &
+    "  o.pos = p; o.uvq = i.uvq; o.col = i.col; return o; }" & vbLf &
     "float4 psTextured(DOut i) : SV_Target { return i.col * tex.Sample(smp, i.uvq.xy / i.uvq.z); }" & vbLf &
     "float4 psFlat(DOut i) : SV_Target { return i.col; }"
 
@@ -160,8 +165,25 @@ Public NotInheritable Class D3d11Renderer
   ' One corner as the decal shader takes it: clip space position, texture coordinates times q, q, and a color
   <StructLayout(LayoutKind.Sequential)>
   Private Structure DecalVertex
-    Public X, Y, U, V, Q As Single
+    Public X, Y, Z, U, V, Q As Single
     Public R, G, B, A As Byte
+  End Structure
+
+  <StructLayout(LayoutKind.Sequential)>
+  Private Structure StencilOpDesc
+    Public StencilFailOp, StencilDepthFailOp, StencilPassOp, StencilFunc As UInteger
+  End Structure
+
+  <StructLayout(LayoutKind.Sequential)>
+  Private Structure DepthStencilDesc
+    Public DepthEnable As Integer
+    Public DepthWriteMask As UInteger
+    Public DepthFunc As UInteger
+    Public StencilEnable As Integer
+    Public StencilReadMask As Byte
+    Public StencilWriteMask As Byte
+    Public FrontFace As StencilOpDesc
+    Public BackFace As StencilOpDesc
   End Structure
 
   <DllImport("d3d11")>
@@ -207,6 +229,9 @@ Public NotInheritable Class D3d11Renderer
   <UnmanagedFunctionPointer(CallingConvention.StdCall)> Private Delegate Sub SetVertexBuffersFn(self As IntPtr, slot As UInteger, count As UInteger, ByRef buffer As IntPtr, ByRef stride As UInteger, ByRef offset As UInteger)
   <UnmanagedFunctionPointer(CallingConvention.StdCall)> Private Delegate Sub SetBlendStateFn(self As IntPtr, state As IntPtr, factor As Single(), mask As UInteger)
   <UnmanagedFunctionPointer(CallingConvention.StdCall)> Private Delegate Sub SetRasterizerStateFn(self As IntPtr, state As IntPtr)
+  <UnmanagedFunctionPointer(CallingConvention.StdCall)> Private Delegate Function CreateDepthStencilStateFn(self As IntPtr, ByRef desc As DepthStencilDesc, ByRef state As IntPtr) As Integer
+  <UnmanagedFunctionPointer(CallingConvention.StdCall)> Private Delegate Sub SetDepthStencilStateFn(self As IntPtr, state As IntPtr, reference As UInteger)
+  <UnmanagedFunctionPointer(CallingConvention.StdCall)> Private Delegate Sub ClearDepthFn(self As IntPtr, view As IntPtr, flags As UInteger, depth As Single, stencil As Byte)
 
   Private m_window As IntPtr
   Private m_swapChain As IntPtr
@@ -261,6 +286,20 @@ Public NotInheritable Class D3d11Renderer
   Private ReadOnly m_blendStates(4) As IntPtr
   Private m_solidState As IntPtr
   Private m_wireState As IntPtr
+  ' For hardware 3D: a depth buffer the size of the window, the matrix, and rasterizer states (index = (wire ? 3 : 0) + cull: none, front, back)
+  Private m_depthTexture As IntPtr
+  Private m_depthView As IntPtr
+  Private m_depthOn As IntPtr
+  Private m_depthOff As IntPtr
+  Private m_vertexShader3D As IntPtr
+  Private m_matrixBuffer As IntPtr
+  Private m_matrixBytes As IntPtr
+  Private ReadOnly m_state3D(5) As IntPtr
+  Private m_createDepthStencilState As CreateDepthStencilStateFn
+  Private m_setDepthStencilState As SetDepthStencilStateFn
+  Private m_clearDepth As ClearDepthFn
+  Private m_createDepthStencilView As CreateViewFn
+  Private m_setVertexConstants As SetResourcesFn
   ' point/linear, clamp/wrap: index = (filter ? 1 : 0) + (clamp ? 0 : 2)
   Private ReadOnly m_samplers(3) As IntPtr
   Private m_scratch(63) As DecalVertex
@@ -335,6 +374,11 @@ Public NotInheritable Class D3d11Renderer
     m_setBlendState = Method(Of SetBlendStateFn)(m_context, 35)
     m_setRasterizerState = Method(Of SetRasterizerStateFn)(m_context, 43)
     m_updatePtr = Method(Of UpdatePtrFn)(m_context, 48)
+    m_createDepthStencilView = Method(Of CreateViewFn)(m_device, 10)
+    m_createDepthStencilState = Method(Of CreateDepthStencilStateFn)(m_device, 21)
+    m_setVertexConstants = Method(Of SetResourcesFn)(m_context, 7)
+    m_setDepthStencilState = Method(Of SetDepthStencilStateFn)(m_context, 36)
+    m_clearDepth = Method(Of ClearDepthFn)(m_context, 53)
 
     If Not CreateShaders() Then Return False
     If Not CreateDecalResources() Then Return False
@@ -417,6 +461,17 @@ Public NotInheritable Class D3d11Renderer
     Next
     If m_box <> IntPtr.Zero Then Marshal.FreeHGlobal(m_box)
     m_box = IntPtr.Zero
+    For i = 0 To m_state3D.Length - 1
+      Release(m_state3D(i))
+    Next
+    If m_matrixBytes <> IntPtr.Zero Then Marshal.FreeHGlobal(m_matrixBytes)
+    m_matrixBytes = IntPtr.Zero
+    Release(m_matrixBuffer)
+    Release(m_vertexShader3D)
+    Release(m_depthOn)
+    Release(m_depthOff)
+    Release(m_depthView)
+    Release(m_depthTexture)
     Release(m_solidState)
     Release(m_wireState)
     Release(m_vertexBuffer)
@@ -444,12 +499,23 @@ Public NotInheritable Class D3d11Renderer
       m_setRenderTargets(m_context, 1UI, none, IntPtr.Zero)
       Release(m_target)
       Release(m_backBuffer)
+      Release(m_depthView)
+      Release(m_depthTexture)
       m_resizeBuffers(m_swapChain, 0UI, 0UI, 0UI, 0UI, 0UI)
       If Not CreateTarget() Then Return False
       m_width = view.WindowWidth
       m_height = view.WindowHeight
+      If Not CreateDepthBuffer(m_width, m_height) Then Return False
     End If
     Return True
+  End Function
+
+  ' The depth buffer for 3D drawing, as big as the window
+  Private Function CreateDepthBuffer(width As Integer, height As Integer) As Boolean
+    Dim desc As New Texture2DDesc With {.Width = CUInt(width), .Height = CUInt(height), .MipLevels = 1, .ArraySize = 1,
+                                        .Format = DXGI_FORMAT_D32_FLOAT, .SampleCount = 1, .BindFlags = D3D11_BIND_DEPTH_STENCIL}
+    If m_createTexture2D(m_device, desc, IntPtr.Zero, m_depthTexture) < 0 Then Return False
+    Return m_createDepthStencilView(m_device, m_depthTexture, IntPtr.Zero, m_depthView) >= 0
   End Function
 
   Public Sub DisplayFrame(frame As Sprite, view As RenderView) Implements IRenderer.DisplayFrame
@@ -489,7 +555,10 @@ Public NotInheritable Class D3d11Renderer
   Private Const TOPOLOGY_LINELIST As UInteger = 2UI
   Private Const TOPOLOGY_LINESTRIP As UInteger = 3UI
   Private Const TOPOLOGY_TRIANGLESTRIP As UInteger = 5UI
-  Private Const VertexStride As UInteger = 24UI
+  Private Const VertexStride As UInteger = 28UI
+  Private Const D3D11_BIND_CONSTANT_BUFFER As UInteger = 4UI
+  Private Const D3D11_BIND_DEPTH_STENCIL As UInteger = &H40UI
+  Private Const DXGI_FORMAT_D32_FLOAT As UInteger = 40UI
   Private Const MinVertexCapacity As Integer = 4096
 
   <StructLayout(LayoutKind.Sequential)>
@@ -544,17 +613,18 @@ Public NotInheritable Class D3d11Renderer
 
     Dim vs = Compile("vsDecal", "vs_4_0")
     If Not MakeShader(vs, 12, m_decalVertexShader) Then Return False
+    If Not MakeShader(Compile("vs3D", "vs_4_0"), 12, m_vertexShader3D) Then Return False
     If Not MakeShader(Compile("psTextured", "ps_4_0"), 15, m_texturedShader) Then Return False
     If Not MakeShader(Compile("psFlat", "ps_4_0"), 15, m_flatShader) Then Return False
 
-    ' Position, the texture coordinates with their q, and a color: 24 bytes a corner
+    ' Position (x, y, z), the texture coordinates with their q, and a color: 28 bytes a corner
     Dim names = {Marshal.StringToHGlobalAnsi("POSITION"), Marshal.StringToHGlobalAnsi("TEXCOORD"), Marshal.StringToHGlobalAnsi("COLOR")}
     Dim handle = GCHandle.Alloc(vs, GCHandleType.Pinned)
     Try
       Dim elements = {
-        New InputElementDesc With {.SemanticName = names(0), .Format = 16UI, .AlignedByteOffset = 0UI},
-        New InputElementDesc With {.SemanticName = names(1), .Format = 6UI, .AlignedByteOffset = 8UI},
-        New InputElementDesc With {.SemanticName = names(2), .Format = DXGI_FORMAT_R8G8B8A8_UNORM, .AlignedByteOffset = 20UI}}
+        New InputElementDesc With {.SemanticName = names(0), .Format = 6UI, .AlignedByteOffset = 0UI},
+        New InputElementDesc With {.SemanticName = names(1), .Format = 6UI, .AlignedByteOffset = 12UI},
+        New InputElementDesc With {.SemanticName = names(2), .Format = DXGI_FORMAT_R8G8B8A8_UNORM, .AlignedByteOffset = 24UI}}
       If m_createInputLayout(m_device, elements, 3UI, handle.AddrOfPinnedObject, New IntPtr(vs.Length), m_inputLayout) < 0 Then Return False
     Finally
       handle.Free()
@@ -574,6 +644,20 @@ Public NotInheritable Class D3d11Renderer
     If m_createRasterizerState(m_device, solid, m_solidState) < 0 Then Return False
     Dim wire As New RasterizerDesc With {.FillMode = 2UI, .CullMode = 1UI, .DepthClipEnable = 1}
     If m_createRasterizerState(m_device, wire, m_wireState) < 0 Then Return False
+
+    ' Hardware 3D: a depth test (less) or none, faces counterclockwise in front, and a matrix for the vertex shader
+    Dim keep As New StencilOpDesc With {.StencilFailOp = 1UI, .StencilDepthFailOp = 1UI, .StencilPassOp = 1UI, .StencilFunc = 8UI}
+    Dim depthOn As New DepthStencilDesc With {.DepthEnable = 1, .DepthWriteMask = 1UI, .DepthFunc = 2UI, .StencilReadMask = 255, .StencilWriteMask = 255, .FrontFace = keep, .BackFace = keep}
+    If m_createDepthStencilState(m_device, depthOn, m_depthOn) < 0 Then Return False
+    Dim depthOff As New DepthStencilDesc With {.DepthEnable = 0, .DepthWriteMask = 0UI, .DepthFunc = 2UI, .StencilReadMask = 255, .StencilWriteMask = 255, .FrontFace = keep, .BackFace = keep}
+    If m_createDepthStencilState(m_device, depthOff, m_depthOff) < 0 Then Return False
+    For i = 0 To 5
+      Dim state As New RasterizerDesc With {.FillMode = If(i >= 3, 2UI, 3UI), .CullMode = CUInt(1 + (i Mod 3)), .FrontCounterClockwise = 1, .DepthClipEnable = 1}
+      If m_createRasterizerState(m_device, state, m_state3D(i)) < 0 Then Return False
+    Next
+    Dim matrices As New BufferDesc With {.ByteWidth = 64UI, .BindFlags = D3D11_BIND_CONSTANT_BUFFER}
+    If m_createBuffer(m_device, matrices, IntPtr.Zero, m_matrixBuffer) < 0 Then Return False
+    m_matrixBytes = Marshal.AllocHGlobal(64)
 
     For i = 0 To 3
       Dim filter = (i And 1) <> 0
@@ -666,7 +750,7 @@ Public NotInheritable Class D3d11Renderer
   End Sub
 
   Private Shared Function Corner(x As Single, y As Single, u As Single, v As Single, c As Pixel) As DecalVertex
-    Return New DecalVertex With {.X = x, .Y = y, .U = u, .V = v, .Q = 1.0F, .R = c.R, .G = c.G, .B = c.B, .A = c.A}
+    Return New DecalVertex With {.X = x, .Y = y, .Z = 0.0F, .U = u, .V = v, .Q = 1.0F, .R = c.R, .G = c.G, .B = c.B, .A = c.A}
   End Function
 
   Private Sub BindTexture(t As D3Texture, filter As Boolean, clamp As Boolean)
@@ -679,8 +763,10 @@ Public NotInheritable Class D3d11Renderer
     DeleteDeadTextures()
     If Not EnsureTarget(view) Then Return
 
-    m_setRenderTargets(m_context, 1UI, m_target, IntPtr.Zero)
+    m_setRenderTargets(m_context, 1UI, m_target, m_depthView)
     m_clearTarget(m_context, m_target, New Single() {0, 0, 0, 1})
+    m_clearDepth(m_context, m_depthView, 1UI, 1.0F, 0)
+    m_setDepthStencilState(m_context, m_depthOff, 0UI)
     Dim viewport As New Viewport With {.X = view.ViewX, .Y = view.ViewY, .Width = view.ViewWidth, .Height = view.ViewHeight, .MaxDepth = 1}
     m_setViewports(m_context, 1UI, viewport)
     m_setInputLayout(m_context, m_inputLayout)
@@ -744,8 +830,10 @@ Public NotInheritable Class D3d11Renderer
     For i = 0 To count - 1
       Dim v = task.Vertices(i)
       Dim c = If(tinted, v.Color * tint, v.Color)
-      m_source(i) = New DecalVertex With {.X = v.X, .Y = v.Y, .U = v.U, .V = v.V, .Q = v.W, .R = c.R, .G = c.G, .B = c.B, .A = c.A}
+      m_source(i) = New DecalVertex With {.X = v.X, .Y = v.Y, .Z = v.Z, .U = v.U, .V = v.V, .Q = v.W, .R = c.R, .G = c.G, .B = c.B, .A = c.A}
     Next
+
+    If task.Is3D Then Begin3D(task)
 
     ' Direct3D has no triangle fan and no line loop: they become a list of triangles, or a strip of lines closed on the first corner
     Dim wire = task.Mode = DecalMode.Wireframe
@@ -769,7 +857,10 @@ Public NotInheritable Class D3d11Renderer
       If wire Then
         n = count + 1
       Else
-        If count < 3 Then Return
+        If count < 3 Then
+          If task.Is3D Then End3D()
+          Return
+        End If
         n = (count - 2) * 3
       End If
       If n > m_scratch.Length Then ReDim m_scratch(n - 1)
@@ -783,12 +874,34 @@ Public NotInheritable Class D3d11Renderer
           m_scratch((i - 1) * 3 + 2) = m_source(i + 1)
         Next
       End If
-      m_setRasterizerState(m_context, m_solidState)
+      m_setRasterizerState(m_context, If(task.Is3D, State3D(task, wire), m_solidState))
       DrawVertices(m_scratch, n, topology)
     Else
-      m_setRasterizerState(m_context, If(filled, m_solidState, m_wireState))
+      m_setRasterizerState(m_context, If(task.Is3D, State3D(task, Not filled), If(filled, m_solidState, m_wireState)))
       DrawVertices(m_source, count, topology)
     End If
+    If task.Is3D Then End3D()
+  End Sub
+
+  ' The rasterizer state of a 3D task: solid or wire, and which faces to leave out (CW keeps the clockwise ones, so it leaves out the front)
+  Private Function State3D(task As GPUTask, wire As Boolean) As IntPtr
+    Dim cull = If(task.Cull = CullMode.CW, 1, If(task.Cull = CullMode.CCW, 2, 0))
+    Return m_state3D(If(wire, 3, 0) + cull)
+  End Function
+
+  ' Matrices are column by column, which is how HLSL reads a matrix from a constant buffer
+  Private Sub Begin3D(task As GPUTask)
+    Dim m = If(task.Projection Is Nothing, task.ModelView, Rasterizer3D.Multiply(task.Projection, task.ModelView))
+    Marshal.Copy(m, 0, m_matrixBytes, 16)
+    m_updatePtr(m_context, m_matrixBuffer, 0UI, IntPtr.Zero, m_matrixBytes, 0UI, 0UI)
+    m_setVertexConstants(m_context, 0UI, 1UI, m_matrixBuffer)
+    m_setVertexShader(m_context, m_vertexShader3D, IntPtr.Zero, 0UI)
+    m_setDepthStencilState(m_context, If(task.Depth, m_depthOn, m_depthOff), 0UI)
+  End Sub
+
+  Private Sub End3D()
+    m_setVertexShader(m_context, m_decalVertexShader, IntPtr.Zero, 0UI)
+    m_setDepthStencilState(m_context, m_depthOff, 0UI)
   End Sub
 
 #End Region

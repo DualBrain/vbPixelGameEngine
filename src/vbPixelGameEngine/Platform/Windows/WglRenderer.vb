@@ -6,7 +6,7 @@ Imports System.Runtime.InteropServices
 ''' It also draws layers and decals on the GPU (<see cref="IDecalRenderer"/>), at the window's resolution.
 ''' </summary>
 Public Class WglRenderer
-  Implements IRenderer, IDecalRenderer, IColorClearRenderer
+  Implements IRenderer, IDecalRenderer, IColorClearRenderer, IHardware3DRenderer
 
   Private Delegate Function wglSwapInterval_t(interval As Integer) As Integer
 
@@ -184,7 +184,7 @@ Public Class WglRenderer
     DeleteDeadTextures()
     Win32.glViewport(view.ViewX, view.ViewY, view.ViewWidth, view.ViewHeight)
     Win32.glClearColor(0.0F, 0.0F, 0.0F, 1.0F)
-    Win32.glClear(GL_COLOR_BUFFER_BIT)
+    Win32.glClear(GL_COLOR_BUFFER_BIT Or GL_DEPTH_BUFFER_BIT)
     Win32.glEnable(GL_BLEND)
     Win32.glEnable(GL_TEXTURE_2D)
     Win32.glTexEnvf(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE)
@@ -258,16 +258,41 @@ Public Class WglRenderer
 
     Dim tint = task.Tint
     Dim tinted = tint.N <> New Pixel(255, 255, 255, 255).N
+    If task.Is3D Then Begin3D(task)
     Win32.glBegin(shape)
     For Each v In task.Vertices
       Dim c = If(tinted, v.Color * tint, v.Color)
       Win32.glColor4ub(c.R, c.G, c.B, c.A)
       Win32.glTexCoord4f(v.U, v.V, 0.0F, v.W)
-      Win32.glVertex2f(v.X, v.Y)
+      Win32.glVertex3f(v.X, v.Y, v.Z)
     Next
     Win32.glEnd()
+    If task.Is3D Then End3D()
 
     If wire Then Win32.glPolygonMode(GL_FRONT_AND_BACK, GL_FILL)
+  End Sub
+
+  ' A 3D task: the matrices (column by column, as GL takes them), the depth test and which faces to leave out
+  Private Sub Begin3D(task As GPUTask)
+    Win32.glMatrixMode(GL_PROJECTION)
+    If task.Projection IsNot Nothing Then Win32.glLoadMatrixf(task.Projection)
+    Win32.glMatrixMode(GL_MODELVIEW)
+    Win32.glLoadMatrixf(task.ModelView)
+    If task.Cull <> CullMode.None Then
+      ' Front faces run counterclockwise: CW keeps the clockwise ones, so it leaves out the front
+      Win32.glCullFace(If(task.Cull = CullMode.CW, GL_FRONT, GL_BACK))
+      Win32.glEnable(GL_CULL_FACE)
+    End If
+    If task.Depth Then Win32.glEnable(GL_DEPTH_TEST)
+  End Sub
+
+  Private Sub End3D()
+    Win32.glDisable(GL_DEPTH_TEST)
+    Win32.glDisable(GL_CULL_FACE)
+    Win32.glMatrixMode(GL_PROJECTION)
+    Win32.glLoadIdentity()
+    Win32.glMatrixMode(GL_MODELVIEW)
+    Win32.glLoadIdentity()
   End Sub
 
 #End Region

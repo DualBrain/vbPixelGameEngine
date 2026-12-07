@@ -10,7 +10,7 @@ Imports System.Runtime.InteropServices
 
 ''' <summary>Draws into the platform's window using an OpenGL 3.3 core context (and layers and decals, at the window's resolution).</summary>
 Public NotInheritable Class Gl33Renderer
-  Implements IRenderer, IDecalRenderer, IGlHost, IColorClearRenderer
+  Implements IRenderer, IDecalRenderer, IGlHost, IColorClearRenderer, IHardware3DRenderer
 
   Private Const GL_TEXTURE_2D As UInteger = &HDE1
   Private Const GL_TEXTURE_MAG_FILTER As UInteger = &H2800
@@ -32,6 +32,11 @@ Public NotInheritable Class Gl33Renderer
   Private Const GL_TRIANGLE_STRIP As UInteger = &H5
   Private Const GL_TRIANGLE_FAN As UInteger = &H6
   Private Const GL_COLOR_BUFFER_BIT As UInteger = &H4000
+  Private Const GL_DEPTH_BUFFER_BIT As UInteger = &H100
+  Private Const GL_DEPTH_TEST As UInteger = &HB71
+  Private Const GL_CULL_FACE As UInteger = &HB44
+  Private Const GL_FRONT As UInteger = &H404
+  Private Const GL_BACK As UInteger = &H405
   Private Const GL_BLEND As UInteger = &HBE2
   Private Const GL_ZERO As UInteger = 0
   Private Const GL_ONE As UInteger = 1
@@ -51,13 +56,19 @@ Public NotInheritable Class Gl33Renderer
 
   Private Const VertexShader As String =
     "#version 330 core" & vbLf &
-    "layout(location = 0) in vec2 position;" & vbLf &
+    "layout(location = 0) in vec3 position;" & vbLf &
     "layout(location = 1) in vec3 uvq;" & vbLf &
     "layout(location = 2) in vec4 color;" & vbLf &
     "uniform vec2 offset;" & vbLf &
+    "uniform int is3D;" & vbLf &
+    "uniform mat4 mvp;" & vbLf &
     "out vec3 texCoord;" & vbLf &
     "out vec4 vertexColor;" & vbLf &
-    "void main() { gl_Position = vec4(position + offset, 0.0, 1.0); texCoord = uvq; vertexColor = color; }" & vbLf
+    "void main() {" & vbLf &
+    "  if (is3D != 0) gl_Position = mvp * vec4(position, 1.0);" & vbLf &
+    "  else gl_Position = vec4(position.xy + offset, 0.0, 1.0);" & vbLf &
+    "  texCoord = uvq; vertexColor = color;" & vbLf &
+    "}" & vbLf
 
   ' The texture coordinates arrive already multiplied by q (as a warped decal needs), so each pixel divides them
   Private Const FragmentShader As String =
@@ -95,6 +106,8 @@ Public NotInheritable Class Gl33Renderer
   End Sub
   <DllImport("gl")> Private Shared Sub glDisable(cap As UInteger)
   End Sub
+  <DllImport("gl")> Private Shared Sub glCullFace(mode As UInteger)
+  End Sub
   <DllImport("gl")> Private Shared Sub glBlendFunc(sfactor As UInteger, dfactor As UInteger)
   End Sub
   <DllImport("gl")> Private Shared Sub glPolygonMode(face As UInteger, mode As UInteger)
@@ -113,6 +126,7 @@ Public NotInheritable Class Gl33Renderer
   Private Delegate Function UniformLocationFn(program As UInteger, <MarshalAs(UnmanagedType.LPStr)> name As String) As Integer
   Private Delegate Sub Uniform1iFn(location As Integer, v As Integer)
   Private Delegate Sub Uniform2fFn(location As Integer, x As Single, y As Single)
+  Private Delegate Sub UniformMatrix4fvFn(location As Integer, count As Integer, transpose As Byte, value As Single())
   Private Delegate Sub GenFn(n As Integer, ByRef ids As UInteger)
   Private Delegate Sub BindBufferFn(target As UInteger, buffer As UInteger)
   Private Delegate Sub BufferDataFn(target As UInteger, size As IntPtr, data As IntPtr, usage As UInteger)
@@ -136,6 +150,7 @@ Public NotInheritable Class Gl33Renderer
   Private m_getUniformLocation As UniformLocationFn
   Private m_uniform1i As Uniform1iFn
   Private m_uniform2f As Uniform2fFn
+  Private m_uniformMatrix4fv As UniformMatrix4fvFn
   Private m_genVertexArrays As GenFn
   Private m_bindVertexArray As ObjectFn
   Private m_deleteVertexArrays As GenFn
@@ -150,7 +165,7 @@ Public NotInheritable Class Gl33Renderer
   ' One corner as the shader takes it: clip space position, texture coordinates times q, q, and a color
   <StructLayout(LayoutKind.Sequential)>
   Private Structure GlVertex
-    Public X, Y, U, V, Q As Single
+    Public X, Y, Z, U, V, Q As Single
     Public R, G, B, A As Byte
   End Structure
 
@@ -160,6 +175,8 @@ Public NotInheritable Class Gl33Renderer
   Private m_vertexBuffer As UInteger
   Private m_offsetLocation As Integer
   Private m_texturedLocation As Integer
+  Private m_is3DLocation As Integer
+  Private m_mvpLocation As Integer
   Private m_texture As UInteger
   Private m_textureWidth As Integer
   Private m_textureHeight As Integer
@@ -248,6 +265,7 @@ Public NotInheritable Class Gl33Renderer
     m_getUniformLocation = Load(Of UniformLocationFn)("glGetUniformLocation")
     m_uniform1i = Load(Of Uniform1iFn)("glUniform1i")
     m_uniform2f = Load(Of Uniform2fFn)("glUniform2f")
+    m_uniformMatrix4fv = Load(Of UniformMatrix4fvFn)("glUniformMatrix4fv")
     m_genVertexArrays = Load(Of GenFn)("glGenVertexArrays")
     m_bindVertexArray = Load(Of ObjectFn)("glBindVertexArray")
     m_deleteVertexArrays = Load(Of GenFn)("glDeleteVertexArrays")
@@ -309,6 +327,8 @@ Public NotInheritable Class Gl33Renderer
     m_uniform1i(m_getUniformLocation(m_program, "screen"), 0)
     m_offsetLocation = m_getUniformLocation(m_program, "offset")
     m_texturedLocation = m_getUniformLocation(m_program, "textured")
+    m_is3DLocation = m_getUniformLocation(m_program, "is3D")
+    m_mvpLocation = m_getUniformLocation(m_program, "mvp")
     Return True
   End Function
 
@@ -319,11 +339,11 @@ Public NotInheritable Class Gl33Renderer
     m_bindVertexArray(m_vertexArray)
     m_genBuffers(1, m_vertexBuffer)
     m_bindBuffer(GL_ARRAY_BUFFER, m_vertexBuffer)
-    m_vertexAttribPointer(0, 2, GL_FLOAT, 0, stride, IntPtr.Zero)
+    m_vertexAttribPointer(0, 3, GL_FLOAT, 0, stride, IntPtr.Zero)
     m_enableVertexAttribArray(0)
-    m_vertexAttribPointer(1, 3, GL_FLOAT, 0, stride, New IntPtr(8))
+    m_vertexAttribPointer(1, 3, GL_FLOAT, 0, stride, New IntPtr(12))
     m_enableVertexAttribArray(1)
-    m_vertexAttribPointer(2, 4, GL_UNSIGNED_BYTE, 1, stride, New IntPtr(20))
+    m_vertexAttribPointer(2, 4, GL_UNSIGNED_BYTE, 1, stride, New IntPtr(24))
     m_enableVertexAttribArray(2)
   End Sub
 
@@ -503,7 +523,7 @@ Public NotInheritable Class Gl33Renderer
     DeleteDeadTextures()
     glViewport(view.ViewX, view.ViewY, view.ViewWidth, view.ViewHeight)
     glClearColor(0.0F, 0.0F, 0.0F, 1.0F)
-    glClear(GL_COLOR_BUFFER_BIT)
+    glClear(GL_COLOR_BUFFER_BIT Or GL_DEPTH_BUFFER_BIT)
     glEnable(GL_BLEND)
     m_blendMode = -1
 
@@ -550,7 +570,7 @@ Public NotInheritable Class Gl33Renderer
     For i = 0 To count - 1
       Dim v = task.Vertices(i)
       Dim c = If(tinted, v.Color * tint, v.Color)
-      m_scratch(i) = New GlVertex With {.X = v.X, .Y = v.Y, .U = v.U, .V = v.V, .Q = v.W, .R = c.R, .G = c.G, .B = c.B, .A = c.A}
+      m_scratch(i) = New GlVertex With {.X = v.X, .Y = v.Y, .Z = v.Z, .U = v.U, .V = v.V, .Q = v.W, .R = c.R, .G = c.G, .B = c.B, .A = c.A}
     Next
 
     Dim wire = task.Mode = DecalMode.Wireframe
@@ -572,8 +592,29 @@ Public NotInheritable Class Gl33Renderer
       End Select
     End If
 
+    If task.Is3D Then Begin3D(task)
     Draw(shape, count)
+    If task.Is3D Then End3D()
     If wire Then glPolygonMode(GL_FRONT_AND_BACK, GL_FILL)
+  End Sub
+
+  ' A 3D task: the matrix, the depth test and which faces to leave out. Matrices are column by column, as GL takes them.
+  Private Sub Begin3D(task As GPUTask)
+    Dim m = If(task.Projection Is Nothing, task.ModelView, Rasterizer3D.Multiply(task.Projection, task.ModelView))
+    m_uniform1i(m_is3DLocation, 1)
+    m_uniformMatrix4fv(m_mvpLocation, 1, 0, m)
+    If task.Cull <> CullMode.None Then
+      ' Front faces run counterclockwise: CW keeps the clockwise ones, so it leaves out the front
+      glCullFace(If(task.Cull = CullMode.CW, GL_FRONT, GL_BACK))
+      glEnable(GL_CULL_FACE)
+    End If
+    If task.Depth Then glEnable(GL_DEPTH_TEST)
+  End Sub
+
+  Private Sub End3D()
+    glDisable(GL_DEPTH_TEST)
+    glDisable(GL_CULL_FACE)
+    m_uniform1i(m_is3DLocation, 0)
   End Sub
 
 #End Region

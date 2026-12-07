@@ -112,6 +112,12 @@ Partial Public MustInherit Class PixelGameEngine
     End If
 
     Dim hardware = If(HardwareDecals, TryCast(m_renderer, IDecalRenderer), Nothing)
+    ' 3D drawing goes to the GPU only when the renderer knows how; otherwise the whole frame is put together in software
+    If hardware IsNot Nothing AndAlso Not TypeOf m_renderer Is IHardware3DRenderer Then
+      For Each layer In m_layers
+        If layer.Tasks.Exists(Function(t) t.Is3D) Then hardware = Nothing : Exit For
+      Next
+    End If
     If hardware IsNot Nothing Then
       hardware.DisplayLayers(m_layers, view)
       For i = 0 To m_layers.Count - 1

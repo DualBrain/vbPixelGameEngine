@@ -163,6 +163,13 @@ Friend Module Win32Constants
   'Private Const GL_INT As UInteger = &H1404
   Friend Const GL_QUADS As UInteger = &H7
   Friend Const GL_COLOR_BUFFER_BIT As UInteger = &H4000
+  Friend Const GL_DEPTH_BUFFER_BIT As UInteger = &H100
+  Friend Const GL_DEPTH_TEST As UInteger = &HB71
+  Friend Const GL_CULL_FACE As UInteger = &HB44
+  Friend Const GL_FRONT As UInteger = &H404
+  Friend Const GL_BACK As UInteger = &H405
+  Friend Const GL_MODELVIEW As UInteger = &H1700
+  Friend Const GL_PROJECTION As UInteger = &H1701
   Friend Const GL_BLEND As UInteger = &HBE2
   Friend Const GL_ZERO As UInteger = 0
   Friend Const GL_ONE As UInteger = 1
@@ -343,6 +350,10 @@ Friend Class Win32
   Friend Declare Sub glDeleteTextures Lib "opengl32.dll" (n As Integer, ByRef textures As UInteger)
   Friend Declare Sub glPolygonMode Lib "opengl32.dll" (face As UInteger, mode As UInteger)
   Friend Declare Sub glClearColor Lib "opengl32.dll" (r As Single, g As Single, b As Single, a As Single)
+  Friend Declare Sub glMatrixMode Lib "opengl32.dll" (mode As UInteger)
+  Friend Declare Sub glLoadIdentity Lib "opengl32.dll" ()
+  Friend Declare Sub glLoadMatrixf Lib "opengl32.dll" (m As Single())
+  Friend Declare Sub glCullFace Lib "opengl32.dll" (mode As UInteger)
 
   Friend Declare Function AdjustWindowRectEx Lib "user32.dll" (ByRef lpRect As RECT, dwStyle As UInteger, bMenu As Boolean, dwExStyle As UInteger) As Boolean
   Friend Declare Function CreateWindowEx Lib "user32.dll" Alias "CreateWindowExW" (exStyle As UInteger,
