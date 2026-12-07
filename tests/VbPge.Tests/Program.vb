@@ -14,6 +14,9 @@ Friend Module Program
     Console.WriteLine("== Extension hooks and SplashScreen")
     SplashScreenTests.Run()
 
+    Console.WriteLine("== RayCastWorld")
+    RayCastWorldTests.Run()
+
     Console.WriteLine("== TransformedView")
     TransformedViewTests.Run()
 

@@ -167,6 +167,22 @@ For about five seconds it draws the logo as decals, and the program's `OnUserUpd
 
 It is built on the engine's extension hooks (olcPixelGameEngine 2.x's `PGEX(true)`), which any extension can use: derive from `PgeX`, call `MyBase.New(True)`, and override `OnBeforeUserCreate`, `OnAfterUserCreate`, `OnBeforeUserUpdate(ByRef elapsedTime)` (change the elapsed time the program gets, or return True to take over the frame and skip the program's update) and `OnAfterUserUpdate`. The engine must exist first, so make the extension as a field of the program's engine class.
 
+### RayCastWorld
+A first person view of a tile map drawn by ray casting, with textured walls, floors and ceilings, objects drawn as billboards and a simple physics step (port of olcPGEX_RayCastWorld v1.02). Namespace `Rcw`.
+
+You describe the world and the extension draws it. Inherit from `Engine` and implement:
+
+| Method | Returns |
+|---|---|
+| `IsLocationSolid(x, y)` | whether the map cell holding the point is a wall (it is asked about cells outside your map too) |
+| `SelectSceneryPixel(tileX, tileY, side, sampleX, sampleY, distance)` | the color of a point of a wall (`CellSide.North/East/South/West`), the floor (`Bottom`) or the ceiling (`Top`) |
+| `GetObjectWidth(id)`, `GetObjectHeight(id)` | the size of that kind of object, in cells |
+| `SelectObjectPixel(id, sampleX, sampleY, distance, angle)` | the color of a point of an object's picture; an alpha below 255 leaves the pixel out |
+
+Then each frame call `SetCamera(pos, heading)`, `Update(elapsedTime)` (moves the objects and keeps them out of the walls) and `Render()`. `Render` does not clear the screen. Objects are `WorldObject`s in the engine's `Objects` dictionary: position, velocity, heading, radius and flags for whether they are drawn, collide with the scenery or with other objects, can be pushed, and want to be told about collisions (override `HandleObjectVsScenery` and `HandleObjectVsObject`). `Walk`, `Strafe`, `Turn` and `Stop` move one along or across its heading. An object that moves farther than its radius in a frame is moved in steps, so it cannot jump through a wall.
+
+Differences from the original: the object class is `WorldObject`, the members have .NET names, and the infinitely far row of the horizon (a world with no walls in view) gives a tile of 0 instead of an undefined one. Make sure your `SelectSceneryPixel` can take a tile outside your map. See the `RayCastDemo` sample (walk around a brick room and push barrels; all textures are drawn by functions).
+
 ### TransformedView
 A pannable, zoomable view of a world (port of olcPGEX_TransformedView v1.10). You draw in world units; the view turns them into screen pixels (`screen = (world - offset) * scale`).
 
