@@ -18,7 +18,8 @@ Done so far: the 1.24 API, decals and layers (software and GPU), the console, wi
 
 ## 3. The 2.x `utilities` folder
 
-- [ ] Upstream has eight `olcUTIL_*` files: Geometry2D, QuadTree (needs Geometry2D), Animate2D (needs Geometry2D), Camera2D, Palette, Hardware3D (work in progress upstream), Container and DataFile. Decide for each: port, skip, or wait. Ask before porting.
+- [x] **Palette, Camera2D, Animate2D** ported (first batch), as extensions in `src/vbPixelGameEngine/Extensions` and the root namespace: plain classes, `Animate2D`'s types nested inside it. Differences from upstream are listed in `docs/Extensions.md` (a camera target as a value or function instead of a pointer, a settable screen size, a bounds fix in `Palette.Sample`); 47 new checks in `UtilityTests`; sample `CameraDemo`.
+- [ ] Still to decide: Geometry2D (port the shape pairs that work; about 50 are stubs upstream), then QuadTree redesigned on it (upstream has defects), Hardware3D (work in progress upstream, p5.js license note on the orbit camera: wait), Container and DataFile (low value: skip unless wanted).
 
 ## 4. Platform gaps
 

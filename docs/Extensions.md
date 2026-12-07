@@ -272,6 +272,69 @@ m_gui.Draw(Me)
 ```
 See the `QuickGuiDemo` sample.
 
+### Palette
+Interpolated color palettes (port of olcUTIL_Palette v1.00, from olc's `utilities` folder).
+
+A palette is colors at positions from 0 to 1. `Sample(t)` blends the two colors either side of `t` (smooth, a little slower); `Index(0..255)` reads a table made from the palette (not smooth, very fast). The ready-made ones are `Palette.Stock.Greyscale`, `ColdHot` and `Spectrum`.
+
+```vb
+Dim pal As New Palette(Palette.Stock.Spectrum)
+pal.Clear()
+pal.SetColour(0.0, New Pixel(0, 0, 0))
+pal.SetColour(0.5, New Pixel(200, 240, 255))
+pal.SetColour(1.0, New Pixel(0, 0, 0))
+Dim smooth As Pixel = pal.Sample(0.2)
+Dim fast As Pixel = pal.Index(10)
+```
+
+Differences from the original: `SetColor` is there too; `Count` says how many colors are set; and sampling past the last color of a palette that stops short of 1 gives that last color (the original reads past the end of its list).
+
+### Camera2D
+A 2D camera for a world bigger than the screen (port of olcUTIL_Camera2D v1.01).
+
+It works out where the visible part of the world starts (`GetViewPosition`); subtract that from a world position to get where to draw it. `Update(elapsedTime)` returns True when the target is in view. Modes (`SetMode`): `Simple` (the camera is where the target is), `EdgeMove` (moves when the target gets farther than `SetEdgeTriggerDistance` from the middle), `LazyFollow` (drifts toward it at `SetLazyFollowRate`), `FixedScreens` (jumps between whole screens) and `SlideScreens` (slides quickly between them). `SetWorldBoundary` and `EnableWorldBoundary` keep the view inside the world.
+
+```vb
+Dim camera As New Camera2D(New Vf2d(ScreenWidth, ScreenHeight))
+camera.SetMode(Camera2D.Mode.LazyFollow)
+camera.SetWorldBoundary(New Vf2d(0, 0), New Vf2d(1000, 800))
+camera.EnableWorldBoundary(True)
+' every frame:
+camera.SetTarget(player.Position)
+camera.Update(elapsedTime)
+Dim screenPos = worldPos - camera.GetViewPosition()
+```
+
+Differences from the original: the target is a value you set each frame (`SetTarget(position)`) or a function the camera asks (`SetTarget(Function() player.Position)`), where the original keeps a pointer to your variable. `ScreenSize` (16 by 15 by default) is settable, where the original fixes it. The two screen modes snap the view to a grid of that size, so set it to the size of the view (a view of 320 by 200 wants a `ScreenSize` of 320 by 200); with a view that is not the size of a screen the view jumps by a screen's size each time the target crosses a cell edge. `Update` is `Overridable`, as it is `virtual` there.
+
+### Animate2D
+Animated sprites (port of olcUTIL_Animate2D v1.01). The types are inside `Animate2D`, so the names `Frame` and `Style` stay out of your way.
+
+- `Animate2D.Frame` - a rectangle of a `Renderable` (a frame can have no picture, to use one animation on several pictures laid out alike)
+- `Animate2D.FrameSequence` - frames played one after the other, in a `Animate2D.Style`: `Repeat`, `OneShot`, `PingPong` or `Reverse`
+- `Animate2D.Animation(Of TState)` - one sequence for each value of an enum of your own
+- `Animate2D.AnimationState` - the small token each animated thing carries; `Animation` changes it (`ChangeState`, `UpdateState`) and reads the frame for it (`GetFrame`)
+
+```vb
+Dim walk As New Animate2D.FrameSequence(0.1F, Animate2D.Style.Repeat)
+walk.AddFrame(New Animate2D.Frame(sheet, New Vi2d(0, 0), New Vi2d(16, 16)))
+walk.AddFrame(New Animate2D.Frame(sheet, New Vi2d(16, 0), New Vi2d(16, 16)))
+
+Dim hero As New Animate2D.Animation(Of Pose)
+hero.AddState(Pose.Walk, walk)
+
+Dim state As New Animate2D.AnimationState     ' one for each animated thing
+hero.ChangeState(state, Pose.Walk)
+' every frame:
+hero.UpdateState(state, elapsedTime)
+Dim frame = hero.GetFrame(state)
+DrawPartialDecal(pos, frame.SourceImage.Decal(), frame.SourcePosition, frame.SourceSize)
+```
+
+As in the original, a `PingPong` sequence shows its last frame twice in a row, and `AnimationState.Complete` is only true while the state's time is within a hundredth of a second of the end of the sequence (frames times frame duration), so it is a moment, not a lasting flag: read it right after `UpdateState`. An empty sequence throws when a frame is asked of it, and a state that was never added throws `KeyNotFoundException`.
+
+These three come from olc's `utilities` folder, not the `extensions` folder. In this project they are extensions like the rest: plain classes in the root namespace that you create and call.
+
 ## Creating Extensions
 
 Extensions inherit from `PgeExtension` and reach the running engine through the protected `Pge` property.

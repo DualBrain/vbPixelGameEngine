@@ -1,0 +1,241 @@
+Imports VbPixelGameEngine
+Imports VbPge.Tests.Harness
+
+' The utilities ported from olc's utilities folder: Palette, Camera2D and Animate2D. None of them needs a running engine.
+Friend Module UtilityTests
+
+  Private Enum Pose
+    Idle
+    Walk
+    Jump
+  End Enum
+
+  Public Sub Run()
+    PaletteChecks()
+    CameraChecks()
+    AnimationChecks()
+  End Sub
+
+  Private Sub PaletteChecks()
+    Dim grey As New Palette(Palette.Stock.Greyscale)
+    Check("palette: greyscale ends", Near(grey.Sample(0.0), 0, 0, 0, 255) AndAlso Near(grey.Sample(1.0), 255, 255, 255, 255))
+    Check("palette: greyscale middle", Near(grey.Sample(0.5), 128, 128, 128, 255, 2))
+    Check("palette: outside 0 to 1 is held", Near(grey.Sample(-3.0), 0, 0, 0, 255) AndAlso Near(grey.Sample(9.0), 255, 255, 255, 255))
+    Check("palette: index table", Near(grey.Index(0), 0, 0, 0, 255) AndAlso Near(grey.Index(255), 255, 255, 255, 255) AndAlso Near(grey.Index(128), 128, 128, 128, 255, 2))
+
+    Dim spectrum As New Palette(Palette.Stock.Spectrum)
+    Check("palette: spectrum milestones", Near(spectrum.Sample(0.0), 255, 0, 0, 255) AndAlso Near(spectrum.Sample(3.0 / 6.0), 0, 255, 255, 255) AndAlso Near(spectrum.Sample(1.0), 255, 0, 0, 255))
+
+    Dim empty As New Palette
+    Check("palette: empty is black", Near(empty.Sample(0.4), 0, 0, 0, 255) AndAlso Near(empty.Index(77), 0, 0, 0, 255) AndAlso empty.Count = 0)
+
+    Dim custom As New Palette
+    custom.SetColour(0.0, New Pixel(0, 0, 0))
+    custom.SetColour(1.0, New Pixel(200, 100, 0))
+    custom.SetColour(0.5, New Pixel(0, 100, 0))
+    Check("palette: colors are kept in order", custom.Count = 3 AndAlso Near(custom.Sample(0.5), 0, 100, 0, 255) AndAlso Near(custom.Sample(0.75), 100, 100, 0, 255, 2))
+    custom.SetColour(0.5, New Pixel(0, 0, 100))
+    Check("palette: a color at an existing position is replaced", custom.Count = 3 AndAlso Near(custom.Sample(0.5), 0, 0, 100, 255))
+    custom.Clear()
+    Check("palette: clear", custom.Count = 0 AndAlso Near(custom.Sample(0.5), 0, 0, 0, 255) AndAlso Near(custom.Index(200), 0, 0, 0, 255))
+
+    ' The original runs off the end of its list for a palette that stops short of 1
+    Dim stopsShort As New Palette
+    stopsShort.SetColour(0.0, New Pixel(0, 0, 0))
+    stopsShort.SetColour(0.5, New Pixel(100, 0, 0))
+    Check("palette: sampling past the last color holds it", Near(stopsShort.Sample(0.9), 100, 0, 0, 255) AndAlso Near(stopsShort.Index(250), 100, 0, 0, 255))
+  End Sub
+
+  Private Sub CameraChecks()
+    Dim cam As New Camera2D(New Vf2d(100, 80))
+
+    cam.SetTarget(New Vf2d(300, 200))
+    Dim visible = cam.Update(0.1F)
+    Check("camera: simple mode centers on the target", Near(cam.GetPosition(), 300, 200) AndAlso Near(cam.GetViewPosition(), 250, 160) AndAlso visible)
+
+    cam.SetTarget(New Vf2d(10, 10))
+    cam.SetMode(Camera2D.Mode.EdgeMove)
+    cam.SetEdgeTriggerDistance(New Vf2d(20, 10))
+    cam.Update(0.1F)
+    ' The camera was at (300, 200): far away, so it moves until the target is at the trigger distance
+    Check("camera: edge move stops at the trigger distance", Near(cam.GetPosition(), 30, 20))
+    cam.SetTarget(New Vf2d(40, 25))
+    cam.Update(0.1F)
+    Check("camera: edge move holds while the target is inside the trigger distance", Near(cam.GetPosition(), 30, 20))
+    cam.SetTarget(New Vf2d(60, 25))
+    cam.Update(0.1F)
+    Check("camera: edge move follows past it", Near(cam.GetPosition(), 40, 20))
+
+    Dim lazy As New Camera2D(New Vf2d(100, 80))
+    lazy.SetMode(Camera2D.Mode.LazyFollow)
+    lazy.SetLazyFollowRate(2.0F)
+    lazy.SetTarget(New Vf2d(100, 0))
+    lazy.Update(0.25F)
+    Check("camera: lazy follow covers a fraction of the distance", Near(lazy.GetPosition(), 50, 0))
+    lazy.Update(0.25F)
+    Check("camera: lazy follow carries on", Near(lazy.GetPosition(), 75, 0))
+
+    Dim bounded As New Camera2D(New Vf2d(100, 80))
+    bounded.SetWorldBoundary(New Vf2d(0, 0), New Vf2d(400, 300))
+    bounded.EnableWorldBoundary(True)
+    bounded.SetTarget(New Vf2d(5, 5))
+    Dim inView = bounded.Update(0.1F)
+    Check("camera: world boundary holds the view in the corner", Near(bounded.GetViewPosition(), 0, 0) AndAlso inView AndAlso bounded.IsWorldBoundaryEnabled())
+    bounded.SetTarget(New Vf2d(399, 299))
+    bounded.Update(0.1F)
+    Check("camera: world boundary holds the view at the far corner", Near(bounded.GetViewPosition(), 300, 220))
+    bounded.EnableWorldBoundary(False)
+    bounded.SetTarget(New Vf2d(-500, -500))
+    bounded.Update(0.1F)
+    Check("camera: without the boundary it goes anywhere", Near(bounded.GetViewPosition(), -550, -540))
+
+    Dim outOfView As New Camera2D(New Vf2d(100, 80))
+    outOfView.SetWorldBoundary(New Vf2d(0, 0), New Vf2d(1000, 1000))
+    outOfView.EnableWorldBoundary(True)
+    outOfView.SetTarget(New Vf2d(0, 0))
+    outOfView.Update(0.1F)
+    outOfView.SetMode(Camera2D.Mode.LazyFollow)
+    outOfView.SetTarget(New Vf2d(900, 900))
+    Check("camera: update says whether the target is in view", Not outOfView.Update(0.01F))
+
+    Dim screens As New Camera2D(New Vf2d(16, 15))
+    screens.SetMode(Camera2D.Mode.FixedScreens)
+    screens.SetTarget(New Vf2d(20, 5))
+    screens.Update(0.1F)
+    Check("camera: fixed screens show the screen the target is on", Near(screens.GetViewPosition(), 16, 0))
+    screens.SetTarget(New Vf2d(20, 16))
+    screens.Update(0.1F)
+    Check("camera: fixed screens move down a screen", Near(screens.GetViewPosition(), 16, 15))
+    screens.ScreenSize = New Vi2d(32, 30)
+    screens.SetTarget(New Vf2d(20, 16))
+    screens.Update(0.1F)
+    Check("camera: a screen size of your own", Near(screens.GetViewPosition(), 0, 0))
+
+    ' A view bigger than the default screen: the screens must be as big as the view, or the view jumps by the screen size, not by a screen
+    Dim wide As New Camera2D(New Vf2d(320, 200))
+    wide.SetMode(Camera2D.Mode.FixedScreens)
+    wide.ScreenSize = New Vi2d(320, 200)
+    wide.SetTarget(New Vf2d(480, 320))
+    Dim wideVisible = wide.Update(0.1F)
+    Dim first = wide.GetViewPosition()
+    wide.SetTarget(New Vf2d(470, 310))
+    wide.Update(0.1F)
+    Check("camera: fixed screens with a view of the screen's size", Near(first, 320, 200) AndAlso Near(wide.GetViewPosition(), 320, 200) AndAlso wideVisible)
+    wide.SetTarget(New Vf2d(630, 399))
+    wide.Update(0.1F)
+    Check("camera: fixed screens stay put across a whole screen", Near(wide.GetViewPosition(), 320, 200))
+    wide.SetTarget(New Vf2d(640, 400))
+    wide.Update(0.1F)
+    Check("camera: fixed screens jump when the target leaves it", Near(wide.GetViewPosition(), 640, 400))
+
+    Dim sliding As New Camera2D(New Vf2d(16, 15))
+    sliding.SetMode(Camera2D.Mode.SlideScreens)
+    sliding.SetTarget(New Vf2d(20, 5))
+    sliding.Update(0.05F)
+    Dim part = sliding.GetViewPosition().x
+    For i = 1 To 200
+      sliding.Update(0.05F)
+    Next
+    Check("camera: slide screens move partway, then arrive", part > 0 AndAlso part < 16 AndAlso Near(sliding.GetViewPosition(), 16, 0))
+
+    ' A target the program keeps up to date, asked for each time
+    Dim live As New Vf2d(10, 10)
+    Dim follower As New Camera2D(New Vf2d(100, 80))
+    follower.SetTarget(Function() live)
+    follower.Update(0.1F)
+    live = New Vf2d(40, 70)
+    follower.Update(0.1F)
+    Check("camera: a target that is a function is followed", Near(follower.GetTarget(), 40, 70) AndAlso Near(follower.GetPosition(), 40, 70))
+  End Sub
+
+  Private Function MakeSequence(style As Animate2D.Style, frames As Integer) As Animate2D.FrameSequence
+    Dim sequence As New Animate2D.FrameSequence(0.5F, style)
+    For i = 0 To frames - 1
+      sequence.AddFrame(New Animate2D.Frame(Nothing, New Vi2d(i * 10, 0), New Vi2d(10, 10)))
+    Next
+    Return sequence
+  End Function
+
+  ' The x of the frame shown at each of the times, in tens (frame 3 is 3)
+  Private Function Shown(sequence As Animate2D.FrameSequence, ParamArray times As Single()) As String
+    Dim shownFrames As New List(Of String)
+    For Each t In times
+      shownFrames.Add((sequence.GetFrame(t).SourcePosition.x \ 10).ToString())
+    Next
+    Return String.Join(" ", shownFrames)
+  End Function
+
+  Private Sub AnimationChecks()
+    Dim image As New Renderable()
+    image.Create(32, 24)
+    Dim whole As New Animate2D.Frame(image)
+    Check("animate: a frame of the whole picture", whole.SourceSize.x = 32 AndAlso whole.SourceSize.y = 24 AndAlso whole.SourcePosition.x = 0 AndAlso ReferenceEquals(whole.SourceImage, image))
+    Dim part As New Animate2D.Frame(image, New Vi2d(8, 4), New Vi2d(16, 12))
+    Check("animate: a frame of a rectangle", part.SourcePosition.x = 8 AndAlso part.SourceSize.x = 16 AndAlso part.SourceSize.y = 12)
+    Dim sourceless As New Animate2D.Frame(Nothing, New Vi2d(1, 2), New Vi2d(0, 0))
+    Check("animate: a frame without a picture", sourceless.SourceImage Is Nothing AndAlso sourceless.SourceSize.x = 0 AndAlso sourceless.SourcePosition.y = 2)
+
+    ' Each frame lasts half a second, four frames
+    Check("animate: repeat", Shown(MakeSequence(Animate2D.Style.Repeat, 4), 0.0F, 0.6F, 1.1F, 1.6F, 2.1F, 2.6F) = "0 1 2 3 0 1")
+    Check("animate: one shot stays on the last frame", Shown(MakeSequence(Animate2D.Style.OneShot, 4), 0.0F, 1.6F, 2.1F, 50.0F) = "0 3 3 3")
+    Check("animate: ping pong goes forward then back (the last frame shows twice, as in the original)", Shown(MakeSequence(Animate2D.Style.PingPong, 4), 0.0F, 0.6F, 1.1F, 1.6F, 2.1F, 2.6F, 3.1F, 3.6F) = "0 1 2 3 3 2 1 0")
+    Check("animate: reverse", Shown(MakeSequence(Animate2D.Style.Reverse, 4), 0.0F, 0.6F, 1.1F, 1.6F, 2.1F) = "3 2 1 0 3")
+    Check("animate: a time before the start is the first frame", Shown(MakeSequence(Animate2D.Style.Repeat, 4), -1.0F) = "0")
+    Check("animate: a one frame ping pong", Shown(MakeSequence(Animate2D.Style.PingPong, 1), 0.0F, 0.6F, 5.0F) = "0 0 0")
+
+    Dim threwEmpty = False
+    Try
+      MakeSequence(Animate2D.Style.Repeat, 0).GetFrame(0.0F)
+    Catch ex As InvalidOperationException
+      threwEmpty = True
+    End Try
+    Check("animate: an empty sequence says so", threwEmpty)
+
+    Dim sequence = MakeSequence(Animate2D.Style.OneShot, 4)
+    Check("animate: complete near the end of the sequence", sequence.Complete(2.0F) AndAlso Not sequence.Complete(1.0F) AndAlso Not sequence.Complete(3.0F))
+
+    Dim hero As New Animate2D.Animation(Of Pose)
+    hero.AddState(Pose.Idle, MakeSequence(Animate2D.Style.Repeat, 2))
+    hero.AddState(Pose.Walk, MakeSequence(Animate2D.Style.Repeat, 4))
+    hero.AddState(Pose.Jump, MakeSequence(Animate2D.Style.OneShot, 3))
+
+    Dim state As New Animate2D.AnimationState
+    Check("animate: a new token is in the first state", hero.GetFrame(state).SourcePosition.x = 0)
+    Check("animate: changing state says it changed", hero.ChangeState(state, Pose.Walk))
+    Check("animate: changing to the same state does not", Not hero.ChangeState(state, Pose.Walk))
+    hero.UpdateState(state, 0.6F)
+    Check("animate: updating moves the token on", hero.GetFrame(state).SourcePosition.x = 10)
+    hero.UpdateState(state, 0.6F)
+    Check("animate: updating again", hero.GetFrame(state).SourcePosition.x = 20)
+    hero.ChangeState(state, Pose.Idle)
+    Check("animate: a new state starts from its first frame", hero.GetFrame(state).SourcePosition.x = 0)
+
+    hero.ChangeState(state, Pose.Jump)
+    hero.UpdateState(state, 1.0F)
+    Check("animate: the token is not complete part way through", Not state.Complete)
+    hero.UpdateState(state, 0.5F)
+    Check("animate: the token is complete at the end of a one shot", state.Complete AndAlso hero.GetFrame(state).SourcePosition.x = 20)
+    hero.ChangeState(state, Pose.Walk)
+    Check("animate: changing state clears complete", Not state.Complete)
+
+    Dim threwState = False
+    Try
+      Dim unknown As New Animate2D.Animation(Of Pose)
+      Dim token As New Animate2D.AnimationState
+      unknown.ChangeState(token, Pose.Walk)
+    Catch ex As KeyNotFoundException
+      threwState = True
+    End Try
+    Check("animate: a state that was never added is an error", threwState)
+
+    ' Two things animated from the same animation do not affect each other
+    Dim a As New Animate2D.AnimationState
+    Dim b As New Animate2D.AnimationState
+    hero.ChangeState(a, Pose.Walk)
+    hero.ChangeState(b, Pose.Walk)
+    hero.UpdateState(a, 1.1F)
+    hero.UpdateState(b, 0.1F)
+    Check("animate: tokens are independent", hero.GetFrame(a).SourcePosition.x = 20 AndAlso hero.GetFrame(b).SourcePosition.x = 0)
+  End Sub
+
+End Module

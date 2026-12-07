@@ -23,6 +23,9 @@ Friend Module Program
     Console.WriteLine("== TransformedView")
     TransformedViewTests.Run()
 
+    Console.WriteLine("== Utilities: Palette, Camera2D, Animate2D")
+    UtilityTests.Run()
+
     Console.WriteLine("== Hardware 3D (software rasterizer)")
     Hardware3DTests.Run()
 
