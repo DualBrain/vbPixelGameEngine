@@ -326,7 +326,7 @@ camera.Update(elapsedTime)
 Dim screenPos = worldPos - camera.GetViewPosition()
 ```
 
-Differences from the original: the target is a value you set each frame (`SetTarget(position)`) or a function the camera asks (`SetTarget(Function() player.Position)`), where the original keeps a pointer to your variable. `ScreenSize` (16 by 15 by default) is settable, where the original fixes it. The two screen modes snap the view to a grid of that size, so set it to the size of the view (a view of 320 by 200 wants a `ScreenSize` of 320 by 200); with a view that is not the size of a screen the view jumps by a screen's size each time the target crosses a cell edge. `Update` is `Overridable`, as it is `virtual` there.
+Differences from the original: the target is a value you set each frame (`SetTarget(position)`) or a function the camera asks (`SetTarget(Function() player.Position)`), where the original keeps a pointer to your variable. `ScreenSize` (16 by 15 by default) is settable, where the original fixes it. The two screen modes snap the view to a grid of that size, so set it to the size of the view (a view of 320 by 200 wants a `ScreenSize` of 320 by 200); with a view that is not the size of a screen the view jumps by a screen's size each time the target crosses a cell edge. `Update` is `Overridable`, as it is `virtual` there. `LazyFollow` and `SlideScreens` cover at most the whole distance in one frame, so a very long frame (a rate times the elapsed time above 1) puts the camera on the target instead of overshooting it and swinging back and forth.
 
 ### Animate2D
 Animated sprites (port of olcUTIL_Animate2D v1.01). The types are inside `Animate2D`, so the names `Frame` and `Style` stay out of your way.

@@ -15,6 +15,7 @@ Friend Module UtilityTests
     CameraChecks()
     AnimationChecks()
     Gfx3DChecks()
+    CameraLongFrameChecks()
   End Sub
 
   Private Sub PaletteChecks()
@@ -247,6 +248,23 @@ Friend Module UtilityTests
     Check("gfx3d: a triangle inside the plane is returned whole", n = 1 AndAlso a.P(1).X = 1.0F AndAlso a.P(2).Y = 1.0F AndAlso a.P(0).Z = 5.0F AndAlso a.T(1).X = 1.0F)
     Dim outside As New Gfx3D.Triangle({0.0F, 0.0F, -5.0F, 1.0F, 1.0F, 0.0F, -5.0F, 1.0F, 0.0F, 1.0F, -5.0F, 1.0F, 0.0F, 0.0F, 1.0F, 1.0F, 0.0F, 1.0F, 0.0F, 1.0F, 1.0F})
     Check("gfx3d: a triangle behind the plane is dropped", Gfx3D.Math.Triangle_ClipAgainstPlane(New Gfx3D.Vec3d(0.0F, 0.0F, 0.1F), New Gfx3D.Vec3d(0.0F, 0.0F, 1.0F), outside, a, b) = 0)
+  End Sub
+
+  ' A frame so long that rate * time is above 1 must land on the target, not overshoot it
+  Private Sub CameraLongFrameChecks()
+    Dim lazy As New Camera2D(New Vf2d(100, 80))
+    lazy.SetMode(Camera2D.Mode.LazyFollow)
+    lazy.SetTarget(New Vf2d(300, 200))
+    lazy.Update(1.0F)
+    Check("camera: a very long frame does not overshoot in lazy follow", Near(lazy.GetPosition(), 300, 200))
+    Dim slide As New Camera2D(New Vf2d(100, 80))
+    slide.SetMode(Camera2D.Mode.SlideScreens)
+    slide.ScreenSize = New Vi2d(100, 80)
+    slide.SetTarget(New Vf2d(250, 100))
+    slide.Update(1.0F)
+    Dim first = slide.GetPosition()
+    slide.Update(1.0F)
+    Check("camera: a very long frame does not overshoot when sliding", Near(first, 250, 120) AndAlso Near(slide.GetPosition(), 250, 120))
   End Sub
 
 End Module

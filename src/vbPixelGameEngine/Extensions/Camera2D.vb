@@ -169,13 +169,13 @@ Public Class Camera2D
         If overlap.y < -m_edgeTriggerDistance.y Then m_position.y += overlap.y + m_edgeTriggerDistance.y
 
       Case Mode.LazyFollow
-        m_position += (target - m_position) * m_lazyFollowRate * elapsedTime
+        m_position += (target - m_position) * Math.Min(1.0F, m_lazyFollowRate * elapsedTime)
 
       Case Mode.FixedScreens
         m_position = ScreenCenter(target)
 
       Case Mode.SlideScreens
-        m_position += (ScreenCenter(target) - m_position) * m_lazyFollowRate * 2.0F * elapsedTime
+        m_position += (ScreenCenter(target) - m_position) * Math.Min(1.0F, m_lazyFollowRate * 2.0F * elapsedTime)
     End Select
 
     ' The target is the middle of the view
