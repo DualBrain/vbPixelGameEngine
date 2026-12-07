@@ -396,3 +396,6 @@ FodyWeavers.xsd
 
 # JetBrains Rider
 *.sln.iml
+
+# Keep the 3D models the samples load
+!samples/**/assets/**/*.obj
