@@ -200,8 +200,33 @@ Partial Public MustInherit Class PixelGameEngine
     DrawPartialDecal(pos, decal, sourcePos, sourceSize, scale, Presets.White)
   End Sub
 
+  ''' <summary>As in 2.x, the corners are rounded to the nearest pixel of the window (of the canvas when the engine draws the decals itself), so a part of a sheet of tiles or letters lands on whole pixels and keeps its edges.</summary>
   Public Sub DrawPartialDecal(pos As Vf2d, decal As Decal, sourcePos As Vf2d, sourceSize As Vf2d, scale As Vf2d, tint As Pixel)
-    DrawPartialDecal(pos, New Vf2d(sourceSize.x * scale.x, sourceSize.y * scale.y), decal, sourcePos, sourceSize, tint)
+    Dim w = CSng(If(m_regionWidth > 0, m_regionWidth, m_screenWidth))
+    Dim h = CSng(If(m_regionHeight > 0, m_regionHeight, m_screenHeight))
+    Dim viewW = CSng(If(IsHardwareDecalsActive AndAlso m_viewW > 0, m_viewW, m_screenWidth))
+    Dim viewH = CSng(If(IsHardwareDecalsActive AndAlso m_viewH > 0, m_viewH, m_screenHeight))
+
+    Dim invW = 1.0F / w, invH = 1.0F / h ' multiplied, not divided, as the original does, so a tie rounds the same way
+    Dim posX = (pos.x * invW) * 2.0F - 1.0F
+    Dim posY = -((pos.y * invH) * 2.0F - 1.0F)
+    Dim dimX = ((pos.x + sourceSize.x * scale.x) * invW) * 2.0F - 1.0F
+    Dim dimY = -(((pos.y + sourceSize.y * scale.y) * invH) * 2.0F - 1.0F)
+
+    Dim qx0 = CSng(Math.Floor(posX * viewW + 0.5F)) / viewW
+    Dim qy0 = CSng(Math.Floor(posY * viewH + 0.5F)) / viewH
+    Dim qx1 = CSng(Math.Ceiling(dimX * viewW + 0.5F)) / viewW
+    Dim qy1 = CSng(Math.Ceiling(dimY * viewH - 0.5F)) / viewH
+
+    Dim e As New Vf2d(0.0001F, 0.0001F)
+    Dim uvtl = (sourcePos + e) * decal.UVScale
+    Dim uvbr = (sourcePos + sourceSize - e) * decal.UVScale
+    Dim task As New GPUTask With {.Decal = decal, .Mode = m_decalMode, .Layout = m_decalStructure}
+    task.Vertices.Add(New GPUVertex(qx0, qy0, 0.0F, 1.0F, uvtl.x, uvtl.y, tint))
+    task.Vertices.Add(New GPUVertex(qx0, qy1, 0.0F, 1.0F, uvtl.x, uvbr.y, tint))
+    task.Vertices.Add(New GPUVertex(qx1, qy1, 0.0F, 1.0F, uvbr.x, uvbr.y, tint))
+    task.Vertices.Add(New GPUVertex(qx1, qy0, 0.0F, 1.0F, uvbr.x, uvtl.y, tint))
+    m_layers(m_targetLayer).Tasks.Add(task)
   End Sub
 
   ''' <summary>Draws a part of a decal stretched to an exact size on the screen.</summary>

@@ -79,6 +79,26 @@ Friend Module BehaviorTests
     Check("behavior: DrawSprite with scale 0 draws at normal size", Count(z) = 6 AndAlso Count(o) = 6)
     Dim zp = Frame(Sub(g) g.DrawPartialSprite(5, 5, spr, 0, 0, 3, 2, 0, Sprite.Flip.Horizontal))
     Check("behavior: DrawPartialSprite with scale 0 draws at normal size", Count(zp) = 6)
+
+    ' Decals: a part of a decal lands on whole pixels, as in 2.x (the corners are rounded to a grid of 1/width in clip space, here with the canvas as the window)
+    Dim snapped = False
+    Dim farSnapped = False
+    RunHeadless(64, 48, Sub(g, n)
+                          If n = 1 Then
+                            Dim d As New Decal(New Sprite(8, 8))
+                            g.DrawPartialDecal(New Vf2d(10.3F, 20.6F), d, New Vf2d(0, 0), New Vf2d(4, 4), New Vf2d(1, 1), Presets.White)
+                            Dim v = g.GetLayers()(0).Tasks(0).Vertices
+                            ' the grid is 1/64 across and 1/48 down in clip space
+                            Dim px = v(0).X * 64.0F
+                            Dim py = v(0).Y * 48.0F
+                            snapped = Math.Abs(px - Math.Round(px)) < 0.001F AndAlso Math.Abs(py - Math.Round(py)) < 0.001F
+                            ' the far corner is rounded outward
+                            Dim qx = v(2).X * 64.0F
+                            farSnapped = Math.Abs(qx - Math.Round(qx)) < 0.001F
+                            g.GetLayers()(0).Tasks.Clear()
+                          End If
+                        End Sub)
+    Check("behavior: DrawPartialDecal rounds its corners to whole pixels", snapped AndAlso farSnapped)
   End Sub
 
 End Module

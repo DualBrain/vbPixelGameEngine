@@ -54,6 +54,8 @@ Positions and sizes are `Vf2d` in canvas pixels, and may be fractions. A decal g
 | `DrawStringDecal(pos, text[, color[, scale]])`, `DrawStringPropDecal(...)` | text with the built in font, scaled by any amount |
 | `DrawRotatedStringDecal(pos, text, angle[, center[, color[, scale]]])`, `DrawRotatedStringPropDecal(...)` | turned text |
 
+As in 2.x, the form with a scale rounds the decal's corners to the window's pixel grid (the canvas's, when the engine draws the decals itself), so parts of a sheet of tiles or letters land on whole pixels; `DrawStringDecal` and its relatives go through it. The form with a size does not round.
+
 `SetDecalMode(mode)` chooses how the decals drawn after are blended with what is behind: `Normal` (the alpha says how much shows), `Additive` (light), `Multiplicative` (shadow, tinted glass), `Stencil` (scales what is behind by the alpha), `Illuminate` (the opposite of Normal) and `Wireframe` (the outline only). `SetDecalStructure(layout)` chooses how the corners make triangles: `Fan` (the default), `Strip`, `List` or `Line`.
 
 ## Patches
