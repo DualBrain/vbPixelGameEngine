@@ -6,7 +6,7 @@ Imports System.Runtime.InteropServices
 ''' It also draws layers and decals on the GPU (<see cref="IDecalRenderer"/>), at the window's resolution.
 ''' </summary>
 Public Class WglRenderer
-  Implements IRenderer, IDecalRenderer
+  Implements IRenderer, IDecalRenderer, IColorClearRenderer
 
   Private Delegate Function wglSwapInterval_t(interval As Integer) As Integer
 
@@ -276,6 +276,12 @@ Public Class WglRenderer
     Win32.glClear(GL_COLOR_BUFFER_BIT)
     Win32.SwapBuffers(m_deviceContext)
     Win32.glClear(GL_COLOR_BUFFER_BIT)
+  End Sub
+
+  Public Sub ClearBuffer(color As Pixel, depth As Boolean) Implements IColorClearRenderer.ClearBuffer
+    Win32.glClearColor(color.R / 255.0F, color.G / 255.0F, color.B / 255.0F, color.A / 255.0F)
+    Win32.glClear(GL_COLOR_BUFFER_BIT)
+    Win32.glClearColor(0.0F, 0.0F, 0.0F, 1.0F)
   End Sub
 
 End Class

@@ -123,6 +123,7 @@ Implement these on the platform when the window system supports them; the engine
 | Interface | Gives the engine |
 |---|---|
 | `IWindowControl` | Full screen toggling (F11), the size of the display (`GetDisplaySize`), window resizing (`IncreasePixelSize`) |
+| `IColorClearRenderer` (a renderer) | Clearing the window to a color on the program's call, `ClearBuffer(color)`. The OpenGL 3.3, OpenGL 1.x and Direct3D 11 renderers have it; on the others only black does anything |
 | `IWindowPlacement` | The window's position on the screen, moving and resizing it (`GetWindowPos`, `SetWindowSize`), and taking its frame away (`ShowWindowFrame`). Windows, X11, the SDL2 sample and the Avalonia sample have it; the other backends have no window to place |
 | `ILockKeys` | The real state of Caps Lock and Num Lock |
 | `IWin32Window`, `IX11Window` | Native handles, for renderers that need them |
@@ -131,7 +132,7 @@ Renderers have optional interfaces too. `IDecalRenderer` lets one draw layers an
 
 ## Dropped files
 
-A user can drag files from a file manager onto the window. The engine tells the game through `OnUserFilesDropped(files As String())`, on the game's thread just before `OnUserUpdate`, with full paths (olcPixelGameEngine 1.24 has no such event). A platform reports a drop with `IEngineHost.UpdateFilesDropped`:
+A user can drag files from a file manager onto the window. The engine tells the game through `OnUserFilesDropped(files As String())`, on the game's thread just before `OnUserUpdate`, with full paths (olcPixelGameEngine 1.24 has no such event). `GetDroppedFiles()` gives the same paths during that frame (empty on other frames) and `GetDroppedFilesPoint()` where on the canvas they were dropped, as in olcPixelGameEngine 2.x. A platform reports a drop with `IEngineHost.UpdateFilesDropped`, or with `UpdateFilesDroppedAt` when it knows the point in the window (Windows does; the others give the last mouse position):
 
 * `WindowsPlatform` handles `WM_DROPFILES`.
 * `X11Platform` speaks XDND: it tells the window system it can take drops, answers the drag's position messages, then asks the source for a `text/uri-list` and decodes the `file://` addresses. (This also meant `ClientMessage` could no longer simply mean "close the window"; only `WM_DELETE_WINDOW` does.) It has not been tried with a real drag from a Linux file manager.

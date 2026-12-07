@@ -10,7 +10,7 @@ Imports System.Runtime.InteropServices
 
 ''' <summary>Draws into the platform's window using an OpenGL 3.3 core context (and layers and decals, at the window's resolution).</summary>
 Public NotInheritable Class Gl33Renderer
-  Implements IRenderer, IDecalRenderer, IGlHost
+  Implements IRenderer, IDecalRenderer, IGlHost, IColorClearRenderer
 
   Private Const GL_TEXTURE_2D As UInteger = &HDE1
   Private Const GL_TEXTURE_MAG_FILTER As UInteger = &H2800
@@ -391,6 +391,12 @@ Public NotInheritable Class Gl33Renderer
     glClear(GL_COLOR_BUFFER_BIT)
     m_context.SwapBuffers()
     glClear(GL_COLOR_BUFFER_BIT)
+  End Sub
+
+  Public Sub ClearBuffer(color As Pixel, depth As Boolean) Implements IColorClearRenderer.ClearBuffer
+    glClearColor(color.R / 255.0F, color.G / 255.0F, color.B / 255.0F, color.A / 255.0F)
+    glClear(GL_COLOR_BUFFER_BIT)
+    glClearColor(0.0F, 0.0F, 0.0F, 1.0F)
   End Sub
 
 #Region "For extensions that use OpenGL"

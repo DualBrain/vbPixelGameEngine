@@ -11,7 +11,7 @@ Done so far: the 1.24 API, decals and layers (software and GPU), the console, wi
 
 ## 2. Missing 2.x engine features
 
-- [ ] **`ClearBuffer`, `GetDroppedFiles`, `GetDroppedFilesPoint`:** small; we already have `OnUserFilesDropped`, so the two getters are a thin layer over it.
+- [x] **`ClearBuffer`, `GetDroppedFiles`, `GetDroppedFilesPoint`.** Done. The drop point is exact on Windows only; X11 and the browser give the last mouse position. `ClearBuffer(color)` needs the new optional `IColorClearRenderer` (GL33, WGL, D3D11); GDI and XRender only clear to black. Not checked by eye on a real window.
 - [ ] **`adv_*`** (`adv_FlushLayer`, `adv_FlushLayerDecals`, `adv_FlushLayerGPUTasks`, `adv_HardwareClip`, `adv_ManualRenderEnable`): manual control of layer rendering; read what they do in 2.30 first, port what is cheap.
 - [ ] **`HW3D_*`** (hardware 3D with depth buffer, projection, culling): an optional interface on GPU renderers (D3D11, GL33, WGL), a software fallback decision, a demo and tests.
 - [ ] **Decal patches** (experimental in 2.30): do last, only if the diff shows more than `DecalPatch` and `FillTextured*`.

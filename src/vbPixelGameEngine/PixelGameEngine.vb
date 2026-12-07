@@ -47,7 +47,16 @@ Partial Public MustInherit Class PixelGameEngine
   Private ReadOnly m_keyNewState(255) As Boolean
   Private ReadOnly m_keyOldState(255) As Boolean
   Private m_frameStamp As Long
-  Private ReadOnly m_droppedFiles As New System.Collections.Concurrent.ConcurrentQueue(Of String())
+  Private ReadOnly m_droppedFiles As New System.Collections.Concurrent.ConcurrentQueue(Of DroppedBatch)
+  Private m_droppedThisFrame As IReadOnlyList(Of String) = Array.Empty(Of String)()
+  Private m_droppedPoint As Vi2d
+
+  Private Structure DroppedBatch
+    Public Files As String()
+    Public HasPoint As Boolean
+    Public X As Integer
+    Public Y As Integer
+  End Structure
   Private m_f11WasHeld As Boolean
   Private ReadOnly m_keyboardState(255) As HwButton
   Private m_capsLockState As Boolean = False ' Tracks CapsLock lock state, not key press state
@@ -2008,6 +2017,36 @@ next4:
   Protected Overridable Sub OnUserFilesDropped(files As String())
   End Sub
 
+  ''' <summary>The full paths of the files dropped on the window since the last frame (empty most frames), as in olcPixelGameEngine 2.x. See also <see cref="OnUserFilesDropped"/>.</summary>
+  Public Function GetDroppedFiles() As IReadOnlyList(Of String)
+    Return m_droppedThisFrame
+  End Function
+
+  ''' <summary>Where the last files were dropped, on the canvas. A platform that cannot say where gives the last mouse position (Windows reports the drop point).</summary>
+  Public Function GetDroppedFilesPoint() As Vi2d
+    Return m_droppedPoint
+  End Function
+
+  ' A point in the window's client pixels, on the canvas (kept inside it)
+  Private Function WindowToCanvas(x As Integer, y As Integer) As Vi2d
+    Dim w = m_windowWidth - (m_viewX * 2)
+    Dim h = m_windowHeight - (m_viewY * 2)
+    If w <= 0 OrElse h <= 0 Then Return New Vi2d(0, 0)
+    Dim cx = CInt(Fix(((x - m_viewX) / w) * m_screenWidth))
+    Dim cy = CInt(Fix(((y - m_viewY) / h) * m_screenHeight))
+    Return New Vi2d(Math.Max(0, Math.Min(m_screenWidth - 1, cx)), Math.Max(0, Math.Min(m_screenHeight - 1, cy)))
+  End Function
+
+  ''' <summary>Clears the window, behind and around the picture, to this color now (olcPixelGameEngine 2.x's <c>ClearBuffer</c>). Needs a renderer that can: the OpenGL and Direct3D 11 ones can; on the others only black does anything. <paramref name="depth"/> is accepted for the 2.x signature; the window has no depth buffer yet.</summary>
+  Public Sub ClearBuffer(p As Pixel, Optional depth As Boolean = True)
+    Dim clearer = TryCast(m_renderer, IColorClearRenderer)
+    If clearer IsNot Nothing Then
+      clearer.ClearBuffer(p, depth)
+    ElseIf p.R = 0 AndAlso p.G = 0 AndAlso p.B = 0 Then
+      m_renderer?.ClearBuffer()
+    End If
+  End Sub
+
   Private Sub Pge_UpdateViewport()
 
     Dim ww = m_screenWidth * m_pixelWidth
@@ -2104,7 +2143,11 @@ next4:
 
   Private Sub HostUpdateFilesDropped(files As IReadOnlyList(Of String)) Implements IEngineHost.UpdateFilesDropped
     ' The platform may call from its own thread; the game hears about it on the engine thread, at the start of the next frame
-    If files IsNot Nothing AndAlso files.Count > 0 Then m_droppedFiles.Enqueue(files.ToArray())
+    If files IsNot Nothing AndAlso files.Count > 0 Then m_droppedFiles.Enqueue(New DroppedBatch With {.Files = files.ToArray()})
+  End Sub
+
+  Private Sub HostUpdateFilesDroppedAt(files As IReadOnlyList(Of String), windowX As Integer, windowY As Integer) Implements IEngineHost.UpdateFilesDroppedAt
+    If files IsNot Nothing AndAlso files.Count > 0 Then m_droppedFiles.Enqueue(New DroppedBatch With {.Files = files.ToArray(), .HasPoint = True, .X = windowX, .Y = windowY})
   End Sub
 
   Private Sub HostTerminate() Implements IEngineHost.Terminate
@@ -2238,9 +2281,12 @@ next4:
   If m_textEntryEnable Then UpdateTextEntry()
 
   ' Files dropped on the window since the last frame
-  Dim dropped As String() = Nothing
+  m_droppedThisFrame = Array.Empty(Of String)()
+  Dim dropped As DroppedBatch
   While m_droppedFiles.TryDequeue(dropped)
-    OnUserFilesDropped(dropped)
+    m_droppedThisFrame = m_droppedThisFrame.Concat(dropped.Files).ToArray()
+    m_droppedPoint = If(dropped.HasPoint, WindowToCanvas(dropped.X, dropped.Y), m_mousePos)
+    OnUserFilesDropped(dropped.Files)
   End While
 
   ' Handle Frame Update

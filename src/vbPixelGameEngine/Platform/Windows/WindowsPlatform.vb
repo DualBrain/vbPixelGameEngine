@@ -416,8 +416,10 @@ Public Class WindowsPlatform
           Win32.DragQueryFile(wParam, i, path, length + 1UI)
           files.Add(path.ToString())
         Next
+        Dim dropPoint As Win32.Point
+        Win32.DragQueryPoint(wParam, dropPoint)
         Win32.DragFinish(wParam)
-        host.UpdateFilesDropped(files)
+        host.UpdateFilesDroppedAt(files, dropPoint.X, dropPoint.Y)
         Return IntPtr.Zero
       Case WM_CLOSE
         host.Terminate()

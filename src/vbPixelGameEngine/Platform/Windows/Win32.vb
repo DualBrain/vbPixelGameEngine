@@ -381,6 +381,7 @@ Friend Class Win32
   Friend Declare Sub DragAcceptFiles Lib "shell32.dll" (hWnd As IntPtr, fAccept As Boolean)
   Friend Declare Unicode Function DragQueryFile Lib "shell32.dll" Alias "DragQueryFileW" (hDrop As IntPtr, iFile As UInteger, lpszFile As System.Text.StringBuilder, cch As UInteger) As UInteger
   Friend Declare Sub DragFinish Lib "shell32.dll" (hDrop As IntPtr)
+  Friend Declare Function DragQueryPoint Lib "shell32.dll" (hDrop As IntPtr, ByRef pt As Point) As Integer
   Friend Declare Function PostMessage Lib "user32.dll" Alias "PostMessageA" (hwnd As IntPtr, wMsg As UInteger, wParam As IntPtr, lParam As IntPtr) As Boolean
   Friend Declare Function CreateIconFromResourceEx Lib "user32.dll" (presbits As Byte(), dwResSize As UInteger, fIcon As Boolean, dwVer As UInteger, cxDesired As Integer, cyDesired As Integer, flags As UInteger) As IntPtr
   Friend Declare Function DestroyIcon Lib "user32.dll" (hIcon As IntPtr) As Boolean

@@ -46,6 +46,12 @@ Public Interface IEngineHost
   ''' </summary>
   Sub UpdateFilesDropped(files As IReadOnlyList(Of String))
 
+  ''' <summary>
+  ''' As <see cref="UpdateFilesDropped"/>, with where in the window (client pixels) the files were dropped, for
+  ''' <see cref="PixelGameEngine.GetDroppedFilesPoint"/>. A platform that cannot say uses the other call, and the engine then reports the mouse position.
+  ''' </summary>
+  Sub UpdateFilesDroppedAt(files As IReadOnlyList(Of String), windowX As Integer, windowY As Integer)
+
   ''' <summary>The user asked to close the window; the engine will stop after the current frame.</summary>
   Sub Terminate()
 
@@ -128,6 +134,14 @@ Public Interface IRenderer
 
   ''' <summary>Clears the display (both buffers, if there are two).</summary>
   Sub ClearBuffer()
+
+End Interface
+
+''' <summary>Optional: a renderer that can clear the window to a color of the program's choosing (what shows around the picture, and behind it).</summary>
+Public Interface IColorClearRenderer
+
+  ''' <summary>Clears the window now, without showing it. <paramref name="depth"/> also clears a depth buffer, where there is one.</summary>
+  Sub ClearBuffer(color As Pixel, depth As Boolean)
 
 End Interface
 

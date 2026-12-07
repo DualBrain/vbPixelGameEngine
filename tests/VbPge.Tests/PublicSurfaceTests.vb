@@ -21,6 +21,37 @@ Friend Module PublicSurfaceTests
       End Sub)
     Check("Draw(pos), text sizes, proportional text and GetElapsedTime are public", textWidth > 0 AndAlso sprite IsNot Nothing)
     Check("Draw(pos) draws white and Draw(pos, color) draws that color", sprite.GetPixel(1, 1).R = 255 AndAlso sprite.GetPixel(2, 1).R = 255 AndAlso sprite.GetPixel(2, 1).G = 0)
+
+    ' Dropped files: the getters report them for the frame after the drop, with the point on the canvas; the next frame is empty again
+    Dim seen As New List(Of String)
+    Dim point As Vi2d
+    Dim emptyAfter = False
+    Dim cleared = True
+    Dim renderer As New HeadlessRenderer
+    Dim game As New ScriptGame With {.Frames = 4}
+    Dim dropFrame = 0
+    game.Frame = Sub(g, n)
+                   If g.GetDroppedFiles().Count > 0 Then
+                     seen.AddRange(g.GetDroppedFiles())
+                     point = g.GetDroppedFilesPoint()
+                     dropFrame = n
+                   ElseIf dropFrame > 0 AndAlso n = dropFrame + 1 Then
+                     emptyAfter = True
+                   End If
+                   If n = 2 Then
+                     g.ClearBuffer(Presets.Red)       ' a renderer that cannot clear to a color ignores it
+                     g.ClearBuffer(Presets.Black, False)
+                   End If
+                 End Sub
+    game.Construct(64, 32, 1, 1)
+    game.Backend = New Backend("Headless", Function() New HeadlessPlatform(Sub(host, n)
+                                                                           If n = 1 Then host.UpdateFilesDroppedAt({"a.txt", "b.txt"}, 100, -5)
+                                                                         End Sub), Function() renderer)
+    game.Start()
+    Check("dropped files are reported for the frame they arrive in", seen.Count = 2 AndAlso seen(0) = "a.txt")
+    Check("the drop point is on the canvas (kept inside it)", point.x = 63 AndAlso point.y = 0)
+    Check("and the list is empty again on the next frame", emptyAfter)
+    Check("ClearBuffer with a color is accepted on a renderer that cannot use it", cleared)
   End Sub
 
 End Module

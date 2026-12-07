@@ -11,7 +11,7 @@ Imports System.Runtime.InteropServices
 
 ''' <summary>Draws into a Win32 window with Direct3D 11 (and layers and decals, at the window's resolution).</summary>
 Public NotInheritable Class D3d11Renderer
-  Implements IRenderer, IDecalRenderer
+  Implements IRenderer, IDecalRenderer, IColorClearRenderer
 
   Private Const DXGI_FORMAT_R8G8B8A8_UNORM As UInteger = 28UI
   Private Const DXGI_USAGE_RENDER_TARGET_OUTPUT As UInteger = &H20UI
@@ -798,6 +798,10 @@ Public NotInheritable Class D3d11Renderer
       m_clearTarget(m_context, m_target, New Single() {0, 0, 0, 1})
       m_present(m_swapChain, 0UI, 0UI)
     End If
+  End Sub
+
+  Public Sub ClearBuffer(color As Pixel, depth As Boolean) Implements IColorClearRenderer.ClearBuffer
+    If m_target <> IntPtr.Zero Then m_clearTarget(m_context, m_target, New Single() {color.R / 255.0F, color.G / 255.0F, color.B / 255.0F, color.A / 255.0F})
   End Sub
 
 End Class
