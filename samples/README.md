@@ -30,6 +30,7 @@ New to the library? Go through these in order. Each program is short, and the co
 | `Hardware3DDemo` | Hardware 3D: three textured cubes turning in a perspective view, with keys for the depth test, face culling and wire frame |
 | `SplitScreenDemo` | Manual rendering: the window split into two views of a turning cube (front and top), each drawn by the program in its own rectangle |
 | `CameraDemo` | Camera2D, Palette and Animate2D: a hero walks a world four times the screen's size, the ground colored from a palette, and five camera modes to try |
+| `GeometryDemo` | Geometry2D: a circle following the mouse over four shapes (overlaps, contains, outline crossings, nearest points) and a ray that bounces off them |
 | `NetworkDemo` | A chat over the Network extension (a console program: run it with no arguments for a server and two clients in one program) |
 
 ## 3. Whole games

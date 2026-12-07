@@ -335,6 +335,45 @@ As in the original, a `PingPong` sequence shows its last frame twice in a row, a
 
 These three come from olc's `utilities` folder, not the `extensions` folder. In this project they are extensions like the rest: plain classes in the root namespace that you create and call.
 
+### Geometry2D
+2D shapes and the questions you can ask of them (port of olcUTIL_Geometry2D v2.0). A point is a `Vf2d`. The shapes are structures nested inside `Geometry2D`, so the names `Line`, `Rect` and `Circle` stay out of your way:
+
+- `Geometry2D.Line` (`Start`, `Finish`), `Geometry2D.Ray` (`Origin`, `Direction`; keep the direction at length 1), `Geometry2D.Rect` (`Pos`, `Size`), `Geometry2D.Circle` (`Pos`, `Radius`), `Geometry2D.Triangle` (`A`, `B`, `C`) and `Geometry2D.Polygon` (a list of points; as in the original it has no functions yet)
+- Each has the helpers of the original: lengths, areas, perimeters, sides by index (`Rect.Side(i)` starts at the top and goes clockwise), `Line.Side(point)`, `Line.Coefficients()` and so on
+
+The questions are shared functions named for what they ask, and the types you give them pick the one that answers:
+
+| Function | Answers | Pairs it has |
+|---|---|---|
+| `Contains(a, b)` | does shape `a` wholly hold `b` (the edge counts) | point, line, rect, circle, triangle, each with point, line, rect, circle, triangle (a point or line holds nothing bigger than a point or line); and `Contains(ray, point)` |
+| `Overlaps(a, b)` | does any of `a` touch any of `b` | the same, without rays |
+| `Intersects(a, b)` | a list of the points where the outlines cross | the same, and a ray with a ray, point, line, circle, rect or triangle; `Intersects(line, line, True)` takes the lines as endless |
+| `Closest(a, b)` | the point on `a` nearest `b` | any shape and a point; a ray and a point; a circle and a line, a line and a circle, a circle and a circle; a point and anything |
+| `Collision(ray, shape)` | where a ray first hits it, and the surface normal there, or Nothing | line, rect, circle, triangle |
+| `Reflect(ray, shape)` | the ray that bounces off, starting where it hit, or Nothing | line, rect, circle, triangle |
+| `Project(circle, shape, ray)` | where the circle's middle is when it has traveled along the ray as far as it can before it touches the shape, or Nothing | point, circle, line, rect, triangle |
+| `EnvelopeC` / `BoundingCircle`, `EnvelopeR` / `BoundingBox` | the smallest circle or rectangle that holds the shape | point, line, rect, circle, triangle |
+
+```vb
+Dim box As New Geometry2D.Rect(New Vf2d(10, 10), New Vf2d(50, 30))
+Dim ball As New Geometry2D.Circle(New Vf2d(55, 20), 8)
+If Geometry2D.Overlaps(box, ball) Then
+  Dim hits = Geometry2D.Intersects(box, ball)   ' where their outlines cross
+End If
+
+Dim q As New Geometry2D.Ray(New Vf2d(0, 20), New Vf2d(1, 0))
+Dim bounce = Geometry2D.Reflect(q, box)          ' a Ray? : Nothing when it misses
+```
+
+Differences from the original, which is generic over the number type (VB cannot do arithmetic on a generic type):
+
+- Everything is `Single`, with `Vf2d` for points. `Double` and `Integer` shapes are not provided.
+- Pairs the original has only as unfinished stubs, which return a zero point or nothing, are left out: `Closest` between two lines, or a rect, circle or triangle and a line, rect or triangle (apart from the circle and line ones above), and `Reflect` of a ray off a point or another ray. `Closest(ray, point)`, a stub there, is worked out here.
+- `Intersects(ray, point)` means a point on the ray; the original takes any point on the endless line through it. Two circles that just touch from outside give one point (the original's check for it never fires, so it gave two equal points).
+- The original lists `Reflect` off a triangle as always failing; here it works, as it only needs the collision.
+- A rectangle's or triangle's collision normal can point either way (into or out of the shape, depending on which side was hit, as in the original); `Reflect` bounces the same either way.
+- `Overlaps(circle, rect)` is false for a circle that only just touches the rectangle, and `Overlaps(line, line)` is false for two parallel lines even when they lie along one another; both as in the original.
+
 ## Creating Extensions
 
 Extensions inherit from `PgeExtension` and reach the running engine through the protected `Pge` property.

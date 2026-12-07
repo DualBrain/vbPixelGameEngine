@@ -26,6 +26,9 @@ Friend Module Program
     Console.WriteLine("== Utilities: Palette, Camera2D, Animate2D")
     UtilityTests.Run()
 
+    Console.WriteLine("== Geometry2D")
+    GeometryTests.Run()
+
     Console.WriteLine("== Hardware 3D (software rasterizer)")
     Hardware3DTests.Run()
 
