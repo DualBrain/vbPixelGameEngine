@@ -2282,7 +2282,7 @@ next4:
 
   ' Files dropped on the window since the last frame
   m_droppedThisFrame = Array.Empty(Of String)()
-  Dim dropped As DroppedBatch
+  Dim dropped As DroppedBatch = Nothing
   While m_droppedFiles.TryDequeue(dropped)
     m_droppedThisFrame = m_droppedThisFrame.Concat(dropped.Files).ToArray()
     m_droppedPoint = If(dropped.HasPoint, WindowToCanvas(dropped.X, dropped.Y), m_mousePos)
