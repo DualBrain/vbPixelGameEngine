@@ -5,7 +5,7 @@
 ' plus HandlePanAndZoom, which gives a game a mouse-driven map or editor view in one line.
 ' TileTransformedView is the same with a world made of tiles (one world unit per tile).
 '
-' The shader overloads of the original (OLC_USING_PGEX_SHADER) are not ported: there is no Shaders extension.
+' The overloads that draw through a Shade (the original's OLC_USING_PGEX_SHADER ones) are here too.
 '
 '   Dim tv As New TransformedView
 '   tv.Initialise(New Vi2d(ScreenWidth, ScreenHeight))
@@ -459,6 +459,40 @@ Public Class TransformedView
 
   Public Sub DrawPartialDecal(pos As Vf2d, size As Vf2d, decal As Decal, sourcePos As Vf2d, sourceSize As Vf2d, tint As Pixel)
     Pge.DrawPartialDecal(WorldToScreen(pos), DecalScale(size), decal, sourcePos, sourceSize, tint)
+  End Sub
+
+  ' Through a shader (the original's OLC_USING_PGEX_SHADER overloads): the same, into the Shade's target decal
+
+  Public Sub DrawDecal(shader As Shade, pos As Vf2d, decal As Decal)
+    DrawDecal(shader, pos, decal, New Vf2d(1.0F, 1.0F), Presets.White)
+  End Sub
+
+  Public Sub DrawDecal(shader As Shade, pos As Vf2d, decal As Decal, scale As Vf2d)
+    DrawDecal(shader, pos, decal, scale, Presets.White)
+  End Sub
+
+  Public Sub DrawDecal(shader As Shade, pos As Vf2d, decal As Decal, scale As Vf2d, tint As Pixel)
+    shader.DrawDecal(WorldToScreen(pos), decal, DecalScale(scale), tint)
+  End Sub
+
+  Public Sub DrawPartialDecal(shader As Shade, pos As Vf2d, decal As Decal, sourcePos As Vf2d, sourceSize As Vf2d)
+    DrawPartialDecal(shader, pos, decal, sourcePos, sourceSize, New Vf2d(1.0F, 1.0F), Presets.White)
+  End Sub
+
+  Public Sub DrawPartialDecal(shader As Shade, pos As Vf2d, decal As Decal, sourcePos As Vf2d, sourceSize As Vf2d, scale As Vf2d)
+    DrawPartialDecal(shader, pos, decal, sourcePos, sourceSize, scale, Presets.White)
+  End Sub
+
+  Public Sub DrawPartialDecal(shader As Shade, pos As Vf2d, decal As Decal, sourcePos As Vf2d, sourceSize As Vf2d, scale As Vf2d, tint As Pixel)
+    shader.DrawPartialDecal(WorldToScreen(pos), decal, sourcePos, sourceSize, DecalScale(scale), tint)
+  End Sub
+
+  Public Sub DrawPartialDecal(shader As Shade, pos As Vf2d, size As Vf2d, decal As Decal, sourcePos As Vf2d, sourceSize As Vf2d)
+    DrawPartialDecal(shader, pos, size, decal, sourcePos, sourceSize, Presets.White)
+  End Sub
+
+  Public Sub DrawPartialDecal(shader As Shade, pos As Vf2d, size As Vf2d, decal As Decal, sourcePos As Vf2d, sourceSize As Vf2d, tint As Pixel)
+    shader.DrawPartialDecal(WorldToScreen(pos), DecalScale(size), decal, sourcePos, sourceSize, tint)
   End Sub
 
   Public Sub DrawExplicitDecal(decal As Decal, pos As Vf2d(), uv As Vf2d(), col As Pixel(), Optional elements As Integer = 4)

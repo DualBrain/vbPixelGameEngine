@@ -10,7 +10,7 @@ Imports System.Runtime.InteropServices
 
 ''' <summary>Draws into the platform's window using an OpenGL 3.3 core context (and layers and decals, at the window's resolution).</summary>
 Public NotInheritable Class Gl33Renderer
-  Implements IRenderer, IDecalRenderer
+  Implements IRenderer, IDecalRenderer, IGlHost
 
   Private Const GL_TEXTURE_2D As UInteger = &HDE1
   Private Const GL_TEXTURE_MAG_FILTER As UInteger = &H2800
@@ -392,6 +392,27 @@ Public NotInheritable Class Gl33Renderer
     m_context.SwapBuffers()
     glClear(GL_COLOR_BUFFER_BIT)
   End Sub
+
+#Region "For extensions that use OpenGL"
+
+  Public Function GetProcAddress(name As String) As IntPtr Implements IGlHost.GetProcAddress
+    Return m_context.GetProcAddress(name)
+  End Function
+
+  Public Function GetTexture(decal As Decal) As UInteger Implements IGlHost.GetTexture
+    Dim t = BindPicture(decal.RendererData, decal.Sprite, decal.Version, decal.Filter, decal.Clamp, False)
+    decal.RendererData = t
+    Return t.Id
+  End Function
+
+  Public Sub RestoreState() Implements IGlHost.RestoreState
+    m_useProgram(m_program)
+    m_bindVertexArray(m_vertexArray)
+    m_bindBuffer(GL_ARRAY_BUFFER, m_vertexBuffer)
+    m_blendMode = -1
+  End Sub
+
+#End Region
 
 #Region "Layers and decals"
 

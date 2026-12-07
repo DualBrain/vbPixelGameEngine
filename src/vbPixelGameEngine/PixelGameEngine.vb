@@ -230,6 +230,13 @@ Partial Public MustInherit Class PixelGameEngine
   End Property
 
   Private m_activeBackend As Backend
+
+  ''' <summary>The renderer in use, for extensions that need more of it than <see cref="IRenderer"/> (such as <see cref="IGlHost"/>).</summary>
+  Friend ReadOnly Property ActiveRenderer As IRenderer
+    Get
+      Return m_renderer
+    End Get
+  End Property
   Private m_deviceFailed As Boolean
 
   Private m_platform As IPlatform

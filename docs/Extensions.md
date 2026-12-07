@@ -161,7 +161,7 @@ A pannable, zoomable view of a world (port of olcPGEX_TransformedView v1.10). Yo
 - `TileTransformedView` - a view where one world unit is one tile: `GetTopLeftTile`, `GetBottomRightTile`, `GetVisibleTiles`, `GetTileUnderScreenPos`, `GetTileOffset`
 - It implements `Wireframe.IWireRenderer`, so `Wireframe` models can be drawn through a view
 
-The shader overloads of the original are not ported (there is no Shaders extension). A color left out is white. `DrawSprite` and `DrawPartialSprite` also accept `flip`. See the `TransformedViewDemo` sample.
+`DrawDecal` and `DrawPartialDecal` also come in versions that take a `Shade` first, to draw through a shader. A color left out is white. `DrawSprite` and `DrawPartialSprite` also accept `flip`. See the `TransformedViewDemo` sample.
 
 ```vb
 Dim view As New TileTransformedView(New Vi2d(ScreenWidth, ScreenHeight), New Vi2d(16, 16))
@@ -173,6 +173,39 @@ For y = view.GetTopLeftTile().y To view.GetBottomRightTile().y
   Next
 Next
 ```
+
+### Shaders
+Pixel shaders on the GPU (port of olcPGEX_Shaders v1.00): draws decals into other decals through a GLSL program.
+
+**Needs the OpenGL 3.3 backend.** Shaders are GLSL, so Direct3D 11 and the others cannot run them, and the engine picks Direct3D 11 first on Windows. Ask for OpenGL before `Start`:
+
+```vb
+game.Backend = Backend.Find("gl33")   ' or set the VBPGE_BACKEND environment variable to gl33
+```
+
+`Shade.IsSupported` says whether the running backend can; on any other, `MakeEffect` throws an `InvalidOperationException` that says what to set.
+
+**Key Types:**
+- `EffectConfig` - the source of an effect: vertex and pixel shader bodies, the number of inputs and outputs, and settings (uniforms) with their defaults
+- `Fx` - ready-made effects: `Normal`, `Greyscale`, `BoxBlur`, `Threshold`, `Scanline`, `Sobel`
+- `Effect` - a compiled effect. Check `IsOK` and read `GetStatus` for the compiler's message. `SetUniform(name, value)` changes a setting
+- `Shade` - `MakeEffect`, `SetSourceDecal`, `SetTargetDecal`, `Start`, `End`, then `DrawQuad` (clip space) or the simplified `Clear`, `DrawDecal`, `DrawPartialDecal` and `DrawPolygonDecal` (pixels of the target); `ReadBack(decal)` copies the result into the decal's sprite
+
+```vb
+Dim shade As New Shade
+Dim blur = shade.MakeEffect(Fx.BoxBlur)
+blur.SetUniform("box_width", 6)
+' In OnUserUpdate
+shade.SetSourceDecal(picture)
+shade.SetTargetDecal(result)
+If shade.Start(blur) = 0 Then
+  shade.DrawQuad(New Vf2d(-1, -1), New Vf2d(2, 2))
+  shade.End()
+End If
+DrawDecal(New Vf2d(0, 0), result)
+```
+
+The result lives on the graphics card: call `ReadBack` if the program needs the pixels, and do not call `Decal.Update` on a decal you drew into before that, since it sends the sprite to the card again and overwrites the result. The renderer does not blend the output with the target; it replaces it. Compared with the original (whose author calls it unfinished), several inputs get a texture unit each and the same texture coordinates, a compile failure is read from the driver's status instead of from there being any message, the box blur starts its sum from zero, the Sobel filter uses `texture()` (`texture2D` is not in core GLSL 3.30), and `DrawPartialDecal` with a size uses that size. `TransformedView` has `DrawDecal` and `DrawPartialDecal` overloads that take a `Shade`. See the `ShaderDemo` sample.
 
 ### Gfx3D
 A software 3D pipeline (port of olcPGEX_Graphics3D).
