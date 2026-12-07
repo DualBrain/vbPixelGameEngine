@@ -21,7 +21,8 @@ Done so far: the 1.24 API, decals and layers (software and GPU), the console, wi
 - [x] **Palette, Camera2D, Animate2D** ported (first batch), as extensions in `src/vbPixelGameEngine/Extensions` and the root namespace: plain classes, `Animate2D`'s types nested inside it. Differences from upstream are listed in `docs/Extensions.md` (a camera target as a value or function instead of a pointer, a settable screen size, a bounds fix in `Palette.Sample`); 47 new checks in `UtilityTests`; sample `CameraDemo`.
 - [x] **Geometry2D** ported, `Single` only (VB cannot do arithmetic on a generic type), shapes nested in `Geometry2D`, the stub pairs left out and the differences listed in `docs/Extensions.md`; 118 checks in `GeometryTests`; sample `GeometryDemo`.
 - [x] **QuadTree** ported as one generic `QuadTree(Of T)` on top of Geometry2D, with entry handles; the upstream defects (relocate, remove, resize, clear) fixed and listed in `docs/Extensions.md`; checks against brute force in `QuadTreeTests`; sample `QuadTreeDemo`.
-- [ ] Still to decide: Hardware3D (work in progress upstream, p5.js license note on the orbit camera: wait), Container and DataFile (low value: skip unless wanted).
+- [x] **Container** ported: the file only holds `SingleSelection`, here `Container.SingleSelection(Of T)`, a list that keeps its selection right and with the upstream defects fixed; 27 checks in `ContainerTests`; sample `LayerListDemo`.
+- [ ] Still to decide: Hardware3D (work in progress upstream, p5.js license note on the orbit camera: wait), DataFile (low value: skip unless wanted).
 
 ## 4. Platform gaps
 

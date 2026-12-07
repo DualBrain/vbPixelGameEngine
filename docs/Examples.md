@@ -70,6 +70,7 @@ Each of these is a small program in `samples/misc/` that shows a single feature 
 | `CameraDemo` | Camera2D, Palette and Animate2D: a hero walks a world four times the screen's size, the ground colored from a palette, and five camera modes to try |
 | `GeometryDemo` | Geometry2D: a circle following the mouse over four shapes (overlaps, contains, outline crossings, nearest points) and a ray that bounces off them |
 | `QuadTreeDemo` | QuadTree: thousands of drifting squares, the ones inside the mouse's search area found by a tree and by a plain loop, with the time of each |
+| `LayerListDemo` | Container.SingleSelection: a layers panel with one layer selected, moved up and down, added and removed |
 | `NetworkDemo` | A chat over the Network extension (a console program) |
 | `Backend*` | One complete backend each: how to write a platform and a renderer (Direct3D 11, OpenGL 3.3 and GDI renderers, SDL2, Avalonia, GLUT, a browser page, headless...). See [Backends](Backends.md) |
 

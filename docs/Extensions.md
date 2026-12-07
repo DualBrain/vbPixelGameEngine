@@ -400,6 +400,27 @@ Differences from the original:
 - Empty cells are freed as items leave, so a tree that is moved through every frame does not grow.
 - Built on `Geometry2D`, so it takes `Single` rectangles like the rest.
 
+### Container
+A list with one item selected, such as the layers of an image editor (port of olcUTIL_Container v1.00). `Container.SingleSelection(Of T)` is an `IList(Of T)`, so it works wherever a list does, and adds:
+
+```vb
+Dim layers As New Container.SingleSelection(Of String)({"background", "shadow", "text"})
+layers.Select(1)                  ' clamped to the list; layers.Selection is the index, layers.Selected the item
+layers.MoveUp()                   ' swap the selected item with the next; the selection goes with it
+layers.MoveDown(2)                ' swap item 2 with the one before it (True if there was one)
+layers.InsertAfter(0, "glow")
+```
+
+"Up" means toward the end of the list (a higher index), as in the original.
+
+Differences from the original, which derives from `std::vector` and so cannot keep its selection right:
+
+- It wraps a list instead of deriving from one, and the selection stays on the same item when you add, insert, remove or clear.
+- The indexed `MoveUp(index)` and `MoveDown(index)` also keep the selection on its item (the original left the index where it was, so it could end up on a different item).
+- `InsertAfter` works; the original does not compile when called.
+- An empty list is handled: `Select` does nothing and `Selected` is an `InvalidOperationException` (the original wraps around or reads past the end).
+- The original's header promises "an assortment of containers", but `SingleSelection` is the only one in it.
+
 ## Creating Extensions
 
 Extensions inherit from `PgeExtension` and reach the running engine through the protected `Pge` property.
