@@ -10,6 +10,7 @@
 ' PixelGameEngine (or none, when called from an extension) draw straight to the screen.
 
 ' Container class for wireframe models
+<System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
 Public Class Wireframe
   Inherits PgeExtension
 

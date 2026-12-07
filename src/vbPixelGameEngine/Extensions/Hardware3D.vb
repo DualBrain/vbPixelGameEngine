@@ -4,6 +4,7 @@ Imports System.Globalization
 Imports System.IO
 
 ''' <summary>Helpers for the engine's 3D drawing: vectors, matrices, meshes, rays and cameras.</summary>
+<System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
 Public NotInheritable Class Hardware3D
 
   Private Sub New()

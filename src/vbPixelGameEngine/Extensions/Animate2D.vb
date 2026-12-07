@@ -28,6 +28,7 @@
 ''' DrawPartialDecal(pos, frame.SourceImage.Decal(), frame.SourcePosition, frame.SourceSize)
 ''' </code>
 ''' </example>
+<System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
 Public NotInheritable Class Animate2D
 
   Private Sub New()

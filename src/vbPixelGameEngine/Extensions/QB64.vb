@@ -1,4 +1,5 @@
 ﻿#Disable Warning IDE1006 ' Naming Styles
+<System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
 Public Class QB64
   Inherits PgeExtension
 

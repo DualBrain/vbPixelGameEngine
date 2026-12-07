@@ -2,6 +2,27 @@
 
 vbPixelGameEngine supports extensions that add additional functionality. Extensions are implemented as separate modules that can be imported.
 
+## Experimental
+
+Everything under Extensions is marked `Experimental` (`System.Diagnostics.CodeAnalysis.ExperimentalAttribute`, diagnostic `PGEX002`). Extensions are not part of the core, so their names, signatures and behavior may change. Some may move into the core over time, quite possibly as they are, but that is not a promise.
+
+A few core features that are new in olcPixelGameEngine 2.x are experimental too, as they are upstream:
+
+| ID | What |
+| --- | --- |
+| `PGEX001` | Decal and sprite patches (`SpritePatch`, `DecalPatch`, `Patch`, and the draw calls that take them) |
+| `PGEX002` | Every extension |
+| `PGEX003` | Hardware 3D (`SetProjection3D`, `DepthTest3D`, `CullMode3D`, `DrawMesh3D`, `DrawLine3D`, `DrawBox3D`, `CullMode`, `IHardware3DRenderer`) |
+| `PGEX004` | Manual rendering (`ManualRendering`, `SetRenderViewport`, `DrawLayer`, `FlushLayerDecals`, `FlushLayerGPUTasks`, `IManualRenderer`) |
+
+Visual Basic reports their use as a warning (C# reports an error). To accept it for a whole project, add the IDs you use to the project file:
+
+```xml
+<NoWarn>$(NoWarn);PGEX002</NoWarn>
+```
+
+or accept it for a stretch of code with `#Disable Warning PGEX002` and `#Enable Warning PGEX002`.
+
 ## Available Extensions
 
 ### QB64

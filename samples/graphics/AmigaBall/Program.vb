@@ -44,13 +44,13 @@ Friend Class AmigaBall
           Dim col = CInt(xres + scl4)
           If (yres + scl4) Mod 16 < 8 Then col += 8
           col = col Mod 16
-          Draw(x + rad + xo, y + rad + yo, Palette(col + 4))
+          Draw(x + rad + xo, y + rad + yo, SpecBAS.Palette(col + 4))
         End If
       Next
     Next
 
-    Palette(c + 4) = New Pixel(255, 255, 255)
-    Palette(4 + (c + 8) Mod 16) = New Pixel(255, 0, 0)
+    SpecBAS.Palette(c + 4) = New Pixel(255, 255, 255)
+    SpecBAS.Palette(4 + (c + 8) Mod 16) = New Pixel(255, 0, 0)
     c += If(c > 15, -c, 1)
 
     Return True

@@ -28,7 +28,7 @@ Friend Class ArtCircles
 
   Protected Overrides Function OnUserCreate() As Boolean
 
-    Clear(Palette(8))
+    Clear(SpecBAS.Palette(8))
 
     Dim data = New List(Of (X As Integer,
                             Y As Integer,
@@ -43,11 +43,11 @@ Friend Class ArtCircles
     SetPixelMode(Function(x, y, desired, current) As Pixel
                    ' Recolor
                    Dim c = -1
-                   For i = Palette.Count - 1 To 0 Step -1
-                     If Palette(i) = current Then c = i : Exit For
+                   For i = SpecBAS.Palette.Count - 1 To 0 Step -1
+                     If SpecBAS.Palette(i) = current Then c = i : Exit For
                    Next
                    Dim r = If(c = 0, 8, 0) 'And &HFF
-                   Return Palette(r)
+                   Return SpecBAS.Palette(r)
                  End Function)
     For f = 1 To 6
       Dim x = data(f - 1).X * s, y = data(f - 1).Y * s, r = data(f - 1).R * s

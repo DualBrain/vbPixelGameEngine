@@ -31,7 +31,7 @@ Friend Class FakeCopper
     DEGREES()
 
     For f = 1 To bs
-      Palette(f) = New Pixel(a, a, a) : a -= 255.0! / bs
+      SpecBAS.Palette(f) = New Pixel(a, a, a) : a -= 255.0! / bs
     Next
 
     i = {0, bs * 0.75!, bs * 0.5!, bs * 0.125!}
@@ -61,10 +61,10 @@ Friend Class FakeCopper
     For b = 1 To numOfBars
       Dim by = sh + SIN(a + (b * 10 * swc)) * 50 * swc : yy = by
       For c = bs To 1 Step -2
-        DrawLine(0, yy, SCRW, yy, Palette(c)) : yy += 1
+        DrawLine(0, yy, SCRW, yy, SpecBAS.Palette(c)) : yy += 1
       Next
       For c = 1 To bs Step 2
-        DrawLine(0, yy, SCRW, yy, Palette(c)) : yy += 1
+        DrawLine(0, yy, SCRW, yy, SpecBAS.Palette(c)) : yy += 1
       Next
     Next
     a += 4

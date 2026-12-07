@@ -1,0 +1,9 @@
+<Project>
+  <PropertyGroup>
+    <!--
+      The samples use the library's experimental features (the extensions, patches, hardware 3D and manual rendering) on purpose.
+      Your own project can silence the same warnings the same way, or per use with #Disable Warning.
+    -->
+    <NoWarn>$(NoWarn);PGEX001;PGEX002;PGEX003;PGEX004</NoWarn>
+  </PropertyGroup>
+</Project>

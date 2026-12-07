@@ -1,4 +1,5 @@
-﻿Public Class Stella
+﻿<System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
+Public Class Stella
   Inherits PgeExtension
 
   ' 128 indexes - 16 colors x 8 shades

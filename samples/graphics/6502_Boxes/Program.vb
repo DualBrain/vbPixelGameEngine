@@ -35,11 +35,11 @@ Friend Class Boxes
 
     SetPixelMode(Function(x As Integer, y As Integer, desired As Pixel, current As Pixel) As Pixel
                    Dim c = -1
-                   For i = Palette.Count - 1 To 0 Step -1
-                     If Palette(i) = current Then c = i : Exit For
+                   For i = SpecBAS.Palette.Count - 1 To 0 Step -1
+                     If SpecBAS.Palette(i) = current Then c = i : Exit For
                    Next
                    c -= 1 : If c < 0 Then c = 255
-                   Return Palette(c)
+                   Return SpecBAS.Palette(c)
                  End Function)
     DrawLine(a, 0, w, a)
     DrawLine(w, a, w - a, w)

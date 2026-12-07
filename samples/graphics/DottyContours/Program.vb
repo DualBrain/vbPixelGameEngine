@@ -32,7 +32,7 @@ Friend Class DottyContours
 
     If GetKey(Key.ESCAPE).Pressed Then Return False
 
-    Clear(Palette(8))
+    Clear(SpecBAS.Palette(8))
 
     Static t As Single : t += 0.0025!
     Dim f = MAP(Sin(t), -1, 1, 64, 200)
@@ -40,7 +40,7 @@ Friend Class DottyContours
     For y = 0 To ScreenHeight Step 8
       For x = 0 To ScreenWidth Step 8
         Dim r = OCTNOISE(CSng(x / w), CSng(y / w - t), 0, 4, 0.5)
-        FillCircle(Cos(r * f) * Tau + x, Sin(r) * Tau + y, 0.5 + (Abs(Sin(r))) * 4, Palette(0))
+        FillCircle(Cos(r * f) * Tau + x, Sin(r) * Tau + y, 0.5 + (Abs(Sin(r))) * 4, SpecBAS.Palette(0))
       Next
     Next
 

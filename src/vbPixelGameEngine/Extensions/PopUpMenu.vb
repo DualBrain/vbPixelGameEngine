@@ -26,12 +26,14 @@
 
 Namespace PopUp
 
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
   Public Module PopUpConstants
     ''' <summary>The size, in pixels, of one patch of the sprite sheet.</summary>
     Public Const Patch As Integer = 8
   End Module
 
   ''' <summary>A menu item. An item that has children is a submenu, shown as a table of its children.</summary>
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
   Public Class Menu
 
     Private ReadOnly m_items As New List(Of Menu)
@@ -277,6 +279,7 @@ Namespace PopUp
   End Class
 
   ''' <summary>Tracks the open panels (a submenu opens on top of its parent) and routes the keys to the front one.</summary>
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
   Public Class Manager
     Inherits PgeExtension
 

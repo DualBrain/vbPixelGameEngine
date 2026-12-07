@@ -14,6 +14,7 @@
 '   tv.FillRect(New Vf2d(10, 10), New Vf2d(5, 5), Presets.Red)
 
 ''' <summary>A view onto a world that can be panned and zoomed. Draw in world units; the view turns them into screen pixels.</summary>
+<System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
 Public Class TransformedView
   Inherits PgeExtension
   Implements Wireframe.IWireRenderer
@@ -625,6 +626,7 @@ Public Class TransformedView
 End Class
 
 ''' <summary>A <see cref="TransformedView"/> for a world of tiles: one world unit is one tile, drawn <c>tileSize</c> pixels wide.</summary>
+<System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
 Public Class TileTransformedView
   Inherits TransformedView
 

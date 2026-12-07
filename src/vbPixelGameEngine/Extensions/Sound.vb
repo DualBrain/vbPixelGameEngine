@@ -34,6 +34,7 @@ Imports VbPixelGameEngine.PixelGameEngine
 ' layer adds more.
 
 ' Container class for sound
+<System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
 Public Class Sound
   Inherits PgeExtension
 

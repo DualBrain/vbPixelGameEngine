@@ -154,6 +154,7 @@ End Interface
 ''' <see cref="EndManualFrame"/> the renderer keeps its state (viewport, blending, bound pictures) as the pieces leave it. Window
 ''' rectangles have their origin at the window's top left corner, as everything in the engine does.
 ''' </remarks>
+<System.Diagnostics.CodeAnalysis.Experimental("PGEX004")>
 Public Interface IManualRenderer
 
   ''' <summary>Starts a frame: the whole view is the viewport and blending is on. Nothing is cleared.</summary>

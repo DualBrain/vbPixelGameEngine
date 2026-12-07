@@ -419,20 +419,24 @@ Partial Public MustInherit Class PixelGameEngine
   End Sub
 
   ''' <summary>Draws a patch of a decal with its top left corner at <paramref name="pos"/>, <paramref name="scale"/> big in pixels (as olcPixelGameEngine 2.x does: it is a size here, not a factor).</summary>
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX001")>
   Public Sub DrawDecal(pos As Vf2d, patch As DecalPatch)
     DrawDecal(pos, patch, New Vf2d(1, 1))
   End Sub
 
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX001")>
   Public Sub DrawDecal(pos As Vf2d, patch As DecalPatch, scale As Vf2d)
     Dim verts = {New Vf2d(pos.x, pos.y + scale.y), pos, New Vf2d(pos.x + scale.x, pos.y), pos + scale}
     DrawPolygonDecal(patch.Decal, verts, patch.Coords, Presets.White)
   End Sub
 
   ''' <summary>Draws a patch of a sprite, <paramref name="scale"/> big in pixels, with the sprite's pixels (see <see cref="DrawDecal(Vf2d, DecalPatch, Vf2d)"/>).</summary>
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX001")>
   Public Sub DrawSprite(pos As Vf2d, patch As SpritePatch)
     DrawSprite(pos, patch, New Vf2d(1, 1))
   End Sub
 
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX001")>
   Public Sub DrawSprite(pos As Vf2d, patch As SpritePatch, scale As Vf2d)
     Dim verts = {New Vf2d(pos.x, pos.y + scale.y), pos, New Vf2d(pos.x + scale.x, pos.y), pos + scale}
     FillTexturedPolygon(verts, patch.Coords, {Presets.White, Presets.White, Presets.White, Presets.White}, patch.Sprite, DecalStructure.Fan)

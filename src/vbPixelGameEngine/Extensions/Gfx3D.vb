@@ -4,6 +4,7 @@
 '       olcPGEX_Graphics3D v0.4 ("C++17 Fixes"), which is what it matches today.
 
 ' Container class for Advanced 3D Drawing functions
+<System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
 Public Class Gfx3D
   Inherits PgeExtension
 

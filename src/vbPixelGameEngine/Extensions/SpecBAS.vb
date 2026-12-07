@@ -1,4 +1,5 @@
-﻿Public Class SpecBAS
+﻿<System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
+Public Class SpecBAS
   Inherits PgeExtension
 
   Public Const PI As Single = 3.14159274

@@ -37,6 +37,7 @@ Imports System.Text
 ''' <c>inUVn</c> and the outputs <c>xUV1</c> to <c>xUVn</c> and <c>xCol</c>; for the pixel shader those as inputs, <c>sampler2D tex1</c> to <c>texn</c>,
 ''' one uniform for each setting, and <c>out vec4 pix_out</c>.
 ''' </remarks>
+<System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
 Public NotInheritable Class EffectConfig
 
   ''' <param name="vertexSource">The vertex shader after the declarations: <c>void main() { ... }</c>.</param>
@@ -61,6 +62,7 @@ Public NotInheritable Class EffectConfig
 End Class
 
 ''' <summary>The effects that come with the extension (the original's <c>olc::fx</c>).</summary>
+<System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
 Public NotInheritable Class Fx
 
   Private Sub New()
@@ -149,6 +151,7 @@ Public NotInheritable Class Fx
 End Class
 
 ''' <summary>A compiled effect, made by <see cref="Shade.MakeEffect"/>. Check <see cref="IsOK"/> before using it: <see cref="GetStatus"/> holds what the compiler said.</summary>
+<System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
 Public NotInheritable Class Effect
   Implements IDisposable
 
@@ -207,6 +210,7 @@ Public NotInheritable Class Effect
 End Class
 
 ''' <summary>Draws decals into decals through an <see cref="Effect"/>, on the GPU. Needs the OpenGL 3.3 backend; see the notes at the top of this file.</summary>
+<System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
 Public Class Shade
   Inherits PgeExtension
   Implements IDisposable

@@ -21,7 +21,7 @@ Friend Class Batoidea
 
   Protected Overrides Function OnUserCreate() As Boolean
     For f = 0 To 255
-      Palette(f) = New Pixel(f, f, 128)
+      SpecBAS.Palette(f) = New Pixel(f, f, 128)
     Next
     Return True
   End Function
@@ -39,13 +39,13 @@ Friend Class Batoidea
 
     If GetKey(Key.ESCAPE).Pressed Then Return False
 
-    Clear(Palette(1))
+    Clear(SpecBAS.Palette(1))
 
     For a = 0 To e
       For v = 0 To s
         Dim x = 60 + 2 * (v + a + 1)
         Dim y = 60 + 2 * (a + 119 - ((-Sin(CSng(a / e * t - PI / 2.0!)) + 1) * (-Sin(CSng(v / s * t - PI / 2.0!)) + 1) * 30))
-        DrawLine(x, y, x, 438, Palette(a * 3))
+        DrawLine(x, y, x, 438, SpecBAS.Palette(a * 3))
       Next
     Next
     t += i

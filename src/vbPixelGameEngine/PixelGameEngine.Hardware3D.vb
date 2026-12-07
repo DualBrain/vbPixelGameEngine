@@ -16,18 +16,21 @@ Partial Public MustInherit Class PixelGameEngine
   ''' Sets the projection matrix (16 numbers, column by column) for the 3D drawing queued from now on. Each piece of drawing keeps the
   ''' matrix that was set when it was queued. The identity is used until this is called.
   ''' </summary>
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX003")>
   Public Sub SetProjection3D(matrix As Single())
     If matrix Is Nothing OrElse matrix.Length < 16 Then Throw New ArgumentException("A matrix is 16 numbers.", NameOf(matrix))
     m_projection3D = CType(matrix.Clone(), Single())
   End Sub
 
   ''' <summary>True (the default) to hide what is behind what is nearer, for the 3D drawing queued from now on.</summary>
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX003")>
   Public Property DepthTest3D As Boolean = True
 
   ''' <summary>
   ''' Which faces of 3D shapes are drawn, for the drawing queued from now on: <see cref="CullMode.None"/> (the default) draws all,
   ''' <see cref="CullMode.CW"/> only triangles that run clockwise on the screen, <see cref="CullMode.CCW"/> only counterclockwise ones.
   ''' </summary>
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX003")>
   Public Property CullMode3D As CullMode = CullMode.None
 
   Private Function NewTask3D(modelView As Single(), decal As Decal, layout As DecalStructure, mode As DecalMode, tint As Pixel) As GPUTask
@@ -42,10 +45,12 @@ Partial Public MustInherit Class PixelGameEngine
   ''' color; W is ignored), made into triangles as <paramref name="layout"/> says, moved by <paramref name="modelView"/> and then by the
   ''' projection. <paramref name="decal"/> may be Nothing for plain colors.
   ''' </summary>
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX003")>
   Public Sub DrawMesh3D(modelView As Single(), decal As Decal, layout As DecalStructure, vertices As IReadOnlyList(Of GPUVertex))
     DrawMesh3D(modelView, decal, layout, vertices, Presets.White)
   End Sub
 
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX003")>
   Public Sub DrawMesh3D(modelView As Single(), decal As Decal, layout As DecalStructure, vertices As IReadOnlyList(Of GPUVertex), tint As Pixel)
     Dim task = NewTask3D(modelView, decal, layout, m_decalMode, tint)
     For Each v In vertices
@@ -55,10 +60,12 @@ Partial Public MustInherit Class PixelGameEngine
   End Sub
 
   ''' <summary>The same, with the corners as the 2.x engine takes them: a position (x, y, z), a texture coordinate (u, v) and a color for each.</summary>
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX003")>
   Public Sub DrawMesh3D(modelView As Single(), decal As Decal, layout As DecalStructure, pos As IReadOnlyList(Of Single()), uv As IReadOnlyList(Of Single()), col As IReadOnlyList(Of Pixel))
     DrawMesh3D(modelView, decal, layout, pos, uv, col, Presets.White)
   End Sub
 
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX003")>
   Public Sub DrawMesh3D(modelView As Single(), decal As Decal, layout As DecalStructure, pos As IReadOnlyList(Of Single()), uv As IReadOnlyList(Of Single()), col As IReadOnlyList(Of Pixel), tint As Pixel)
     Dim task = NewTask3D(modelView, decal, layout, m_decalMode, tint)
     For i = 0 To pos.Count - 1
@@ -68,6 +75,7 @@ Partial Public MustInherit Class PixelGameEngine
   End Sub
 
   ''' <summary>Draws a line in 3D from <paramref name="p1"/> to <paramref name="p2"/> (each x, y, z in model space).</summary>
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX003")>
   Public Sub DrawLine3D(modelView As Single(), p1 As Single(), p2 As Single(), col As Pixel)
     Dim task = NewTask3D(modelView, Nothing, DecalStructure.Line, DecalMode.Wireframe, Presets.White)
     task.Vertices.Add(New GPUVertex(p1(0), p1(1), p1(2), 1.0F, 0.0F, 0.0F, col))
@@ -76,6 +84,7 @@ Partial Public MustInherit Class PixelGameEngine
   End Sub
 
   ''' <summary>Draws the edges of a box in 3D: <paramref name="pos"/> is the corner with the smallest x, y and z, and <paramref name="size"/> how far it goes along each.</summary>
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX003")>
   Public Sub DrawBox3D(modelView As Single(), pos As Single(), size As Single(), col As Pixel)
     Dim task = NewTask3D(modelView, Nothing, DecalStructure.Line, m_decalMode, Presets.White)
     Dim x = pos(0), y = pos(1), z = pos(2)

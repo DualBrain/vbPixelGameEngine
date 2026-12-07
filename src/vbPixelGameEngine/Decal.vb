@@ -27,6 +27,7 @@ Public Enum DecalStructure
 End Enum
 
 ''' <summary>Which triangles a 3D renderer leaves out, by the direction their vertices wind. Reserved for GPU renderers; the software path draws everything.</summary>
+<System.Diagnostics.CodeAnalysis.Experimental("PGEX003")>
 Public Enum CullMode As Byte
   None = 0
   CW = 1
@@ -87,6 +88,7 @@ End Class
 ''' Optional: a renderer that draws 3D <see cref="GPUTask"/>s (those with <see cref="GPUTask.Is3D"/>) itself, with a depth buffer. The
 ''' engine hands 3D tasks to an <see cref="IDecalRenderer"/> only when it has this too; otherwise it draws the frame in software.
 ''' </summary>
+<System.Diagnostics.CodeAnalysis.Experimental("PGEX003")>
 Public Interface IHardware3DRenderer
 End Interface
 
@@ -131,6 +133,7 @@ Public Class Decal
   Public ReadOnly Property Version As Integer
 
   ''' <summary>The part of the decal at <paramref name="pos"/>, <paramref name="size"/> big (in its pixels), to draw with <see cref="PixelGameEngine.DrawDecal(Vf2d, DecalPatch)"/>.</summary>
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX001")>
   Public Function Patch(pos As Vi2d, size As Vi2d) As DecalPatch
     Dim w = CSng(Width), h = CSng(Height)
     Return Patch(New Vf2d(pos.x / w, (pos.y + size.y) / h), New Vf2d(pos.x / w, pos.y / h),
@@ -138,6 +141,7 @@ Public Class Decal
   End Function
 
   ''' <summary>A patch from four corners in texture coordinates: bottom left, top left, top right, bottom right.</summary>
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX001")>
   Public Function Patch(pBL As Vf2d, pTL As Vf2d, pTR As Vf2d, pBR As Vf2d) As DecalPatch
     Return New DecalPatch With {.Decal = Me, .Coords = {pBL, pTL, pTR, pBR}}
   End Function
@@ -200,16 +204,19 @@ Public Class Decal
 End Class
 
 ''' <summary>A part of a sprite given by four corners in texture coordinates (0 to 1): bottom left, top left, top right, bottom right. Made by <see cref="Sprite.Patch(Vi2d, Vi2d)"/>.</summary>
+<System.Diagnostics.CodeAnalysis.Experimental("PGEX001")>
 Public Structure SpritePatch
   Public Sprite As Sprite
   Public Coords() As Vf2d
 End Structure
 
 ''' <summary>A part of a decal given by four corners in texture coordinates (0 to 1): bottom left, top left, top right, bottom right. Made by <see cref="Decal.Patch(Vi2d, Vi2d)"/>.</summary>
+<System.Diagnostics.CodeAnalysis.Experimental("PGEX001")>
 Public Structure DecalPatch
   Public Decal As Decal
   Public Coords() As Vf2d
 
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX001")>
   Public Shared Widening Operator CType(decal As Decal) As DecalPatch
     Return decal.Patch(New Vi2d(0, 0), New Vi2d(decal.Width, decal.Height))
   End Operator

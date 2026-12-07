@@ -15,6 +15,7 @@
 ''' Dim hits = Geometry2D.Intersects(box, ball)   ' the points where their outlines cross
 ''' </code>
 ''' </example>
+<System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
 Partial Public NotInheritable Class Geometry2D
 
   Private Sub New()

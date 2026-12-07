@@ -18,6 +18,7 @@
 ''' Dim screenPos = worldPos - camera.GetViewPosition()
 ''' </code>
 ''' </example>
+<System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
 Public Class Camera2D
 
   ''' <summary>How the camera moves to keep up with its target.</summary>

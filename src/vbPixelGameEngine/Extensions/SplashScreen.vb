@@ -10,6 +10,7 @@
 ' Leave the extension out and nothing is shown.
 
 ''' <summary>A splash screen: about five seconds of a logo before the program's own updates begin.</summary>
+<System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
 Public Class SplashScreen
   Inherits PgeExtension
 

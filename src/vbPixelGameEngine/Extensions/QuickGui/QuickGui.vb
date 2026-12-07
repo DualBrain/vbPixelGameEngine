@@ -2,6 +2,7 @@
 
 Namespace QuickGui
 
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
   Public Enum State
     Disabled
     Normal
@@ -9,6 +10,7 @@ Namespace QuickGui
     Click
   End Enum
 
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
   Public Enum Alignment
     Left
     Center
@@ -18,6 +20,7 @@ Namespace QuickGui
   ''' <summary>
   ''' Virtual base class for all controls
   ''' </summary>
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
   Public MustInherit Class BaseControl
 
     ''' <summary>
@@ -98,6 +101,7 @@ Namespace QuickGui
   ''' <summary>
   ''' A QuickGui.Manager acts as a convenient grouping of controls
   ''' </summary>
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
   Public Class Manager
 
     Private ReadOnly m_eraseControlsOnDestroy As Boolean
@@ -202,6 +206,7 @@ Namespace QuickGui
   ''' <summary>
   ''' Creates a Label control - it's just text!
   ''' </summary>
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
   Public Class Label
     Inherits BaseControl
 
@@ -276,6 +281,7 @@ Namespace QuickGui
 
   End Class
 
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
   Public Class TextBox
     Inherits Label
 
@@ -371,6 +377,7 @@ Namespace QuickGui
   ''' <summary>
   ''' Creates a Button Control - a clickable, labeled rectangle
   ''' </summary>
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
   Public Class Button
     Inherits BaseControl
 
@@ -462,6 +469,7 @@ Namespace QuickGui
 
   End Class
 
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
   Public Class ImageButton
     Inherits Button
 
@@ -482,6 +490,7 @@ Namespace QuickGui
   ''' <summary>
   ''' Creates a Button Control - a clickable, labeled rectangle
   ''' </summary>
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
   Public Class CheckBox
     Inherits Button
 
@@ -510,6 +519,7 @@ Namespace QuickGui
 
   End Class
 
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
   Public Class ImageCheckBox
     Inherits ImageButton
 
@@ -538,6 +548,7 @@ Namespace QuickGui
   ''' <summary>
   ''' Creates a Slider Control - a grabbable handle that slides between two locations
   ''' </summary>
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
   Public Class Slider
     Inherits BaseControl
 
@@ -652,6 +663,7 @@ Namespace QuickGui
 
   End Class
 
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
   Public Class ListBox
     Inherits BaseControl
 
@@ -762,6 +774,7 @@ Namespace QuickGui
   ''' <c>OnBeforeUserUpdate</c> hook, which 1.24 does not have: call <see cref="Update"/> at the start of
   ''' <c>OnUserUpdate</c> instead, and skip the rest of your update while it returns True.
   ''' </summary>
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
   Public Class ModalDialog
     Inherits PgeExtension
 

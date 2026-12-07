@@ -30,13 +30,13 @@ Friend Class Hyperspace
     sw = SCRW() / 2.0!
     sh = SCRH() / 2.0!
 
-    Palette(1) = New Pixel(0, 0, 255, &HFE - 1)
-    Palette(2) = New Pixel(0, 255, 255, &HFE - 2)
-    Palette(3) = New Pixel(0, 255, 0, &HFE - 3)
-    Palette(4) = New Pixel(255, 255, 0, &HFE - 4)
-    Palette(5) = New Pixel(255, 0, 0, &HFE - 5)
+    SpecBAS.Palette(1) = New Pixel(0, 0, 255, &HFE - 1)
+    SpecBAS.Palette(2) = New Pixel(0, 255, 255, &HFE - 2)
+    SpecBAS.Palette(3) = New Pixel(0, 255, 0, &HFE - 3)
+    SpecBAS.Palette(4) = New Pixel(255, 255, 0, &HFE - 4)
+    SpecBAS.Palette(5) = New Pixel(255, 0, 0, &HFE - 5)
     For i = 6 To sz
-      Palette(i) = New Pixel(0, 0, i - 6, &HFE)
+      SpecBAS.Palette(i) = New Pixel(0, 0, i - 6, &HFE)
     Next
 
     CLS(0)
@@ -53,7 +53,7 @@ Friend Class Hyperspace
       If z > 0.195 Then
         PLOT(sw + u, sh + v)
       Else
-        DrawLine(px, py, sw + u, sh + v, Palette(c))
+        DrawLine(px, py, sw + u, sh + v, SpecBAS.Palette(c))
       End If
       px = sw + u : py = sh + v
     Next
@@ -68,7 +68,7 @@ Friend Class Hyperspace
 
     Dim d = New Dictionary(Of UInteger, Integer)
     For i = 1 To sz
-      d.Add(Palette(i).N, i)
+      d.Add(SpecBAS.Palette(i).N, i)
     Next
 
     For x = 0 To ScreenWidth - 1
@@ -76,16 +76,16 @@ Friend Class Hyperspace
         Dim p = GetPixel(x, y), c = 0
         If d.TryGetValue(p.N, c) Then
           c -= 1 : If c < 1 Then c = sz
-          Draw(x, y, Palette(c))
+          Draw(x, y, SpecBAS.Palette(c))
         End If
       Next
     Next
 
-    Dim s = Palette(sz)
+    Dim s = SpecBAS.Palette(sz)
     For i = sz To 2 Step -1
-      Palette(i) = Palette(i - 1)
+      SpecBAS.Palette(i) = SpecBAS.Palette(i - 1)
     Next
-    Palette(1) = s
+    SpecBAS.Palette(1) = s
 
     Return True
 

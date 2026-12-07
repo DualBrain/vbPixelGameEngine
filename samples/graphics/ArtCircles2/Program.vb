@@ -27,7 +27,7 @@ Friend Class Boxes
   End Sub
 
   Protected Overrides Function OnUserCreate() As Boolean
-    Palette(9) = New Pixel(0, 0, 0, &HFF)
+    SpecBAS.Palette(9) = New Pixel(0, 0, 0, &HFF)
     Return True
   End Function
 
@@ -39,18 +39,18 @@ Friend Class Boxes
 
     Static t As Single : t += elapsedTime : If t < m_nextDelay Then Return True Else t -= m_nextDelay
 
-    Clear(Palette(8))
+    Clear(SpecBAS.Palette(8))
 
     Dim a = CInt(Rnd * 10) + 2, b = CInt(Rnd * 13) + 3, sc = ScreenWidth / 800.0!, sw = ScreenWidth / 2.0!, sh = ScreenHeight / 2.0!
     SetPixelMode(Function(x As Integer, y As Integer, desired As Pixel, current As Pixel) As Pixel
-                   Dim c1 = If(current = Palette(8), 8, 9)
+                   Dim c1 = If(current = SpecBAS.Palette(8), 8, 9)
                    Dim c2 = 1
                    Dim c = c1 Xor c2
-                   Return Palette(c)
+                   Return SpecBAS.Palette(c)
                  End Function)
     For j = 1 To b
       For i = 1 To a
-        FillCircle(sw + 60 * sc * MathF.Cos(360.0! / a * i) + 100 * sc * MathF.Cos(360.0! / b * j), sh + sc * 60 * MathF.Sin(360.0! / a * i) + sc * 100 * MathF.Sin(360.0! / b * j), 70 * sc, Palette(1))
+        FillCircle(sw + 60 * sc * MathF.Cos(360.0! / a * i) + 100 * sc * MathF.Cos(360.0! / b * j), sh + sc * 60 * MathF.Sin(360.0! / a * i) + sc * 100 * MathF.Sin(360.0! / b * j), 70 * sc, SpecBAS.Palette(1))
       Next
     Next
     SetPixelMode(Pixel.Mode.Normal)

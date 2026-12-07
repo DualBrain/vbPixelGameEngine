@@ -2,6 +2,7 @@
 Imports System.Collections
 
 ''' <summary>Containers with a way of getting at their items that a plain list does not have.</summary>
+<System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
 Public NotInheritable Class Container
 
   Private Sub New()

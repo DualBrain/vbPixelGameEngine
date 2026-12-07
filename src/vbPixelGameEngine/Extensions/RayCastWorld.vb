@@ -15,6 +15,7 @@
 Namespace Rcw
 
   ''' <summary>Something in the world: a position, a velocity, a size for collisions and flags for how it takes part. Hold them in <see cref="Engine.Objects"/>.</summary>
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
   Public Class WorldObject
 
     ''' <summary>Links this object to your own description of it (what picture and size it has); passed to the size and pixel methods.</summary>
@@ -74,6 +75,7 @@ Namespace Rcw
   End Class
 
   ''' <summary>The renderer and physics of a ray cast world. Inherit from it and implement the MustOverride methods.</summary>
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
   Public MustInherit Class Engine
     Inherits PgeExtension
 

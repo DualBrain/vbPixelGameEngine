@@ -16,6 +16,7 @@ Partial Public MustInherit Class PixelGameEngine
   Private m_regionHeight As Integer
 
   ''' <summary>True when the renderer in use can be driven by the program (<see cref="IManualRenderer"/>), so that <see cref="ManualRendering"/> can be turned on.</summary>
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX004")>
   Public ReadOnly Property IsManualRenderingSupported As Boolean
     Get
       Return TypeOf m_renderer Is IManualRenderer
@@ -29,6 +30,7 @@ Partial Public MustInherit Class PixelGameEngine
   ''' cleared (<see cref="ClearBuffer"/> or <c>SetRenderViewport(..., clear:=True)</c> does that). Does nothing on a renderer that cannot
   ''' do it (see <see cref="IsManualRenderingSupported"/>).
   ''' </summary>
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX004")>
   Public Property ManualRendering As Boolean
     Get
       Return m_manualRequested AndAlso IsManualRenderingSupported
@@ -74,6 +76,7 @@ Partial Public MustInherit Class PixelGameEngine
   ''' Decals queued from now on are laid out over the screen's coordinates, which is squeezed into the rectangle; with
   ''' <paramref name="regionCoordinates"/> they are laid out over the rectangle's own size instead, so (0, 0) is its corner.
   ''' </summary>
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX004")>
   Public Sub SetRenderViewport(pos As Vi2d, size As Vi2d, clear As Boolean, regionCoordinates As Boolean)
     If Not m_manualBegun Then Return
     Dim v = m_manualView
@@ -87,15 +90,18 @@ Partial Public MustInherit Class PixelGameEngine
     m_regionHeight = If(regionCoordinates, size.y, 0)
   End Sub
 
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX004")>
   Public Sub SetRenderViewport(pos As Vi2d, size As Vi2d, clear As Boolean)
     SetRenderViewport(pos, size, clear, False)
   End Sub
 
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX004")>
   Public Sub SetRenderViewport(pos As Vi2d, size As Vi2d)
     SetRenderViewport(pos, size, False, False)
   End Sub
 
   ''' <summary>Draws a layer now: its picture over the viewport, or, if it has a custom render function (<see cref="SetLayerCustomRenderFunction"/>), that. A layer that is not shown is not drawn. Its decals and 3D shapes are drawn by <see cref="FlushLayerDecals"/> and <see cref="FlushLayerGPUTasks"/>.</summary>
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX004")>
   Public Sub DrawLayer(layer As Byte)
     If Not m_manualBegun OrElse layer >= m_layers.Count Then Return
     Dim l = m_layers(layer)
@@ -105,11 +111,13 @@ Partial Public MustInherit Class PixelGameEngine
   End Sub
 
   ''' <summary>Draws the 2D decals queued on a layer now, in the order they were queued, and removes them from the layer.</summary>
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX004")>
   Public Sub FlushLayerDecals(layer As Byte)
     FlushLayerTasks(layer, False)
   End Sub
 
   ''' <summary>Draws the 3D shapes queued on a layer (<see cref="DrawMesh3D"/> and the others) now, in the order they were queued, and removes them from the layer.</summary>
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX004")>
   Public Sub FlushLayerGPUTasks(layer As Byte)
     FlushLayerTasks(layer, True)
   End Sub

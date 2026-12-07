@@ -22,7 +22,7 @@ Friend Class Boxes
 
   Protected Overrides Function OnUserCreate() As Boolean
     For f = 0 To 255
-      Palette(f) = New Pixel(f, f, CInt(64 + (f * 0.75)))
+      SpecBAS.Palette(f) = New Pixel(f, f, CInt(64 + (f * 0.75)))
     Next
     Return True
   End Function
@@ -36,7 +36,7 @@ Friend Class Boxes
     If GetKey(Key.ESCAPE).Pressed Then Return False
     If GetKey(Key.SPACE).Pressed Then once = False
 
-    Clear(Palette(0))
+    Clear(SpecBAS.Palette(0))
 
     'SetPixelMode(Function(xx As Integer, yy As Integer, desired As Pixel, current As Pixel) As Pixel
     '               Dim c = -1
@@ -74,7 +74,7 @@ Friend Class Boxes
       Dim x1 = x * MathF.Cos(b) - y * MathF.Sin(b)
       Dim y1 = x * MathF.Sin(b) + y * MathF.Cos(b)
       b = (j * 2) * pn
-      DrawLine(px + w, py + h, x1 + w, y1 + h, Palette(ink)) : px = x1 : py = y1
+      DrawLine(px + w, py + h, x1 + w, y1 + h, SpecBAS.Palette(ink)) : px = x1 : py = y1
     Next
 
     SetPixelMode(Pixel.Mode.Normal)

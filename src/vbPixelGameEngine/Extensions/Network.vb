@@ -60,6 +60,7 @@ Imports System.Threading.Channels
 Namespace Network
 
   ''' <summary>Where the network code reports what it is doing. Set Handler to see it; nothing is printed by default.</summary>
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
   Public Module NetworkLog
 
     Public Property Handler As Action(Of String)
@@ -70,6 +71,7 @@ Namespace Network
 
   End Module
 
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
   Public Module NetworkDefaults
     ''' <summary>The biggest message body that is accepted by default: 16 MiB.</summary>
     Public Const DefaultMaxMessageSize As Integer = 16 * 1024 * 1024
@@ -88,6 +90,7 @@ Namespace Network
   End Class
 
   ''' <summary>A message: an id of your own Enum type and a body of bytes.</summary>
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
   Public Class Message(Of T As Structure)
 
     Public Property Id As T
@@ -159,6 +162,7 @@ Namespace Network
   End Class
 
   ''' <summary>A message together with the connection it arrived on. On a server that is the client that sent it; on a client it is Nothing.</summary>
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
   Public Class OwnedMessage(Of T As Structure)
 
     Public Property Remote As Connection(Of T)
@@ -176,6 +180,7 @@ Namespace Network
   End Class
 
   ''' <summary>A queue that is safe to use from several threads.</summary>
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
   Public Class ThreadSafeQueue(Of T)
 
     Private ReadOnly m_lock As New Object
@@ -279,6 +284,7 @@ Namespace Network
   End Enum
 
   ''' <summary>One TCP connection. On a server there is one for each client; a client has one, to the server.</summary>
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
   Public Class Connection(Of T As Structure)
 
     Private Const HandshakeTimeoutMilliseconds As Integer = 10000
@@ -488,6 +494,7 @@ Namespace Network
   End Class
 
   ''' <summary>The client end: connects to one server.</summary>
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
   Public Class ClientInterface(Of T As Structure)
     Implements IDisposable
 
@@ -553,6 +560,7 @@ Namespace Network
   End Class
 
   ''' <summary>The server end: derive from this, override what you need, call Start, and call Update to receive messages.</summary>
+  <System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
   Public MustInherit Class ServerInterface(Of T As Structure)
     Implements IDisposable
 

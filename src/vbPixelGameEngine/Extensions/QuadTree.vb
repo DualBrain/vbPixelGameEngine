@@ -24,6 +24,7 @@
 ''' Next
 ''' </code>
 ''' </example>
+<System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
 Public NotInheritable Class QuadTree(Of T)
 
   ''' <summary>One item in the tree, with the rectangle it was put there with. Keep it to move or remove the item later.</summary>

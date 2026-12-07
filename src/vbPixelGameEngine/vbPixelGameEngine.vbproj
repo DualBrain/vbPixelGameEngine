@@ -10,8 +10,9 @@
     <LangVersion>latest</LangVersion>
     <IsTrimmable>true</IsTrimmable>
     <IsAotCompatible>true</IsAotCompatible>
+    <!-- The experimental features (PGEX001 patches, PGEX002 Hardware3D, PGEX003 hardware 3D, PGEX004 manual rendering) are used inside the library freely -->
     <!-- The browser backend calls the JavaScript interop, which only exists in a browser; it is used only there -->
-    <NoWarn>$(NoWarn);CA1416</NoWarn>
+    <NoWarn>$(NoWarn);CA1416;PGEX001;PGEX002;PGEX003;PGEX004</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

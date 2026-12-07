@@ -18,6 +18,7 @@
 ''' Dim fast As Pixel = pal.Index(10)
 ''' </code>
 ''' </example>
+<System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
 Public NotInheritable Class Palette
 
   ''' <summary>Palettes that are ready made.</summary>

@@ -60,7 +60,7 @@ End Sub
 - [Vf2d Structure](Vf2d.md) - Float 2D vector
 - [ResourcePack Class](ResourcePack.md) - Resource management
 - [Decals and Layers](Decals.md) - Rotated, scaled and warped pictures, blend modes, and layers
-- [Extensions](Extensions.md) - Additional functionality
+- [Extensions](Extensions.md) - Additional functionality (experimental, may change)
 - [Backends](Backends.md) - Choosing a window and graphics backend, and writing your own
 - [Examples](Examples.md) - Sample code and usage patterns
 

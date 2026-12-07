@@ -32,7 +32,7 @@ Friend Class Banthrope
 
     If GetKey(Key.ESCAPE).Pressed Then Return False
 
-    Clear(Palette(8))
+    Clear(SpecBAS.Palette(8))
 
     Dim m1 = 720, v = 620, x1 = m1 / 2.0!, x2 = CSng(x1 ^ 2), y1 = v / 2.0!, y2 = v / 4
 
@@ -44,8 +44,8 @@ Friend Class Banthrope
         Dim r = CSng(CInt(i1 / dv + f * y2))
         If r > m Then
           m = r : r = y1 - r
-          Draw(x1 - x5 + 60, r, Palette(0))
-          Draw(x1 + x5 + 60, r, Palette(0))
+          Draw(x1 - x5 + 60, r, SpecBAS.Palette(0))
+          Draw(x1 + x5 + 60, r, SpecBAS.Palette(0))
         End If
       Next
     Next

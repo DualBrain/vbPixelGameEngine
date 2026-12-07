@@ -1,6 +1,7 @@
 ﻿Imports VbPixelGameEngine.PixelGameEngine
 
 ' Container class for Advanced 2D Drawing functions
+<System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
 Public Class Gfx2D
   Inherits PgeExtension
 

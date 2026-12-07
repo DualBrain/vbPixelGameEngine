@@ -32,6 +32,7 @@ Imports System.Text
 '     that row when Rewind is called, so the loop is the song's own; a song that simply ends starts again from the top.
 
 ''' <summary>One 8-bit instrument of a module.</summary>
+<System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
 Public NotInheritable Class ModSample
 
   ''' <summary>The name the composer gave it (often used for a message).</summary>
@@ -55,6 +56,7 @@ Public NotInheritable Class ModSample
 End Class
 
 ''' <summary>A module file, read into memory.</summary>
+<System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
 Public NotInheritable Class ModSong
 
   Friend Structure Cell
@@ -180,6 +182,7 @@ End Class
 ''' Plays a <see cref="ModSong"/>. Read pieces of the stereo mix (interleaved left and right, between -1 and 1) as fast as
 ''' the sound card wants them; nothing is rendered ahead of time.
 ''' </summary>
+<System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
 Public NotInheritable Class ModPlayer
   Implements IAudioSource
 
@@ -798,6 +801,7 @@ Public NotInheritable Class ModPlayer
 End Class
 
 ''' <summary>Lets <see cref="Sound"/> play modules: <c>Sound.AddDecoder(New ModDecoder)</c>.</summary>
+<System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
 Public NotInheritable Class ModDecoder
   Implements IAudioDecoder
 
