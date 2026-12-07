@@ -20,6 +20,9 @@ Friend Module PublicSurfaceTests
         textWidth += prop.x + CInt(g.GetElapsedTime() * 0)
       End Sub)
     Check("Draw(pos), text sizes, proportional text and GetElapsedTime are public", textWidth > 0 AndAlso sprite IsNot Nothing)
+    Dim mouse = New Vi2d(-1, -1)
+    RunHeadless(64, 32, Sub(g, n) mouse = g.GetMousePos)
+    Check("GetMousePos is public, as in 1.24", mouse.x = 0 AndAlso mouse.y = 0)
     Check("Draw(pos) draws white and Draw(pos, color) draws that color", sprite.GetPixel(1, 1).R = 255 AndAlso sprite.GetPixel(2, 1).R = 255 AndAlso sprite.GetPixel(2, 1).G = 0)
 
     ' Dropped files: the getters report them for the frame after the drop, with the point on the canvas; the next frame is empty again

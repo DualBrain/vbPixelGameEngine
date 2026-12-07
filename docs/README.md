@@ -66,4 +66,4 @@ End Sub
 
 ## License
 
-vbPixelGameEngine is licensed under the OLC-3 license, matching the original olcPixelGameEngine.
+vbPixelGameEngine is licensed under the MIT license (see `LICENSE`); some portions may fall under the OLC-3 license as derived work of olcPixelGameEngine.
