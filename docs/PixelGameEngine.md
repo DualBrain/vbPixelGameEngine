@@ -333,7 +333,9 @@ Cuts a line to the draw target. Returns `False` when none of it is inside; other
 Public Function GetKeyPressCache() As IReadOnlyList(Of Key)
 Public Function GetKeySymbol(key As Key, Optional shift As Boolean = False, Optional ctrl As Boolean = False, Optional alt As Boolean = False) As String
 ```
-`GetKeyPressCache` lists the keys pressed this frame (a held key appears again each time it repeats). `GetKeySymbol` gives the text a key types on a US keyboard, shifted with `shift`; it is an empty string for a key with no text, or with `ctrl` or `alt` held.
+`GetKeyPressCache` lists the keys pressed since the last frame, in the order they came (a key tapped and released inside one frame is there too, and a held key appears again each time it repeats, after those). `GetKeySymbol` gives the text a key types on a US keyboard: the shifted form with `shift`, else the `ctrl` form, else the `alt` form (as in 2.x the letters keep their plain form with `ctrl` or `alt`); it is an empty string for a key with no text. The editing keys give a name that text entry understands: `"_L"`, `"_R"`, `"_U"`, `"_D"` (the arrows), `"_X"` (delete), a backspace character and a line feed (enter).
+
+Text entry and the console type from this list, as 2.x does. Two defects of 2.30 are not copied: backspace at the start of the line does nothing (2.30 types a backspace character into the text), and shift with enter finishes the line (2.30's table has a typo that ignores it). Unlike 2.30 the console always shows the line you typed (2.30 shows it only after `ConsoleCaptureStdOut(True)`), and `ConsoleClear` also drops text written but not yet shown.
 
 ### DrawString
 ```vb

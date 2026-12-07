@@ -24,6 +24,16 @@ Friend Module BehaviorTests
                                End Sub)
   End Function
 
+
+  ' Runs a game for a few frames; the script sends input to the engine at the start of each frame, and the frame function sees the result
+  Private Sub RunInput(frames As Integer, script As Action(Of IEngineHost, Integer), frame As Action(Of ScriptGame, Integer))
+    Dim renderer As New HeadlessRenderer
+    Dim game As New ScriptGame With {.Frames = frames, .Frame = frame}
+    game.Construct(100, 60, 1, 1)
+    game.Backend = New Backend("Headless", Function() New HeadlessPlatform(script), Function() renderer)
+    game.Start()
+  End Sub
+
   Public Sub Run()
     ' Circles: a radius of 0 is one pixel, a circle wholly off the target draws nothing, no point is drawn twice
     Dim c0 = Frame(Sub(g) g.DrawCircle(10, 10, 0, Presets.White))
@@ -99,6 +109,51 @@ Friend Module BehaviorTests
                           End If
                         End Sub)
     Check("behavior: DrawPartialDecal rounds its corners to whole pixels", snapped AndAlso farSnapped)
+
+    ' Text entry types the keys in the order they came, even one tapped and released inside a frame, as in 2.x
+    Dim typed As String = Nothing
+    RunInput(4, Sub(host, n)
+                  If n = 2 Then
+                    host.UpdateKey(PixelGameEngine.Key.Z, True)
+                    host.UpdateKey(PixelGameEngine.Key.A, True)
+                    host.UpdateKey(PixelGameEngine.Key.M, True)
+                    host.UpdateKey(PixelGameEngine.Key.M, False)
+                  End If
+                End Sub,
+             Sub(g, n)
+               If n = 1 Then g.TextEntryEnable(True)
+               If n = 3 Then typed = g.TextEntryGetString()
+             End Sub)
+    Check("behavior: text entry types keys in the order pressed, taps included", typed = "zam")
+
+    ' Backspace at the start of the line does nothing, and shift with a letter is a capital while ctrl keeps it plain, as in 2.x
+    Dim edited As String = Nothing
+    RunInput(5, Sub(host, n)
+                  If n = 2 Then host.UpdateKey(PixelGameEngine.Key.BACK, True)
+                  If n = 3 Then
+                    host.UpdateKey(PixelGameEngine.Key.BACK, False)
+                    host.UpdateKey(PixelGameEngine.Key.SHIFT, True)
+                    host.UpdateKey(PixelGameEngine.Key.Q, True)
+                  End If
+                End Sub,
+             Sub(g, n)
+               If n = 1 Then g.TextEntryEnable(True)
+               If n = 4 Then edited = g.TextEntryGetString()
+             End Sub)
+    Check("behavior: backspace at the start leaves the text alone", edited = "Q")
+    Dim gg As New ScriptGame
+    gg.Construct(10, 10, 1, 1)
+    Check("behavior: key symbols follow shift, then ctrl, then alt", gg.GetKeySymbol(PixelGameEngine.Key.A, True, True) = "A" AndAlso gg.GetKeySymbol(PixelGameEngine.Key.A, False, True) = "a" AndAlso gg.GetKeySymbol(PixelGameEngine.Key.LEFT) = "_L")
+
+    ' Before text entry was ever used the string is empty, not Nothing
+    Dim emptyOk = False
+    RunInput(1, Sub(host, n) Return, Sub(g, n) emptyOk = (g.TextEntryGetString() = "" AndAlso g.TextEntryGetString() IsNot Nothing))
+    Check("behavior: the text entry string starts empty", emptyOk)
+
+    ' The mouse picks the pixel the way 2.x does in Single: 57 of 100 across a 100 pixel canvas is pixel 57
+    Dim mouseX = -1
+    RunInput(2, Sub(host, n) If n = 1 Then host.UpdateMouse(57, 10), Sub(g, n) If n = 1 Then mouseX = g.GetMouseX())
+    Check("behavior: the mouse position is picked in Single, so 57 is 57", mouseX = 57)
   End Sub
 
 End Module

@@ -213,7 +213,7 @@ Partial Public MustInherit Class PixelGameEngine
   Private m_fontSprite As Sprite
   Private m_spacing(95) As Byte
   Private m_fontSpacing(95) As Vi2d
-  Private m_KeyboardMap As List(Of Tuple(Of Key, String, String))
+  Private m_KeyboardMap As Dictionary(Of Key, String())
 
   Protected Friend Sub New()
     AppName = "Undefined"
@@ -748,22 +748,25 @@ Partial Public MustInherit Class PixelGameEngine
   End Function
 
   Private ReadOnly m_keyPressCache As New List(Of Key)
+  Private ReadOnly m_pendingPresses As New List(Of Key)
 
-  ''' <summary>The keys that were pressed this frame (a held key shows up again each time it repeats), in no particular order.</summary>
+  ''' <summary>The keys that were pressed since the last frame, in the order they came (a held key shows up again each time it repeats, after those). A key tapped and released within one frame is there too.</summary>
   Public Function GetKeyPressCache() As IReadOnlyList(Of Key)
     Return m_keyPressCache
   End Function
 
   ''' <summary>
-  ''' The text a key types on a US keyboard: shifted with <paramref name="shift"/>, and an empty string for a key with no text
-  ''' or with Ctrl or Alt held (as in olcPixelGameEngine 2.x).
+  ''' The text a key types: with <paramref name="shift"/>, or else <paramref name="ctrl"/>, or else <paramref name="alt"/> held (as in
+  ''' olcPixelGameEngine 2.x, where the letters keep their plain form with ctrl or alt). An empty string for a key with no text. Text entry's
+  ''' editing keys give a name instead: "_L", "_R", "_U", "_D" (the arrows), "_X" (delete), vbBack and vbLf.
   ''' </summary>
   Public Function GetKeySymbol(key As Key, Optional shift As Boolean = False, Optional ctrl As Boolean = False, Optional alt As Boolean = False) As String
-    If ctrl OrElse alt Then Return ""
-    For Each entry In m_KeyboardMap
-      If entry.Item1 = key Then Return If(shift, entry.Item3, entry.Item2)
-    Next
-    Return ""
+    Dim symbols As String() = Nothing
+    If Not m_KeyboardMap.TryGetValue(key, symbols) Then Return ""
+    If shift Then Return symbols(1)
+    If ctrl Then Return symbols(2)
+    If alt Then Return symbols(3)
+    Return symbols(0)
   End Function
 
   Protected Function GetPixel(x As Double, y As Double) As Pixel
@@ -1773,63 +1776,58 @@ next4:
 
   Private m_textEntryCursor As Integer
   Private m_textEntryEnable As Boolean
-  Private m_textEntryString As String
+  Private m_textEntryString As String = ""
 
   Private Sub UpdateTextEntry()
 
-    ' Check for typed characters
-    For Each key In m_KeyboardMap
-      If m_consoleShow AndAlso key.Item1 = m_consoleKeyExit Then Continue For
-      If GetKey(key.Item1).Pressed Then
-        m_textEntryString = m_TextEntryString.Insert(m_TextEntryCursor, If(GetKey(PixelGameEngine.Key.SHIFT).Held, key.Item3, key.Item2))
+    ' The keys pressed since the last frame, in the order they came, each as the text it types or an editing command (as in 2.x)
+    For Each key In GetKeyPressCache()
+      If m_consoleShow AndAlso key = m_consoleKeyExit Then Continue For
+      Dim sym = GetKeySymbol(key, GetKey(PixelGameEngine.Key.SHIFT).Held, GetKey(PixelGameEngine.Key.CTRL).Held)
+
+      If sym = "_L" Then
+        m_textEntryCursor = Math.Max(0, m_textEntryCursor - 1)
+      ElseIf sym = "_R" Then
+        m_textEntryCursor = Math.Min(m_textEntryString.Length, m_textEntryCursor + 1)
+      ElseIf sym = vbBack Then
+        If m_textEntryCursor > 0 Then
+          m_textEntryString = m_textEntryString.Remove(m_textEntryCursor - 1, 1)
+          m_textEntryCursor = Math.Max(0, m_textEntryCursor - 1)
+        End If
+      ElseIf sym = "_X" Then
+        If m_textEntryCursor < m_textEntryString.Length Then m_textEntryString = m_textEntryString.Remove(m_textEntryCursor, 1)
+      ElseIf sym = "_U" Then
+        ' Up and down walk through the console commands that were understood; past the newest one is an empty line
+        If m_commandHistory.Count > 0 Then
+          m_commandHistoryPos = Math.Max(0, m_commandHistoryPos - 1)
+          m_textEntryString = m_commandHistory(m_commandHistoryPos)
+          m_textEntryCursor = m_textEntryString.Length
+        End If
+      ElseIf sym = "_D" Then
+        If m_commandHistory.Count > 0 AndAlso m_commandHistoryPos < m_commandHistory.Count Then
+          m_commandHistoryPos += 1
+          m_textEntryString = If(m_commandHistoryPos < m_commandHistory.Count, m_commandHistory(m_commandHistoryPos), "")
+          m_textEntryCursor = m_textEntryString.Length
+        End If
+      ElseIf sym = vbLf Then
+        If m_consoleShow Then
+          Dim command = m_textEntryString
+          m_consoleBuffer.WriteLine(">" & command)
+          If OnConsoleCommand(command) Then
+            m_commandHistory.Add(command)
+            m_commandHistoryPos = m_commandHistory.Count
+          End If
+          m_textEntryString = ""
+          m_textEntryCursor = 0
+        Else
+          OnTextEntryComplete(m_textEntryString)
+          TextEntryEnable(False)
+        End If
+      ElseIf sym.Length = 1 Then
+        m_textEntryString = m_textEntryString.Insert(m_textEntryCursor, sym)
         m_textEntryCursor += 1
       End If
     Next
-
-    ' Check for command characters
-    If GetKey(PixelGameEngine.Key.LEFT).Pressed Then
-      m_textEntryCursor = Math.Max(0, m_textEntryCursor - 1)
-    End If
-    If GetKey(PixelGameEngine.Key.RIGHT).Pressed Then
-      m_textEntryCursor = Math.Min(m_textEntryString.Length, m_textEntryCursor + 1)
-    End If
-    If GetKey(PixelGameEngine.Key.BACK).Pressed AndAlso m_textEntryCursor > 0 Then
-      m_textEntryString = m_textEntryString.Remove(m_textEntryCursor - 1, 1)
-      m_textEntryCursor = Math.Max(0, m_textEntryCursor - 1)
-    End If
-    If GetKey(PixelGameEngine.Key.DEL).Pressed AndAlso m_textEntryCursor < m_textEntryString.Length Then
-      m_textEntryString = m_textEntryString.Remove(m_textEntryCursor, 1)
-    End If
-
-    If m_consoleShow Then
-      ' Up and down walk through the commands that were understood; past the newest one is an empty line
-      If GetKey(PixelGameEngine.Key.UP).Pressed AndAlso m_commandHistory.Count > 0 Then
-        m_commandHistoryPos = Math.Max(0, m_commandHistoryPos - 1)
-        m_textEntryString = m_commandHistory(m_commandHistoryPos)
-        m_textEntryCursor = m_textEntryString.Length
-      End If
-      If GetKey(PixelGameEngine.Key.DOWN).Pressed AndAlso m_commandHistoryPos < m_commandHistory.Count Then
-        m_commandHistoryPos += 1
-        m_textEntryString = If(m_commandHistoryPos < m_commandHistory.Count, m_commandHistory(m_commandHistoryPos), "")
-        m_textEntryCursor = m_textEntryString.Length
-      End If
-    End If
-
-    If GetKey(PixelGameEngine.Key.ENTER).Pressed Then
-      If m_consoleShow Then
-        Dim command = m_textEntryString
-        m_consoleBuffer.WriteLine(">" & command)
-        If OnConsoleCommand(command) Then
-          m_commandHistory.Add(command)
-          m_commandHistoryPos = m_commandHistory.Count
-        End If
-        m_textEntryString = ""
-        m_textEntryCursor = 0
-      Else
-        OnTextEntryComplete(m_textEntryString)
-        TextEntryEnable(False)
-      End If
-    End If
 
   End Sub
 
@@ -2100,8 +2098,8 @@ next4:
     Dim w = m_windowWidth - (m_viewX * 2)
     Dim h = m_windowHeight - (m_viewY * 2)
     If w <= 0 OrElse h <= 0 Then Return New Vi2d(0, 0)
-    Dim cx = CInt(Fix(((x - m_viewX) / w) * m_screenWidth))
-    Dim cy = CInt(Fix(((y - m_viewY) / h) * m_screenHeight))
+    Dim cx = CInt(Fix(CSng(x - m_viewX) / CSng(w) * CSng(m_screenWidth))) ' in Single, as 2.x does, so the same pixel is picked at the edges
+    Dim cy = CInt(Fix(CSng(y - m_viewY) / CSng(h) * CSng(m_screenHeight)))
     Return New Vi2d(Math.Max(0, Math.Min(m_screenWidth - 1, cx)), Math.Max(0, Math.Min(m_screenHeight - 1, cy)))
   End Function
 
@@ -2182,8 +2180,9 @@ next4:
     ' A minimized or zero-sized window would divide by zero below
     If m_windowWidth - (m_viewX * 2) <= 0 OrElse m_windowHeight - (m_viewY * 2) <= 0 Then Return
 
-    m_mousePosXcache = CInt(Fix((x / (m_windowWidth - (m_viewX * 2))) * m_screenWidth))
-    m_mousePosYcache = CInt(Fix((y / (m_windowHeight - (m_viewY * 2))) * m_screenHeight))
+    ' In Single, as 2.x does, so the same pixel is picked at the edges
+    m_mousePosXcache = CInt(Fix(CSng(x) / CSng(m_windowWidth - (m_viewX * 2)) * CSng(m_screenWidth)))
+    m_mousePosYcache = CInt(Fix(CSng(y) / CSng(m_windowHeight - (m_viewY * 2)) * CSng(m_screenHeight)))
 
     If m_mousePosXcache >= m_screenWidth Then m_mousePosXcache = m_screenWidth - 1
     If m_mousePosYcache >= m_screenHeight Then m_mousePosYcache = m_screenHeight - 1
@@ -2208,6 +2207,8 @@ next4:
   End Sub
 
   Private Sub HostUpdateKey(key As Key, pressed As Boolean) Implements IEngineHost.UpdateKey
+    ' Every fresh press is remembered in the order it came, even one released again before the frame (see GetKeyPressCache)
+    If pressed AndAlso Not m_keyNewState(key) Then SyncLock m_pendingPresses : m_pendingPresses.Add(key) : End SyncLock
     m_keyNewState(key) = pressed
     ' CapsLock is a lock: pressing it toggles the lock state, which is what the key then reports
     If key = PixelGameEngine.Key.CAPS_LOCK AndAlso pressed Then
@@ -2330,7 +2331,13 @@ next4:
     Else
       m_keyboardState(i).ElapsedTime = 0
     End If
-    If m_keyboardState(i).Pressed Then m_keyPressCache.Add(CType(i, Key))
+  Next
+  SyncLock m_pendingPresses
+    m_keyPressCache.AddRange(m_pendingPresses)
+    m_pendingPresses.Clear()
+  End SyncLock
+  For i = 0 To 255
+    If m_keyboardState(i).Pressed AndAlso Not m_keyPressCache.Contains(CType(i, Key)) Then m_keyPressCache.Add(CType(i, Key)) ' a timed repeat
   Next
 
   ' Handle User Input - Mouse
@@ -2521,21 +2528,79 @@ next4:
       offset += 1
     Next
 
-    m_KeyboardMap = New List(Of Tuple(Of Key, String, String)) From {
-      Tuple.Create(Key.A, "a", "A"), Tuple.Create(Key.B, "b", "B"), Tuple.Create(Key.C, "c", "C"), Tuple.Create(Key.D, "d", "D"), Tuple.Create(Key.E, "e", "E"),
-      Tuple.Create(Key.F, "f", "F"), Tuple.Create(Key.G, "g", "G"), Tuple.Create(Key.H, "h", "H"), Tuple.Create(Key.I, "i", "I"), Tuple.Create(Key.J, "j", "J"),
-      Tuple.Create(Key.K, "k", "K"), Tuple.Create(Key.L, "l", "L"), Tuple.Create(Key.M, "m", "M"), Tuple.Create(Key.N, "n", "N"), Tuple.Create(Key.O, "o", "O"),
-      Tuple.Create(Key.P, "p", "P"), Tuple.Create(Key.Q, "q", "Q"), Tuple.Create(Key.R, "r", "R"), Tuple.Create(Key.S, "s", "S"), Tuple.Create(Key.T, "t", "T"),
-      Tuple.Create(Key.U, "u", "U"), Tuple.Create(Key.V, "v", "V"), Tuple.Create(Key.W, "w", "W"), Tuple.Create(Key.X, "x", "X"), Tuple.Create(Key.Y, "y", "Y"),
-      Tuple.Create(Key.Z, "z", "Z"),
-      Tuple.Create(Key.K0, "0", ")"), Tuple.Create(Key.K1, "1", "!"), Tuple.Create(Key.K2, "2", """"), Tuple.Create(Key.K3, "3", "#"), Tuple.Create(Key.K4, "4", "$"),
-      Tuple.Create(Key.K5, "5", "%"), Tuple.Create(Key.K6, "6", "^"), Tuple.Create(Key.K7, "7", "&"), Tuple.Create(Key.K8, "8", "*"), Tuple.Create(Key.K9, "9", "("),
-      Tuple.Create(Key.NP0, "0", "0"), Tuple.Create(Key.NP1, "1", "1"), Tuple.Create(Key.NP2, "2", "2"), Tuple.Create(Key.NP3, "3", "3"), Tuple.Create(Key.NP4, "4", "4"),
-      Tuple.Create(Key.NP5, "5", "5"), Tuple.Create(Key.NP6, "6", "6"), Tuple.Create(Key.NP7, "7", "7"), Tuple.Create(Key.NP8, "8", "8"), Tuple.Create(Key.NP9, "9", "9"),
-      Tuple.Create(Key.NP_MUL, "*", "*"), Tuple.Create(Key.NP_DIV, "/", "/"), Tuple.Create(Key.NP_ADD, "+", "+"), Tuple.Create(Key.NP_SUB, "-", "-"), Tuple.Create(Key.NP_DECIMAL, ".", "."),
-      Tuple.Create(Key.PERIOD, ".", ">"), Tuple.Create(Key.EQUALS, "=", "+"), Tuple.Create(Key.COMMA, ",", "<"), Tuple.Create(Key.MINUS, "-", "_"), Tuple.Create(Key.SPACE, " ", " "),
-      Tuple.Create(Key.OEM_1, ";", ":"), Tuple.Create(Key.OEM_2, "/", "?"), Tuple.Create(Key.OEM_3, "'", "@"), Tuple.Create(Key.OEM_4, "[", "{"),
-      Tuple.Create(Key.OEM_5, "\", "|"), Tuple.Create(Key.OEM_6, "]", "}"), Tuple.Create(Key.OEM_7, "#", "~")}
+    ' What each key types: plain, with shift, with ctrl, with alt. The names starting with an underscore are text entry's editing keys (as in 2.x)
+    m_KeyboardMap = New Dictionary(Of Key, String()) From {
+      {Key.A, New String() {"a", "A", "a", "a"}},
+      {Key.B, New String() {"b", "B", "b", "b"}},
+      {Key.C, New String() {"c", "C", "c", "c"}},
+      {Key.D, New String() {"d", "D", "d", "d"}},
+      {Key.E, New String() {"e", "E", "e", "e"}},
+      {Key.F, New String() {"f", "F", "f", "f"}},
+      {Key.G, New String() {"g", "G", "g", "g"}},
+      {Key.H, New String() {"h", "H", "h", "h"}},
+      {Key.I, New String() {"i", "I", "i", "i"}},
+      {Key.J, New String() {"j", "J", "j", "j"}},
+      {Key.K, New String() {"k", "K", "k", "k"}},
+      {Key.L, New String() {"l", "L", "l", "l"}},
+      {Key.M, New String() {"m", "M", "m", "m"}},
+      {Key.N, New String() {"n", "N", "n", "n"}},
+      {Key.O, New String() {"o", "O", "o", "o"}},
+      {Key.P, New String() {"p", "P", "p", "p"}},
+      {Key.Q, New String() {"q", "Q", "q", "q"}},
+      {Key.R, New String() {"r", "R", "r", "r"}},
+      {Key.S, New String() {"s", "S", "s", "s"}},
+      {Key.T, New String() {"t", "T", "t", "t"}},
+      {Key.U, New String() {"u", "U", "u", "u"}},
+      {Key.V, New String() {"v", "V", "v", "v"}},
+      {Key.W, New String() {"w", "W", "w", "w"}},
+      {Key.X, New String() {"x", "X", "x", "x"}},
+      {Key.Y, New String() {"y", "Y", "y", "y"}},
+      {Key.Z, New String() {"z", "Z", "z", "z"}},
+      {Key.K0, New String() {"0", ")", "0", "0"}},
+      {Key.K1, New String() {"1", "!", "1", "1"}},
+      {Key.K2, New String() {"2", """", "2", "2"}},
+      {Key.K3, New String() {"3", "#", "3", "3"}},
+      {Key.K4, New String() {"4", "$", "4", "4"}},
+      {Key.K5, New String() {"5", "%", "5", "5"}},
+      {Key.K6, New String() {"6", "^", "6", "6"}},
+      {Key.K7, New String() {"7", "&", "7", "7"}},
+      {Key.K8, New String() {"8", "*", "8", "8"}},
+      {Key.K9, New String() {"9", "(", "9", "9"}},
+      {Key.NP0, New String() {"0", "0", "0", "0"}},
+      {Key.NP1, New String() {"1", "1", "1", "1"}},
+      {Key.NP2, New String() {"2", "2", "2", "2"}},
+      {Key.NP3, New String() {"3", "3", "3", "3"}},
+      {Key.NP4, New String() {"4", "4", "4", "4"}},
+      {Key.NP5, New String() {"5", "5", "5", "5"}},
+      {Key.NP6, New String() {"6", "6", "6", "6"}},
+      {Key.NP7, New String() {"7", "7", "7", "7"}},
+      {Key.NP8, New String() {"8", "8", "8", "8"}},
+      {Key.NP9, New String() {"9", "9", "9", "9"}},
+      {Key.NP_MUL, New String() {"*", "*", "", ""}},
+      {Key.NP_DIV, New String() {"/", "/", "", ""}},
+      {Key.NP_ADD, New String() {"+", "+", "", ""}},
+      {Key.NP_SUB, New String() {"-", "-", "", ""}},
+      {Key.NP_DECIMAL, New String() {".", ".", "", ""}},
+      {Key.PERIOD, New String() {".", ">", "", ""}},
+      {Key.EQUALS, New String() {"=", "+", "", ""}},
+      {Key.COMMA, New String() {",", "<", "", ""}},
+      {Key.MINUS, New String() {"-", "_", "", ""}},
+      {Key.SPACE, New String() {" ", " ", "", ""}},
+      {Key.ENTER, New String() {vbLf, vbLf, vbLf, vbLf}},
+      {Key.OEM_1, New String() {";", ":", "", ""}},
+      {Key.OEM_2, New String() {"/", "?", "", ""}},
+      {Key.OEM_3, New String() {"'", "@", "", ""}},
+      {Key.OEM_4, New String() {"[", "{", "", ""}},
+      {Key.OEM_5, New String() {"\", "|", "", ""}},
+      {Key.OEM_6, New String() {"]", "}", "", ""}},
+      {Key.OEM_7, New String() {"#", "~", "", ""}},
+      {Key.TAB, New String() {vbTab, vbTab, vbTab, vbTab}},
+      {Key.BACK, New String() {vbBack, vbBack, vbBack, vbBack}},
+      {Key.DEL, New String() {"_X", "_X", "_X", "_X"}},
+      {Key.LEFT, New String() {"_L", "_L", "_L", "_L"}},
+      {Key.RIGHT, New String() {"_R", "_R", "_R", "_R"}},
+      {Key.UP, New String() {"_U", "_U", "_U", "_U"}},
+      {Key.DOWN, New String() {"_D", "_D", "_D", "_D"}}}
 
   End Sub
 
