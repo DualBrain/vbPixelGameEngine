@@ -231,6 +231,12 @@ Partial Public MustInherit Class PixelGameEngine
 
   Private m_activeBackend As Backend
 
+  Private ReadOnly m_extensions As New List(Of PgeX)
+
+  Friend Sub AddExtension(extension As PgeX)
+    m_extensions.Add(extension)
+  End Sub
+
   ''' <summary>The renderer in use, for extensions that need more of it than <see cref="IRenderer"/> (such as <see cref="IGlHost"/>).</summary>
   Friend ReadOnly Property ActiveRenderer As IRenderer
     Get
@@ -2134,8 +2140,17 @@ next4:
     InitializeCapsLockState()
 
     ' Create user resources as part of this thread
-    If Singleton.AtomActive AndAlso Not OnUserCreate() Then
-      Singleton.AtomActive = False
+    If Singleton.AtomActive Then
+      For Each ext In m_extensions.ToArray()
+        ext.CallBeforeUserCreate()
+      Next
+      If Not OnUserCreate() Then
+        Singleton.AtomActive = False
+      Else
+        For Each ext In m_extensions.ToArray()
+          ext.CallAfterUserCreate()
+        Next
+      End If
     End If
 
     m_frameStamp = Stopwatch.GetTimestamp()
@@ -2231,9 +2246,17 @@ next4:
   ' Handle Frame Update
   Dim userElapsed = If(m_consoleShow AndAlso m_consoleSuspendTime, 0.0F, elapsedTime)
   m_lastElapsed = userElapsed
-  If Not OnUserUpdate(userElapsed) Then
+  ' Extensions that hook the frame may take it over (a splash screen, for one): then the program's own update is skipped
+  Dim extensionBlocksFrame = False
+  For Each ext In m_extensions.ToArray()
+    If ext.CallBeforeUserUpdate(userElapsed) Then extensionBlocksFrame = True
+  Next
+  If Not extensionBlocksFrame AndAlso Not OnUserUpdate(userElapsed) Then
     Singleton.AtomActive = False
   End If
+  For Each ext In m_extensions.ToArray()
+    ext.CallAfterUserUpdate(userElapsed)
+  Next
 
   ' The console goes on top of whatever the program drew
   UpdateConsole()
@@ -2511,6 +2534,51 @@ End Class
 
 ''' <summary>Base class for engine extensions, like PGEX in olcPixelGameEngine 1.24. An extension reaches the running engine through <see cref="Pge"/>.</summary>
 Public MustInherit Class PgeX
+
+  ''' <summary>For an extension that takes no part in the program's frames.</summary>
+  Protected Sub New()
+  End Sub
+
+  ''' <param name="hook">True to be called around <c>OnUserCreate</c> and <c>OnUserUpdate</c> (olcPixelGameEngine 2.x's <c>PGEX(true)</c>). The engine must already exist, which it does for an extension made as a field of the program's engine class.</param>
+  Protected Sub New(hook As Boolean)
+    If hook Then
+      If Singleton.Pge Is Nothing Then Throw New InvalidOperationException("An extension that hooks the engine's frames must be made after the engine.")
+      Singleton.Pge.AddExtension(Me)
+    End If
+  End Sub
+
+  ''' <summary>Called just before the program's <c>OnUserCreate</c>.</summary>
+  Protected Overridable Sub OnBeforeUserCreate()
+  End Sub
+
+  ''' <summary>Called after <c>OnUserCreate</c> succeeded.</summary>
+  Protected Overridable Sub OnAfterUserCreate()
+  End Sub
+
+  ''' <summary>Called each frame before the program's <c>OnUserUpdate</c>; the elapsed time it will be given may be changed. Return True to take over the frame: the program's update is then skipped.</summary>
+  Protected Overridable Function OnBeforeUserUpdate(ByRef elapsedTime As Single) As Boolean
+    Return False
+  End Function
+
+  ''' <summary>Called each frame after the program's <c>OnUserUpdate</c> (or in its place).</summary>
+  Protected Overridable Sub OnAfterUserUpdate(elapsedTime As Single)
+  End Sub
+
+  Friend Sub CallBeforeUserCreate()
+    OnBeforeUserCreate()
+  End Sub
+
+  Friend Sub CallAfterUserCreate()
+    OnAfterUserCreate()
+  End Sub
+
+  Friend Function CallBeforeUserUpdate(ByRef elapsedTime As Single) As Boolean
+    Return OnBeforeUserUpdate(elapsedTime)
+  End Function
+
+  Friend Sub CallAfterUserUpdate(elapsedTime As Single)
+    OnAfterUserUpdate(elapsedTime)
+  End Sub
 
   ''' <summary>The engine instance, set when the <see cref="PixelGameEngine"/> is constructed (1.24: the protected static <c>pge</c>).</summary>
   Protected Shared ReadOnly Property Pge As PixelGameEngine

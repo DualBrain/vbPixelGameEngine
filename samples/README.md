@@ -25,6 +25,7 @@ New to the library? Go through these in order. Each program is short, and the co
 | `WireframeDemo` | Hierarchical wireframe models |
 | `TransformedViewDemo` | A map you can pan and zoom, with `TileTransformedView` |
 | `ShaderDemo` | Pixel shaders (GLSL) with the `Shade` extension; needs the OpenGL 3.3 backend |
+| `SplashDemo` | The splash screen extension, showing the engine's own logo |
 | `NetworkDemo` | A chat over the Network extension (a console program: run it with no arguments for a server and two clients in one program) |
 
 ## 3. Whole games

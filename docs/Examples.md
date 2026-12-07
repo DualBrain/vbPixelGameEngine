@@ -63,6 +63,7 @@ Each of these is a small program in `samples/misc/` that shows a single feature 
 | `WireframeDemo` | Hierarchical wireframe models |
 | `TransformedViewDemo` | A map you can pan and zoom, with `TileTransformedView` |
 | `ShaderDemo` | Pixel shaders (GLSL) with the `Shade` extension; needs the OpenGL 3.3 backend |
+| `SplashDemo` | The splash screen extension, showing the engine's own logo |
 | `NetworkDemo` | A chat over the Network extension (a console program) |
 | `Backend*` | One complete backend each: how to write a platform and a renderer (Direct3D 11, OpenGL 3.3 and GDI renderers, SDL2, Avalonia, GLUT, a browser page, headless...). See [Backends](Backends.md) |
 

@@ -11,6 +11,9 @@ Friend Module Program
   Function Main(args As String()) As Integer
     Dim gpu = args.Contains("--gpu")
 
+    Console.WriteLine("== Extension hooks and SplashScreen")
+    SplashScreenTests.Run()
+
     Console.WriteLine("== TransformedView")
     TransformedViewTests.Run()
 

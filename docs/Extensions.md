@@ -152,6 +152,21 @@ Hierarchical 2D wireframe models (port of olcPGEX_Wireframe v1.0).
 - `IWireRenderer` - what `DrawModel` draws through (a plain engine overload is provided)
 - `MeshCircle`, `MeshRectangle`, `MeshGear` - outline factories
 
+### SplashScreen
+A logo that holds, shakes and bursts apart into its pixels before the program starts (inspired by olcPGEX_SplashScreen; not associated with or endorsed by OneLoneCoder).
+
+Make one as a field of the engine class and nothing else is needed:
+
+```vb
+Private ReadOnly m_splash As New SplashScreen                                                          ' the engine's own wordmark
+Private ReadOnly m_splash As New SplashScreen(SplashScreen.EngineWordmark(), "Made with vbPixelGameEngine") ' the same, with a line of text under it
+Private ReadOnly m_splash As New SplashScreen(mySprite, "My Studio")                                   ' any picture, and a line under it
+```
+
+For about five seconds it draws the logo as decals, and the program's `OnUserUpdate` is not called; then the program runs as usual. `IsComplete` says when the splash has finished. A custom picture's fully transparent pixels are left out, and the text may be Nothing for none. `EngineWordmark()` is the logo of the web loading screen (platform badges, the "vb" disc, "PixelGameEngine" in pixel letters and the three blocks; 240 x 62 pixels), and `EngineLogo(size)` is just the three blocks of the window icon (96 pixels square unless you say otherwise). Leave the extension out and nothing is shown. See the `SplashDemo` sample, which shows the engine's wordmark.
+
+It is built on the engine's extension hooks (olcPixelGameEngine 2.x's `PGEX(true)`), which any extension can use: derive from `PgeX`, call `MyBase.New(True)`, and override `OnBeforeUserCreate`, `OnAfterUserCreate`, `OnBeforeUserUpdate(ByRef elapsedTime)` (change the elapsed time the program gets, or return True to take over the frame and skip the program's update) and `OnAfterUserUpdate`. The engine must exist first, so make the extension as a field of the program's engine class.
+
 ### TransformedView
 A pannable, zoomable view of a world (port of olcPGEX_TransformedView v1.10). You draw in world units; the view turns them into screen pixels (`screen = (world - offset) * scale`).
 
