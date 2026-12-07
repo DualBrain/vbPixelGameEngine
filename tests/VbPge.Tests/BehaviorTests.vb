@@ -154,6 +154,18 @@ Friend Module BehaviorTests
     Dim mouseX = -1
     RunInput(2, Sub(host, n) If n = 1 Then host.UpdateMouse(57, 10), Sub(g, n) If n = 1 Then mouseX = g.GetMouseX())
     Check("behavior: the mouse position is picked in Single, so 57 is 57", mouseX = 57)
+
+    ' A held key: Pressed is one frame only (as in 1.24 and 2.x), while the press list used by text entry repeats it after a delay
+    Dim pressedFrames = 0
+    Dim repeats = 0
+    RunInput(8, Sub(host, n) If n = 1 Then host.UpdateKey(PixelGameEngine.Key.A, True),
+             Sub(g, n)
+               If g.GetKey(PixelGameEngine.Key.A).Pressed Then pressedFrames += 1
+               If n > 1 AndAlso g.GetKeyPressCache().Contains(PixelGameEngine.Key.A) Then repeats += 1
+               Threading.Thread.Sleep(90)
+             End Sub)
+    Check("behavior: a held key is Pressed for one frame only", pressedFrames = 1)
+    Check("behavior: a held key repeats in the press list after a delay", repeats >= 1)
   End Sub
 
 End Module

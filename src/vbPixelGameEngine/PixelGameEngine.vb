@@ -48,6 +48,7 @@ Partial Public MustInherit Class PixelGameEngine
   'Private m_totalFrames As Integer
 
   Private ReadOnly m_keyNewState(255) As Boolean
+  Private ReadOnly m_keyRepeat(255) As Boolean
   Private ReadOnly m_keyOldState(255) As Boolean
   Private m_frameStamp As Long
   Private ReadOnly m_droppedFiles As New System.Collections.Concurrent.ConcurrentQueue(Of DroppedBatch)
@@ -2321,12 +2322,13 @@ next4:
     ' Setting to approximately 2-3 10th's of a second
     ' delay (for the initial delay) with a little less
     ' than 10th of a second for continued repeats...
+    m_keyRepeat(i) = False
     If m_keyboardState(i).Pressed OrElse m_keyboardState(i).Held Then
       m_keyboardState(i).ElapsedTime += elapsedTime
       If m_keyboardState(i).Held AndAlso
          m_keyboardState(i).ElapsedTime > 0.275 Then
         m_keyboardState(i).ElapsedTime -= 0.075!
-        m_keyboardState(i).Pressed = True
+        m_keyRepeat(i) = True ' only the press list (text entry) sees a repeat; Pressed stays a single frame edge, as in 1.24 and 2.x
       End If
     Else
       m_keyboardState(i).ElapsedTime = 0
@@ -2337,7 +2339,7 @@ next4:
     m_pendingPresses.Clear()
   End SyncLock
   For i = 0 To 255
-    If m_keyboardState(i).Pressed AndAlso Not m_keyPressCache.Contains(CType(i, Key)) Then m_keyPressCache.Add(CType(i, Key)) ' a timed repeat
+    If m_keyRepeat(i) AndAlso Not m_keyPressCache.Contains(CType(i, Key)) Then m_keyPressCache.Add(CType(i, Key)) ' a timed repeat
   Next
 
   ' Handle User Input - Mouse
