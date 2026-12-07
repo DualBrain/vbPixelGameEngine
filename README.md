@@ -17,7 +17,7 @@ Provides a fast, richly featured, cross platform pixel drawing and user interfac
 - Continue adding / implementing (to reach parity with v1.24).
 - Publish as a nuget package: [vbPixelGameEngine](https://www.nuget.org/packages/vbPixelGameEngine) 1.0.0.
 - Add documentation.
-- Continue adding samples.
+- Continue adding samples (they live in the [Examples repository](https://github.com/DualBrain/Examples)).
 - Improve performance.
 - Test on Raspberry Pi OS.
 

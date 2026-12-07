@@ -7,7 +7,7 @@ Imports System.Runtime.InteropServices
 '
 ' As an IDecalRenderer it also draws layers and decals on the GPU at the window's resolution: vertices are streamed to a
 ' vertex buffer and drawn with blend states for the decal modes. The same renderer without the decals, written out as a
-' stand alone sample for learning how to make your own, is in samples/misc/BackendD3d11.
+' stand alone sample for learning how to make your own, is the BackendD3d11 example, in the Examples repository (github.com/DualBrain/Examples).
 
 ''' <summary>Draws into a Win32 window with Direct3D 11 (and layers and decals, at the window's resolution).</summary>
 Public NotInheritable Class D3d11Renderer

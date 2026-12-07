@@ -3,7 +3,7 @@ Imports System.Runtime.InteropServices
 ' which is part of every Windows. It is the Windows counterpart of the library's XRender backend on Linux
 ' (a window system only, no OpenGL). The window comes from the platform through IWin32Window. It cannot draw decals itself,
 ' so the engine draws them in software. The same renderer, written out as a stand alone sample for learning how to make your
-' own, is in samples/misc/BackendGdi.
+' own, is the BackendGdi example, in the Examples repository (github.com/DualBrain/Examples).
 
 ''' <summary>Draws the screen into a Win32 window with GDI.</summary>
 Public NotInheritable Class GdiRenderer

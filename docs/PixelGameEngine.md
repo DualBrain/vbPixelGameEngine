@@ -376,7 +376,7 @@ A console to type commands into and to read what the program writes, drawn over 
 - `ConsoleCaptureStdOut(True)` sends `Console.Write` and `Console.WriteLine` to the console too, `False` puts standard output back (the engine does it when the program ends).
 - `ConsoleClear` empties the text. The console's size in characters follows the canvas and the size of a character on the screen; when that changes (the window is resized, say) the newest text that fits is kept.
 
-`samples/misc/ConsoleDemo` is a ball that obeys `color`, `speed`, `clear` and `help`.
+`ConsoleDemo` is a ball that obeys `color`, `speed`, `clear` and `help`.
 
 
 ## Enums

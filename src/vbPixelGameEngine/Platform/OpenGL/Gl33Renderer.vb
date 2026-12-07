@@ -6,7 +6,7 @@ Imports System.Runtime.InteropServices
 ' Windows (WGL) and one for X11 (GLX). The window comes from the platform through IWin32Window or IX11Window.
 '
 ' It draws the screen as a texture on a quad, and, as an IDecalRenderer, layers and decals on the GPU at the window's resolution.
-' The same renderer, written out as a stand alone sample for learning how to make your own, is in samples/misc/BackendGl33.
+' The same renderer, written out as a stand alone sample for learning how to make your own, is the BackendGl33 example, in the Examples repository (github.com/DualBrain/Examples).
 
 ''' <summary>Draws into the platform's window using an OpenGL 3.3 core context (and layers and decals, at the window's resolution).</summary>
 Public NotInheritable Class Gl33Renderer

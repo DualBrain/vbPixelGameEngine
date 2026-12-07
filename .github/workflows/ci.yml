@@ -48,5 +48,8 @@ jobs:
           global-json-file: global.json
       - name: Install the native toolchain
         run: sudo apt-get update && sudo apt-get install -y clang zlib1g-dev
-      - name: Publish a sample ahead of time
-        run: dotnet publish samples/misc/ModDemo -c Release -r linux-x64 -p:PublishAot=true
+      # The tests are a console program that uses the whole library, so publishing them ahead of time shows any trim or AOT warning, and running the result checks the library works as native code
+      - name: Publish the tests ahead of time
+        run: dotnet publish tests/VbPge.Tests -c Release -r linux-x64 -p:PublishAot=true -o aot
+      - name: Run them
+        run: ./aot/VbPge.Tests

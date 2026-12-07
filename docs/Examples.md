@@ -1,56 +1,19 @@
 # Examples
 
-The vbPixelGameEngine repository includes numerous examples demonstrating various features and techniques.
+The examples live in the [Examples repository](https://github.com/DualBrain/Examples), each one a folder you can copy out and run, using the `vbPixelGameEngine` NuGet package. Each has a short README, and the demos have a comment at the top saying what the keys do.
 
-## Example Categories
+## Example categories
 
-### Graphics
-Located in `samples/graphics/`
-
-- **Shapes** - Basic drawing primitives (lines, circles, rectangles)
-- **1500_Circles** - Circle rendering and patterns
-- **4501_Polys** - Polygon drawing
-- **6502_Boxes** - 3D box rendering
-- **AlphaSparkles** - Alpha blending effects
-- **ArchSpiral** - Mathematical patterns
-- **Fireworks** - Particle systems
-- **Hyperspace** - Starfield effects
-
-### Games
-Located in `samples/games/`
-
-- Complete game implementations
-- Platformers, puzzles, arcade games
-- Demonstrate full game architecture
-
-### 3D
-Located in `samples/3d/`
-
-- 3D graphics examples
-- Mesh rendering, cameras, lighting
-- OpenGL integration
-
-### Math
-Located in `samples/math/`
-
-- Mathematical visualizations
-- Fractals, curves, transformations
-
-### Miscellaneous
-Located in `samples/misc/`
-
-- Utility examples
-- File I/O, networking, etc.
-
-### OLC (OneLoneCoder)
-Located in `samples/olc/`
-
-- Ported examples from the original olcPixelGameEngine
-- Direct compatibility demonstrations
+- **Graphics**: drawing primitives, polygons, alpha blending (`AlphaSparkles`), particles (`Fireworks`), starfields (`Hyperspace`), circles, spirals and other patterns.
+- **Games**: complete games, such as platformers, puzzles and arcade games.
+- **3D**: meshes, cameras and lighting.
+- **Math**: fractals, curves and transformations.
+- **Miscellaneous**: the feature demos below, the backend examples, and utilities.
+- **OLC**: ports of the programs from the original olcPixelGameEngine videos.
 
 ## Feature demos (start here to see one thing at a time)
 
-Each of these is a small program in `samples/misc/` that shows a single feature of the library, with a comment at the top saying what the keys do. They are the quickest way to see what the engine offers and to copy from.
+Each of these is a small program that shows a single feature of the library, with a comment at the top saying what the keys do. They are the quickest way to see what the engine offers and to copy from.
 
 | Demo | Shows |
 |---|---|
@@ -80,9 +43,11 @@ The `ModDemo`, `Mp3Demo`, `WindowIcon` and Shadow of the Beast samples also have
 
 ## Running Examples
 
-1. Open `samples/VbPgeSamples.sln`, or one project file (.vbproj), in Visual Studio or VS Code
-2. Build and run (`dotnet run` in a project's folder does the same)
+1. Clone the [Examples repository](https://github.com/DualBrain/Examples) (or copy one example's folder)
+2. Run `dotnet run` in the example's folder (or open its project in Visual Studio or VS Code); the package is restored from nuget.org
 3. Most examples use keyboard controls (see console output or source comments)
+
+The extensions and a few 2.x features are `Experimental` (see [Extensions](Extensions.md)), so an example that uses them has `<NoWarn>$(NoWarn);PGEX001;PGEX002;PGEX003;PGEX004</NoWarn>` in its project.
 
 ## Key Example Patterns
 
@@ -154,7 +119,7 @@ End Function
 1. Start with **Shapes** - Basic drawing
 2. Try **AlphaSparkles** - Pixel manipulation
 3. Explore **Fireworks** - Particle systems
-4. Check out complete games in `samples/games/`
-5. Experiment with 3D in `samples/3d/`
+4. Check out the complete games
+5. Experiment with 3D
 
 Each example includes source code with comments explaining the techniques used.
