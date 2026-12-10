@@ -31,6 +31,7 @@ Done so far: the 1.24 API, decals and layers (software and GPU), the console, wi
 ## 4. Platform gaps
 
 - [x] **Window placement** on browser, framebuffer and headless: not applicable (no window of their own to place). Wayland: a client cannot position its window in the core protocol, so `IWindowPlacement` stays unimplemented there on purpose.
+- [x] **Window placement at creation, the virtual screen, file drag-out and the mouse cursor**: `SetInitialWindowPlacement` and `GetVirtualScreen` on Windows and X11; `BeginFileDrag` and `SetMouseCursor` on Windows only. A window that follows its size takes the new size before the program draws and, on Windows, waits for a picture of it, so a drag-resize does not flash or stretch.
 - [x] **Dropped files**: done on Windows, X11, the browser, SDL2 and Avalonia. GLUT cannot on Linux (freeglut owns the X event queue) and has no Windows version.
 - [x] **ALSA streaming**: checked under WSLg (through its PulseAudio): the output pulls samples at the sample rate (45.5 k/s for 44.1 kHz over 3 s) and shuts down cleanly. Not heard on real hardware.
 - [x] **Trimming and AOT flags**: the library sets `IsTrimmable` and `IsAotCompatible`. Published with native AOT on Windows with the whole library kept as a root: no warnings, 4.3 MB, and `ShaderDemo` and `ConsoleDemo` run. Not published on Linux.

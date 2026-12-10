@@ -316,6 +316,26 @@ Public Function GetWindowMouse() As Vi2d
 ```
 `GetWindowPos` is where the window's client area is on the screen. `SetWindowSize` puts the client area at `pos`, `size` big. `ShowWindowFrame(False)` takes away the border, title bar and buttons while the picture stays where it is; `True` brings them back. `GetWindowMouse` is the mouse in the client area, in screen pixels (`GetMouseX` and `GetMouseY` are in engine pixels). The first three need a platform that supports it (`IWindowPlacement`): Windows, X11, SDL2 and Avalonia do; on the others (the browser, the framebuffer, Wayland, headless) `GetWindowPos` is (0, 0) and the other two return `RCode.Fail`. On X11 the window manager decides the frame, so `ShowWindowFrame` asks it with the Motif hints (most follow them), and `SetWindowSize` measures where the window landed and corrects for the frame.
 
+### SetInitialWindowPlacement / GetVirtualScreen
+```vb
+Public Sub SetInitialWindowPlacement(pos As Vi2d, size As Vi2d)
+Public Function GetVirtualScreen() As (X As Integer, Y As Integer, Width As Integer, Height As Integer)
+```
+`SetInitialWindowPlacement` asks for the window to be made with its client area at `pos`, `size` big, so it never shows anywhere else first (a program that remembers where it was last closed). Call it after the constructor and before `Start`. In a real window (`Construct` with `realWindow`) the size replaces the one given to `Construct`; Windows and X11 take the place, other backends ignore it. `GetVirtualScreen` is the area of the whole desktop, every monitor together, in the same screen coordinates as `GetWindowPos`; use it to keep a saved or moved window on the screen. A backend that does not say gives the size of the monitor at the origin.
+
+### SetMouseCursor
+```vb
+Public Sub SetMouseCursor(cursor As MouseCursor)
+```
+Sets the shape of the pointer over the window: `Arrow`, `IBeam`, `Hand`, `ResizeHorizontal`, `ResizeVertical` or `ResizeAll`. It stays until changed. Windows has it; a backend without `IMouseCursorControl` ignores the call.
+
+### BeginFileDrag / DroppedInClientArea
+```vb
+Public Function BeginFileDrag(files As IReadOnlyList(Of String)) As Boolean
+Public ReadOnly Property DroppedInClientArea As Boolean
+```
+`BeginFileDrag` starts dragging files out of the window to Explorer or another application, as a copy. The files must all be in one folder. Call it when the user starts a drag with the left mouse button down; it returns at once and the drag runs until the button is released. `False` when the backend cannot do it (only Windows can, through `IFileDragSource`). `DroppedInClientArea` is `False` when the last files dropped on the window landed on its title bar or border instead of the client area, `True` otherwise and when the platform cannot say.
+
 ### GetFontSprite
 ```vb
 Public Function GetFontSprite() As Sprite
