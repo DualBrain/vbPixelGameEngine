@@ -40,6 +40,8 @@ Partial Public MustInherit Class PixelGameEngine
   Private m_cohesion As Boolean
   Private m_realWindow As Boolean
   Private m_resizeRequested As Boolean
+  Private m_framesRunning As Boolean
+  Private ReadOnly m_resizeShown As New System.Threading.ManualResetEventSlim(False)
   Private m_pixelX As Single
   Private m_pixelY As Single
   Private m_defaultDrawTarget As Sprite
@@ -62,6 +64,7 @@ Partial Public MustInherit Class PixelGameEngine
   Private ReadOnly m_droppedFiles As New System.Collections.Concurrent.ConcurrentQueue(Of DroppedBatch)
   Private m_droppedThisFrame As IReadOnlyList(Of String) = Array.Empty(Of String)()
   Private m_droppedPoint As Vi2d
+  Private m_droppedInside As Boolean = True
 
   Private Structure DroppedBatch
     Public Files As String()
@@ -306,6 +309,24 @@ Partial Public MustInherit Class PixelGameEngine
     TryCast(m_platform, IWindowIcon)?.SetWindowIcon(icon)
   End Sub
 
+  ''' <summary>
+  ''' Starts dragging files (all in one folder) out of the window to Explorer or another application, as a copy. Call it when the
+  ''' user starts a drag with the left mouse button down. It returns at once; the drag runs until the button is released.
+  ''' False when the backend cannot do it (see <see cref="IFileDragSource"/>).
+  ''' </summary>
+  Public Function BeginFileDrag(files As IReadOnlyList(Of String)) As Boolean
+    Dim src = TryCast(m_platform, IFileDragSource)
+    Return src IsNot Nothing AndAlso src.BeginFileDrag(files)
+  End Function
+
+  ''' <summary>
+  ''' Sets the shape of the mouse pointer while it is over the window (it stays until changed). A backend that cannot change the
+  ''' pointer ignores the call.
+  ''' </summary>
+  Public Sub SetMouseCursor(cursor As MouseCursor)
+    TryCast(m_platform, IMouseCursorControl)?.SetMouseCursor(cursor)
+  End Sub
+
   Private ReadOnly Property HostWindowIcon As Sprite Implements IEngineHost.WindowIcon
     Get
       Return m_windowIcon
@@ -419,6 +440,11 @@ Partial Public MustInherit Class PixelGameEngine
   End Function
 
   Public Sub SetScreenSize(w As Integer, h As Integer)
+    ApplyScreenSize(w, h, True)
+  End Sub
+
+  ' clearDisplay: blank the window to black as well. A window that follows its size must not, or every step of a drag-resize shows a black frame.
+  Private Sub ApplyScreenSize(w As Integer, h As Integer, clearDisplay As Boolean)
 
     m_defaultDrawTarget = Nothing '.Dispose()
     m_screenWidth = w
@@ -429,7 +455,7 @@ Partial Public MustInherit Class PixelGameEngine
     ResetLayers()
     SetDrawTarget(Nothing)
 
-    m_renderer?.ClearBuffer()
+    If clearDisplay Then m_renderer?.ClearBuffer()
 
     Pge_UpdateViewport()
 
@@ -491,6 +517,10 @@ Partial Public MustInherit Class PixelGameEngine
 
     If m_realWindow Then
       ' The screen is the window, a pixel to a pixel: what was asked for becomes the size of the window to begin with
+      If m_initialWindowSize.x > 0 Then
+        m_screenWidth = m_initialWindowSize.x \ m_pixelWidth
+        m_screenHeight = m_initialWindowSize.y \ m_pixelHeight
+      End If
       m_screenWidth *= m_pixelWidth
       m_screenHeight *= m_pixelHeight
       m_pixelWidth = 1
@@ -504,6 +534,7 @@ Partial Public MustInherit Class PixelGameEngine
 
     Dim width = m_screenWidth * m_pixelWidth
     Dim height = m_screenHeight * m_pixelHeight
+    If m_realWindow AndAlso m_initialWindowSize.x > 0 Then TryCast(m_platform, IInitialWindowPlacement)?.SetInitialClientPosition(m_initialWindowPos.x, m_initialWindowPos.y)
     If Not m_platform.CreateWindowPane(30, 30, width, height, m_fullScreen) Then
       m_deviceFailed = True
       m_platform.ApplicationCleanUp()
@@ -661,6 +692,32 @@ Partial Public MustInherit Class PixelGameEngine
   ''' Where the window's client area is on the screen. Needs a platform that knows (<see cref="IWindowPlacement"/>, as Windows
   ''' does); otherwise it is (0, 0).
   ''' </summary>
+  Private m_initialWindowPos As Vi2d
+  Private m_initialWindowSize As Vi2d
+
+  ''' <summary>
+  ''' Asks for the window to be made with its client area at this place and size, so it never shows anywhere else first. Call it after the constructor and before
+  ''' <see cref="Start"/>. In a real window (Construct with realWindow) the size replaces the one given to Construct; the place needs a
+  ''' platform that takes it (<see cref="IInitialWindowPlacement"/>, as Windows does) and is otherwise ignored.
+  ''' </summary>
+  Public Sub SetInitialWindowPlacement(pos As Vi2d, size As Vi2d)
+    m_initialWindowPos = pos
+    m_initialWindowSize = size
+  End Sub
+
+  ''' <summary>
+  ''' The area of the whole desktop (all monitors together) as X, Y, Width, Height in screen coordinates; for a platform that does not say, the
+  ''' monitor the window is on, at the origin. Use it to keep a window that is moved or grown on the screen.
+  ''' </summary>
+  Public Function GetVirtualScreen() As (X As Integer, Y As Integer, Width As Integer, Height As Integer)
+    Dim virtual = TryCast(m_platform, IVirtualScreen)
+    If virtual IsNot Nothing Then Return virtual.GetVirtualScreen()
+    Dim control = TryCast(m_platform, IWindowControl)
+    If control Is Nothing Then Return (0, 0, 0, 0)
+    Dim size = control.GetMonitorSize()
+    Return (0, 0, size.Width, size.Height)
+  End Function
+
   Public Function GetWindowPos() As Vi2d
     Dim placement = TryCast(m_platform, IWindowPlacement)
     If placement Is Nothing Then Return New Vi2d(0, 0)
@@ -2102,6 +2159,13 @@ next4:
     Return m_droppedThisFrame
   End Function
 
+  ''' <summary>False when the files of the last drop were dropped outside the window's client area (on its title bar or border); True otherwise, and when the platform cannot say.</summary>
+  Public ReadOnly Property DroppedInClientArea As Boolean
+    Get
+      Return m_droppedInside
+    End Get
+  End Property
+
   ''' <summary>Where the last files were dropped, on the canvas. A platform that cannot say where gives the last mouse position (Windows reports the drop point).</summary>
   Public Function GetDroppedFilesPoint() As Vi2d
     Return m_droppedPoint
@@ -2130,9 +2194,10 @@ next4:
   Private Sub Pge_UpdateViewport()
 
     If m_realWindow Then
-      ' The picture is the whole window
-      m_viewW = m_windowWidth
-      m_viewH = m_windowHeight
+      ' The picture is the window, drawn one to one from the corner: while the screen is catching up with a window that is being
+      ' dragged to a new size, the last picture stays as it is instead of being stretched (which makes text and layout jump)
+      m_viewW = m_screenWidth
+      m_viewH = m_screenHeight
       m_viewX = 0
       m_viewY = 0
       Return
@@ -2171,6 +2236,12 @@ next4:
     ' A real window: the screen follows it, but between frames, not under the program's feet
     If m_realWindow AndAlso x > 0 AndAlso y > 0 AndAlso (x <> m_screenWidth OrElse y <> m_screenHeight) Then m_resizeRequested = True
     Pge_UpdateViewport()
+    ' This runs on the window's thread while the user drags an edge. Hold the window back until the engine thread has drawn and shown
+    ' a picture of the new size (a short wait, in case the engine is busy), so the window never shows a picture of another size.
+    If m_resizeRequested AndAlso m_framesRunning Then
+      m_resizeShown.Reset()
+      m_resizeShown.Wait(100)
+    End If
   End Sub
 
   Private Sub Pge_UpdateMouseWheel(delta As Integer)
@@ -2308,6 +2379,7 @@ next4:
   ''' <summary>Runs one frame. Returns False when the game has finished and allowed itself to be destroyed.</summary>
   Private Function EngineFrame() As Boolean
 
+  m_framesRunning = True
   ' Handle Timing
   Dim tp2 = Stopwatch.GetTimestamp()
   Dim elapsedTime = CSng(Stopwatch.GetElapsedTime(m_frameStamp, tp2).TotalSeconds)
@@ -2396,9 +2468,16 @@ next4:
   Dim dropped As DroppedBatch = Nothing
   While m_droppedFiles.TryDequeue(dropped)
     m_droppedThisFrame = m_droppedThisFrame.Concat(dropped.Files).ToArray()
+    m_droppedInside = Not dropped.HasPoint OrElse (dropped.X >= 0 AndAlso dropped.Y >= 0 AndAlso dropped.X < m_windowWidth AndAlso dropped.Y < m_windowHeight)
     m_droppedPoint = If(dropped.HasPoint, WindowToCanvas(dropped.X, dropped.Y), m_mousePos)
     OnUserFilesDropped(dropped.Files)
   End While
+
+  ' A window that follows its size: the screen takes the window's latest size before the program draws, so the frame it draws fits
+  If m_resizeRequested Then
+    m_resizeRequested = False
+    If m_windowWidth > 0 AndAlso m_windowHeight > 0 Then ApplyScreenSize(m_windowWidth, m_windowHeight, False)
+  End If
 
   ' Handle Frame Update
   Dim userElapsed = If(m_consoleShow AndAlso m_consoleSuspendTime, 0.0F, elapsedTime)
@@ -2428,6 +2507,9 @@ next4:
     ShowFrame(CurrentView())
   End If
 
+  ' The window is waiting (see Pge_UpdateWindowSize) for a picture of its new size to be on the screen
+  If m_screenWidth = m_windowWidth AndAlso m_screenHeight = m_windowHeight Then m_resizeShown.Set()
+
   ' Update Title Bar
   m_frameTimer += elapsedTime
   m_frameCount += 1
@@ -2455,11 +2537,6 @@ next4:
 
     m_platform.SetWindowTitle(title)
 
-  End If
-
-  If m_resizeRequested Then
-    m_resizeRequested = False
-    If m_windowWidth > 0 AndAlso m_windowHeight > 0 Then SetScreenSize(m_windowWidth, m_windowHeight)
   End If
 
     ' The user asked to stop: let them free resources if they have overridden the destroy function

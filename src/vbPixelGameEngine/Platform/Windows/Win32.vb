@@ -109,6 +109,7 @@ Friend Module Win32Constants
   Friend Const WM_MOUSELEAVE As Integer = &H2A3
   Friend Const WM_MOUSEWHEEL As Integer = &H20A
   Friend Const WM_SIZE As Integer = &H5
+  Friend Const WM_ERASEBKGND As Integer = &H14
   Friend Const WM_CREATE As Integer = &H1
   Friend Const WM_SYSCOMMAND = &H112
   'Private Const WM_GETICON As Integer = &H7F
@@ -355,6 +356,7 @@ Friend Class Win32
   Friend Declare Sub glLoadMatrixf Lib "opengl32.dll" (m As Single())
   Friend Declare Sub glCullFace Lib "opengl32.dll" (mode As UInteger)
 
+  Friend Declare Function GetSystemMetrics Lib "user32.dll" (index As Integer) As Integer
   Friend Declare Function AdjustWindowRectEx Lib "user32.dll" (ByRef lpRect As RECT, dwStyle As UInteger, bMenu As Boolean, dwExStyle As UInteger) As Boolean
   Friend Declare Function CreateWindowEx Lib "user32.dll" Alias "CreateWindowExW" (exStyle As UInteger,
                                                                                    atom As UShort,
@@ -382,6 +384,7 @@ Friend Class Win32
   Friend Declare Function GetWindowPlacement Lib "user32.dll" (hWnd As IntPtr, ByRef lpwndpl As WINDOWPLACEMENT) As Boolean
   Friend Declare Function ClientToScreen Lib "user32.dll" (hWnd As IntPtr, ByRef lpPoint As Point) As Boolean
   Friend Declare Function GetClientRect Lib "user32.dll" (hWnd As IntPtr, ByRef lpRect As RECT) As Boolean
+  Friend Declare Function SetCursor Lib "user32.dll" (hCursor As IntPtr) As IntPtr
   Friend Declare Function LoadCursor Lib "user32.dll" Alias "LoadCursorA" (hInstance As IntPtr, cursorName As Integer) As IntPtr
   Friend Declare Function LoadIcon Lib "user32.dll" Alias "LoadIconA" (hInstance As IntPtr, lpIconName As Integer) As IntPtr
   Friend Declare Function MonitorFromWindow Lib "user32.dll" (hwnd As IntPtr, dwFlags As UInteger) As IntPtr

@@ -209,6 +209,28 @@ Public Interface IWindowPlacement
 End Interface
 
 ''' <summary>
+''' Optional: a platform that can create its window where the application wants it. Set before the window is made, so the window
+''' never shows at a default place first (<see cref="PixelGameEngine.SetInitialWindowPlacement"/>). A backend without it is left alone.
+''' </summary>
+Public Interface IInitialWindowPlacement
+
+  ''' <summary>Where the top left corner of the client area is to be on the screen when the window is created.</summary>
+  Sub SetInitialClientPosition(x As Integer, y As Integer)
+
+End Interface
+
+''' <summary>
+''' Optional: the area of the whole desktop (every monitor together), in the same screen coordinates as the window's position. An application
+''' uses it to keep a window it moves or grows on the screen. A backend without it is taken to have one monitor at the origin.
+''' </summary>
+Public Interface IVirtualScreen
+
+  ''' <summary>The top left corner and the size of the desktop.</summary>
+  Function GetVirtualScreen() As (X As Integer, Y As Integer, Width As Integer, Height As Integer)
+
+End Interface
+
+''' <summary>
 ''' Optional: a platform that can change its window's icon while the program runs (the title bar and task bar, or a browser
 ''' tab's favicon). Whether and how a backend shows an application icon is the backend's own business, and one that does
 ''' not implement this is simply left alone. The engine calls it each time the application sets an icon (Nothing: none).
@@ -219,6 +241,37 @@ End Interface
 Public Interface IWindowIcon
 
   Sub SetWindowIcon(icon As Sprite)
+
+End Interface
+
+''' <summary>
+''' Dragging files out of the window to other applications. Optional: <see cref="PixelGameEngine.BeginFileDrag"/> does nothing on a
+''' backend that does not implement it.
+''' </summary>
+Public Interface IFileDragSource
+
+  ''' <summary>
+  ''' Starts a copy drag of the files, all of which must be in one folder. It returns at once; the drag runs on the window's
+  ''' thread and the engine sees the left mouse button released when it ends. False when it could not start.
+  ''' </summary>
+  Function BeginFileDrag(files As IReadOnlyList(Of String)) As Boolean
+
+End Interface
+
+''' <summary>The shape of the mouse pointer over the window.</summary>
+Public Enum MouseCursor
+  Arrow
+  IBeam
+  Hand
+  ResizeHorizontal
+  ResizeVertical
+  ResizeAll
+End Enum
+
+''' <summary>Optional: a backend that can change the mouse pointer's shape. See <see cref="PixelGameEngine.SetMouseCursor"/>.</summary>
+Public Interface IMouseCursorControl
+
+  Sub SetMouseCursor(cursor As MouseCursor)
 
 End Interface
 

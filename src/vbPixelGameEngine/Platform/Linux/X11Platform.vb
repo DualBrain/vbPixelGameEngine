@@ -7,7 +7,7 @@ Imports Key = VbPixelGameEngine.PixelGameEngine.Key
 ''' Events are drained on the engine thread, from <see cref="HandleSystemEvent"/>.
 ''' </summary>
 Public Class X11Platform
-  Implements IPlatform, IWindowControl, IWindowPlacement, IWindowIcon, ILockKeys, IX11Window
+  Implements IPlatform, IWindowControl, IWindowPlacement, IInitialWindowPlacement, IVirtualScreen, IWindowIcon, ILockKeys, IX11Window
 
   Private ReadOnly m_keyMap As New Dictionary(Of Integer, Key)
 
@@ -203,6 +203,12 @@ Public Class X11Platform
     X11.XFlush(m_display) ' a change made after the window opened goes out now
   End Sub
 
+  Private m_initialClient As (X As Integer, Y As Integer)?
+
+  Public Sub SetInitialClientPosition(x As Integer, y As Integer) Implements IInitialWindowPlacement.SetInitialClientPosition
+    m_initialClient = (x, y)
+  End Sub
+
   Public Function CreateWindowPane(x As Integer, y As Integer, ByRef width As Integer, ByRef height As Integer, fullScreen As Boolean) As Boolean Implements IPlatform.CreateWindowPane
 
     m_fullScreen = fullScreen
@@ -246,7 +252,17 @@ Public Class X11Platform
     Dim wmDelete = X11.XInternAtom(m_display, "WM_DELETE_WINDOW", True)
     X11.XSetWMProtocols(m_display, m_window, {wmDelete}, 1)
 
+    ' A place the application asked for: tell the window manager so before the window shows, so it does not choose one of its own
+    If m_initialClient.HasValue AndAlso Not fullScreen Then
+      Dim hints As New X11.XSizeHints With {.Flags = New IntPtr(X11.USPosition Or X11.USSize), .X = m_initialClient.Value.X, .Y = m_initialClient.Value.Y, .Width = width, .Height = height}
+      X11.XSetWMNormalHints(m_display, m_window, hints)
+    End If
+
     X11.XMapWindow(m_display, m_window)
+    If m_initialClient.HasValue AndAlso Not fullScreen Then
+      m_fullScreen = False
+      SetWindowPlacement(m_initialClient.Value.X, m_initialClient.Value.Y, width, height)   ' the frame the window manager adds moves the client area; this puts it exactly where it was asked to be
+    End If
     X11.XStoreName(m_display, m_window, "vbPixelGameEngine")
     SetWindowIcon(m_host.WindowIcon)
     EnableFileDrops()
@@ -425,6 +441,22 @@ Public Class X11Platform
     m_fullScreen = Not m_fullScreen
     SetWmFullScreen(m_fullScreen)
   End Sub
+
+  ' X has one screen for the whole desktop, whatever the number of monitors, and it starts at the origin
+  Public Function GetVirtualScreen() As (X As Integer, Y As Integer, Width As Integer, Height As Integer) Implements IVirtualScreen.GetVirtualScreen
+    Dim display = m_display
+    Dim opened = False
+    If display = IntPtr.Zero Then          ' before the window exists: look with a connection of its own
+      X11.XInitThreads()                 ' Xlib wants this before anything else, and the window's own use of Xlib comes later
+      display = X11.XOpenDisplay(Nothing)
+      If display = IntPtr.Zero Then Return (0, 0, 0, 0)
+      opened = True
+    End If
+    Dim screen = X11.XDefaultScreen(display)
+    Dim result = (0, 0, X11.XDisplayWidth(display, screen), X11.XDisplayHeight(display, screen))
+    If opened Then X11.XCloseDisplay(display)
+    Return result
+  End Function
 
   Public Function GetMonitorSize() As (Width As Integer, Height As Integer) Implements IWindowControl.GetMonitorSize
     If m_display = IntPtr.Zero Then Return (0, 0)

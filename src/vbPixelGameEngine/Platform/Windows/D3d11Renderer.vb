@@ -240,6 +240,8 @@ Public NotInheritable Class D3d11Renderer
   Private m_backBuffer As IntPtr
   Private m_target As IntPtr
   Private m_texture As IntPtr
+  Private m_textureWidth As Integer
+  Private m_textureHeight As Integer
   Private m_textureView As IntPtr
   Private m_vertexShader As IntPtr
   Private m_pixelShader As IntPtr
@@ -383,6 +385,8 @@ Public NotInheritable Class D3d11Renderer
     If Not CreateShaders() Then Return False
     If Not CreateDecalResources() Then Return False
     If Not CreateTexture(screenWidth, screenHeight) Then Return False
+    m_textureWidth = screenWidth
+    m_textureHeight = screenHeight
     Return CreateTarget()
 
   End Function
@@ -521,6 +525,17 @@ Public NotInheritable Class D3d11Renderer
   Public Sub DisplayFrame(frame As Sprite, view As RenderView) Implements IRenderer.DisplayFrame
 
     If Not EnsureTarget(view) Then Return
+
+    ' The screen can change size while the program runs (a window that follows its size), so the texture follows the frame
+    If frame.Width <> m_textureWidth OrElse frame.Height <> m_textureHeight Then
+      Release(m_textureView)
+      Release(m_texture)
+      m_textureView = IntPtr.Zero
+      m_texture = IntPtr.Zero
+      If Not CreateTexture(frame.Width, frame.Height) Then Return
+      m_textureWidth = frame.Width
+      m_textureHeight = frame.Height
+    End If
 
     ' The engine's pixels are R,G,B,A bytes, which is exactly the texture's format
     Dim pixels = frame.GetData

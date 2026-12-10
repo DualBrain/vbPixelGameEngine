@@ -1198,6 +1198,33 @@ Friend Class X11
                                                         eventMask As Long, ' long
                                                         eventSend As IntPtr ' XEvent *
                                                         ) As Integer ' Status
+  ''' <summary>XSizeHints of Xlib: what the program asks of the window manager about the window's place and size.</summary>
+  <StructLayout(LayoutKind.Sequential)>
+  Friend Structure XSizeHints
+    Public Flags As IntPtr ' a C long
+    Public X As Integer
+    Public Y As Integer
+    Public Width As Integer
+    Public Height As Integer
+    Public MinWidth As Integer
+    Public MinHeight As Integer
+    Public MaxWidth As Integer
+    Public MaxHeight As Integer
+    Public WidthInc As Integer
+    Public HeightInc As Integer
+    Public MinAspectX As Integer
+    Public MinAspectY As Integer
+    Public MaxAspectX As Integer
+    Public MaxAspectY As Integer
+    Public BaseWidth As Integer
+    Public BaseHeight As Integer
+    Public WinGravity As Integer
+  End Structure
+
+  Friend Const USPosition As Long = 1
+  Friend Const USSize As Long = 2
+
+  Friend Declare Sub XSetWMNormalHints Lib "libX11.so.6" (display As IntPtr, window As IntPtr, ByRef hints As XSizeHints)
   Friend Declare Sub XSetWMProtocols Lib "libX11.so.6" (display As IntPtr, window As IntPtr,
                                                         protocols As Integer(), count As Integer)
 #Disable Warning CA2101 ' Specify marshaling for P/Invoke string arguments

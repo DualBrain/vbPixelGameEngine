@@ -37,10 +37,12 @@ Friend Module WindowModeTests
     Dim c = Run(100, 50, 2, True, False, 60, 40)
     Check("window modes: cohesion never goes below 1", c(1).PixelSize.x = 1 AndAlso c(1).PixelSize.y = 1)
 
-    ' Real window: 100 by 50 at 2 by 2 pixels is a 200 by 100 screen, then the window is made 300 by 150 during frame 1 and the screen follows when that frame is done
+    ' Real window: 100 by 50 at 2 by 2 pixels is a 200 by 100 screen. A window that is already that size leaves it alone;
+    ' one made 300 by 150 is followed by the screen before the program draws its next frame (so the picture is never of another size)
+    Dim same = Run(100, 50, 2, False, True, 200, 100)
+    Check("window modes: a real window starts as big as the pixels asked for", same(0).ScreenW = 200 AndAlso same(0).ScreenH = 100 AndAlso same(3).ScreenW = 200)
     Dim r = Run(100, 50, 2, False, True, 300, 150)
-    Check("window modes: a real window starts as big as the pixels asked for", r(0).ScreenW = 200 AndAlso r(0).ScreenH = 100)
-    Check("window modes: a real window's screen follows the window, between frames", r(0).ScreenW = 200 AndAlso r(1).ScreenW = 300 AndAlso r(1).ScreenH = 150 AndAlso r(3).ScreenW = 300)
+    Check("window modes: a real window's screen follows the window, before the frame is drawn", r(0).ScreenW = 300 AndAlso r(0).ScreenH = 150 AndAlso r(3).ScreenW = 300)
     Check("window modes: a real window is one pixel to one", r(1).PixelSize.x = 1 AndAlso r(1).PixelSize.y = 1)
   End Sub
 

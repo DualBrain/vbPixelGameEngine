@@ -6,7 +6,7 @@ Imports Key = VbPixelGameEngine.PixelGameEngine.Key
 ''' It pairs with <see cref="WglRenderer"/> (OpenGL), which draws into its window.
 ''' </summary>
 Public Class WindowsPlatform
-  Implements IPlatform, IWindowControl, IWindowPlacement, IWindowIcon, ILockKeys, IWin32Window
+  Implements IPlatform, IWindowControl, IWindowPlacement, IInitialWindowPlacement, IVirtualScreen, IWindowIcon, ILockKeys, IWin32Window, IFileDragSource, IMouseCursorControl
 
   ' The window procedure is called back from unmanaged code, so it needs a way to find its platform.
   Private Shared s_current As WindowsPlatform
@@ -53,6 +53,31 @@ Public Class WindowsPlatform
 
   Private m_icons As New List(Of IntPtr)
 
+  Private m_cursorHandle As IntPtr = IntPtr.Zero
+
+  Public Sub SetMouseCursor(cursor As MouseCursor) Implements IMouseCursorControl.SetMouseCursor
+    Dim id As Integer
+    Select Case cursor
+      Case MouseCursor.IBeam : id = 32513
+      Case MouseCursor.Hand : id = 32649
+      Case MouseCursor.ResizeHorizontal : id = 32644
+      Case MouseCursor.ResizeVertical : id = 32645
+      Case MouseCursor.ResizeAll : id = 32646
+      Case Else : id = IDC_ARROW
+    End Select
+    m_cursorHandle = Win32.LoadCursor(IntPtr.Zero, id)
+    Win32.SetCursor(m_cursorHandle)      ' at once; WM_SETCURSOR keeps it while the pointer moves
+  End Sub
+
+  Private Const WM_FILEDRAG As Integer = &H8001      ' WM_APP + 1: start the drag on the window's thread
+  Private m_dragFiles As IReadOnlyList(Of String)
+
+  Public Function BeginFileDrag(files As IReadOnlyList(Of String)) As Boolean Implements IFileDragSource.BeginFileDrag
+    If m_hWnd = IntPtr.Zero OrElse files Is Nothing OrElse files.Count = 0 Then Return False
+    m_dragFiles = files.ToList()
+    Return Win32.PostMessage(m_hWnd, CUInt(WM_FILEDRAG), IntPtr.Zero, IntPtr.Zero)
+  End Function
+
   ' The window's icon: the application's own, or (Nothing) the engine's, through EngineIcon.RenderFor. A small one for the title
   ' bar and a larger one for the task bar and Alt+Tab.
   Public Sub SetWindowIcon(icon As Sprite) Implements IWindowIcon.SetWindowIcon
@@ -89,6 +114,12 @@ Public Class WindowsPlatform
     For Each handle In old
       Win32.DestroyIcon(handle)
     Next
+  End Sub
+
+  Private m_initialClient As (X As Integer, Y As Integer)?
+
+  Public Sub SetInitialClientPosition(x As Integer, y As Integer) Implements IInitialWindowPlacement.SetInitialClientPosition
+    m_initialClient = (x, y)
   End Sub
 
   Public Function CreateWindowPane(x As Integer, y As Integer, ByRef width As Integer, ByRef height As Integer, fullScreen As Boolean) As Boolean Implements IPlatform.CreateWindowPane
@@ -132,6 +163,12 @@ Public Class WindowsPlatform
     ' Keep client size as requested
     Dim rWndRect = New Win32.RECT With {.Left = 0, .Top = 0, .Right = width, .Bottom = height}
     Win32.AdjustWindowRectEx(rWndRect, dwStyle, False, dwExStyle)
+
+    ' The application asked for a place for the client area: the window's own corner is the frame's width and title bar's height before it
+    If m_initialClient.HasValue AndAlso Not fullScreen Then
+      x = m_initialClient.Value.X + rWndRect.Left
+      y = m_initialClient.Value.Y + rWndRect.Top
+    End If
 
     m_hWnd = Win32.CreateWindowEx(dwExStyle, atom, "", dwStyle,
                                   x, y, rWndRect.Right - rWndRect.Left, rWndRect.Bottom - rWndRect.Top, Nothing, Nothing,
@@ -253,6 +290,10 @@ Public Class WindowsPlatform
 
   End Sub
 
+  Public Function GetVirtualScreen() As (X As Integer, Y As Integer, Width As Integer, Height As Integer) Implements IVirtualScreen.GetVirtualScreen
+    Return (Win32.GetSystemMetrics(76), Win32.GetSystemMetrics(77), Win32.GetSystemMetrics(78), Win32.GetSystemMetrics(79)) ' SM_XVIRTUALSCREEN .. SM_CYVIRTUALSCREEN
+  End Function
+
   Public Function GetMonitorSize() As (Width As Integer, Height As Integer) Implements IWindowControl.GetMonitorSize
     Dim mi = New Win32.MONITORINFO With {.cbSize = Marshal.SizeOf(GetType(Win32.MONITORINFO))}
     If Win32.GetMonitorInfo(Win32.MonitorFromWindow(m_hWnd, 0), mi) Then
@@ -360,6 +401,9 @@ Public Class WindowsPlatform
         Dim iy = BitConverter.ToInt16(BitConverter.GetBytes(y), 0)
         host.UpdateMouse(ix, iy)
         Return IntPtr.Zero
+      Case WM_ERASEBKGND
+        ' The renderer paints every pixel of the window; erasing it first (to the desktop color) shows as flicker while resizing
+        Return New IntPtr(1)
       Case WM_SIZE
         Dim v = CInt(lParam)
         host.UpdateWindowSize(v And &HFFFF, (v >> 16) And &HFFFF)
@@ -406,6 +450,24 @@ Public Class WindowsPlatform
         Return IntPtr.Zero
       Case WM_MBUTTONUP
         host.UpdateMouseButton(2, False)
+        Return IntPtr.Zero
+      Case &H20       ' WM_SETCURSOR: the client area shows the cursor the program chose
+        If (lParam.ToInt64() And &HFFFF) = 1 AndAlso p.m_cursorHandle <> IntPtr.Zero Then
+          Win32.SetCursor(p.m_cursorHandle)
+          Return New IntPtr(1)
+        End If
+      Case WM_FILEDRAG
+        Dim files = p.m_dragFiles
+        p.m_dragFiles = Nothing
+        If files IsNot Nothing Then
+          Try
+            Win32Drag.DragFiles(files)
+          Catch ex As Exception When TypeOf ex Is COMException OrElse TypeOf ex Is InvalidOperationException OrElse TypeOf ex Is DllNotFoundException
+            ' no drag: the button release below still reaches the engine
+          End Try
+          ' the drag swallowed the button release
+          host.UpdateMouseButton(0, False)
+        End If
         Return IntPtr.Zero
       Case Win32.WM_DROPFILES
         Dim files As New List(Of String)
