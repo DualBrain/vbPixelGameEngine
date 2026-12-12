@@ -865,6 +865,8 @@ Partial Public MustInherit Class PixelGameEngine
   End Function
 
   Public Function Draw(x As Double, y As Double, p As Pixel) As Boolean
+    ' a position that is not a number or far outside the screen draws nothing (instead of overflowing)
+    If Not (Math.Abs(x) < 1000000000.0 AndAlso Math.Abs(y) < 1000000000.0) Then Return False
     Return Draw(CInt(Fix(x)), CInt(Fix(y)), p)
   End Function
 

@@ -14,6 +14,9 @@ Friend Module Program
     Console.WriteLine("== Public surface")
     PublicSurfaceTests.Run()
 
+    Console.WriteLine("== SpecBAS pen and coordinate window")
+    SpecBasPenTests.Run()
+
     Console.WriteLine("== Extension hooks and SplashScreen")
     SplashScreenTests.Run()
 
