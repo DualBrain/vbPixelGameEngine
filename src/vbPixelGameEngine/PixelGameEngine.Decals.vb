@@ -509,8 +509,9 @@ Partial Public MustInherit Class PixelGameEngine
     Next
   End Sub
 
+  ' A half rounds up (CInt would send it to the even number, so every odd value of a picture drawn plain would come out one too bright)
   Private Shared Function ClampByte(v As Single) As Byte
-    Dim i = CInt(v + 0.5F)
+    Dim i = CInt(Fix(v + 0.5F))
     Return CByte(If(i < 0, 0, If(i > 255, 255, i)))
   End Function
 

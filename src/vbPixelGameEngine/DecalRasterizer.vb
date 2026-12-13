@@ -60,7 +60,7 @@ Friend Module DecalRasterizer
         ElseIf p.A > 0 Then
           Dim a = p.A / 255.0F
           Dim q = d(y * w + x)
-          d(y * w + x) = New Pixel(CByte(p.R * a + q.R * (1 - a) + 0.5F), CByte(p.G * a + q.G * (1 - a) + 0.5F), CByte(p.B * a + q.B * (1 - a) + 0.5F), 255)
+          d(y * w + x) = New Pixel(ClampByte(p.R * a + q.R * (1 - a)), ClampByte(p.G * a + q.G * (1 - a)), ClampByte(p.B * a + q.B * (1 - a)), 255)
         End If
       Next
     Next
@@ -166,8 +166,15 @@ Friend Module DecalRasterizer
     c.Data(index) = New Pixel(ToByte(orr), ToByte(og), ToByte(ob), 255)
   End Sub
 
+  ' A half rounds up (CInt would send it to the even number, so every odd value of a picture drawn plain would come out one too bright)
+  ' A value in pixel units (0 to 255) to a byte, rounded to the nearest
+  Private Function ClampByte(v As Single) As Byte
+    Dim i = CInt(Fix(v + 0.5F))
+    Return CByte(If(i < 0, 0, If(i > 255, 255, i)))
+  End Function
+
   Private Function ToByte(v As Single) As Byte
-    Dim i = CInt(v * 255.0F + 0.5F)
+    Dim i = CInt(Fix(v * 255.0F + 0.5F))
     Return CByte(If(i < 0, 0, If(i > 255, 255, i)))
   End Function
 

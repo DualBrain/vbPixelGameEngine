@@ -247,8 +247,9 @@ Public Class Decal
                      Mixed(p00.A * w00 + p10.A * w10 + p01.A * w01 + p11.A * w11))
   End Function
 
+  ' A half rounds up (CInt would send it to the even number, so every odd value of a picture drawn plain would come out one too bright)
   Private Shared Function Mixed(v As Single) As Byte
-    Dim i = CInt(v + 0.5F)
+    Dim i = CInt(Fix(v + 0.5F))
     Return CByte(If(i < 0, 0, If(i > 255, 255, i)))
   End Function
 

@@ -47,6 +47,9 @@ Friend Module Program
     Console.WriteLine("== Decal pieces reused")
     DecalPoolingTests.Run()
 
+    Console.WriteLine("== Tint")
+    TintTests.Run()
+
     Console.WriteLine("== Engines running together")
     MultiEngineTests.Run()
 
