@@ -2341,6 +2341,37 @@ next4:
   Public Property ShowEngineName As Boolean = True
   Public Property ShowIPS As Boolean = True
 
+  ''' <summary>
+  ''' The most frames the engine runs in a second; 0 (the default) is no limit, as it always was. The engine waits before a frame that
+  ''' would come too soon, sleeping most of the time and spinning for the last part, so a window with vsync off does not use a whole
+  ''' processor core (more so with several windows). It can be changed at any time. A platform whose frames are called back from the
+  ''' system (a web browser) sets its own pace and ignores it.
+  ''' </summary>
+  Public Property MaxFPS As Integer
+
+  ''' <summary>
+  ''' The longest step, in seconds, that <c>OnUserUpdate</c> is given; 0 (the default) is no limit, as it always was. After a stall (a
+  ''' pause in a debugger, a window being dragged) the next frame would get one huge step and the game would jump; with a limit it gets
+  ''' at most this much. About 0.25 suits most games. The frame rate shown is still the real one. It can be changed at any time.
+  ''' </summary>
+  Public Property MaxElapsedTime As Single
+
+  ' Waits until MaxFPS allows the next frame: it counts from the start of the last one, so a late frame is not followed by a burst
+  Private Sub WaitForFrameTime()
+    Dim fps = MaxFPS
+    If fps <= 0 Then Return
+    Dim target = m_frameStamp + Stopwatch.Frequency \ fps
+    While True
+      Dim remaining = target - Stopwatch.GetTimestamp()
+      If remaining <= 0 Then Return
+      If remaining * 1000 \ Stopwatch.Frequency > 2 Then
+        Thread.Sleep(1)
+      Else
+        Thread.SpinWait(20)
+      End If
+    End While
+  End Sub
+
   Private Sub Pge_UpdateMouse(x As Integer, y As Integer)
 
     ' Mouse coords come in screen space
@@ -2477,8 +2508,11 @@ next4:
 
   m_framesRunning = True
   ' Handle Timing
+  If MaxFPS > 0 AndAlso TryCast(m_platform, IFrameCallbackDriver) Is Nothing Then WaitForFrameTime()
   Dim tp2 = Stopwatch.GetTimestamp()
-  Dim elapsedTime = CSng(Stopwatch.GetElapsedTime(m_frameStamp, tp2).TotalSeconds)
+  Dim realElapsed = CSng(Stopwatch.GetElapsedTime(m_frameStamp, tp2).TotalSeconds)
+  Dim maxStep = MaxElapsedTime
+  Dim elapsedTime = If(maxStep > 0 AndAlso realElapsed > maxStep, maxStep, realElapsed)
   m_frameStamp = tp2
 
   ' Let the platform deliver its events
@@ -2607,7 +2641,7 @@ next4:
   If m_screenWidth = m_windowWidth AndAlso m_screenHeight = m_windowHeight Then m_resizeShown.Set()
 
   ' Update Title Bar
-  m_frameTimer += elapsedTime
+  m_frameTimer += realElapsed
   m_frameCount += 1
 
   If m_frameTimer >= 1.0F Then

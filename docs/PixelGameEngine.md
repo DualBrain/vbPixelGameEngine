@@ -286,6 +286,20 @@ Public Sub DrawPartialSprite(pos As Vi2d, sprite As Sprite, sourcepos As Vi2d, s
 ```
 Draw a portion of a sprite. With `flip`, the portion is mirrored within itself.
 
+### MaxFPS / MaxElapsedTime
+Two optional limits on the frame loop, both off (0) by default, so a program that sets neither runs as it always did. Set them before `Start`, or at any time.
+
+- `MaxFPS` is the most frames per second the engine runs. It waits before a frame that would come too soon (sleeping most of the time, spinning for the last bit), so a window with vsync off does not use a whole processor core. This matters most with several windows. A platform whose frames are called back by the system (a web browser) sets its own pace and ignores it.
+- `MaxElapsedTime` is the longest step, in seconds, that `OnUserUpdate` is given. After a stall (a pause in a debugger, a window being dragged) the next frame would get one huge step and the game would jump; with a limit it gets at most this much. About 0.25 suits most games. `GetFPS` still shows the real rate.
+
+```vb
+Public Sub New()
+    AppName = "My Game"
+    MaxFPS = 60
+    MaxElapsedTime = 0.25F
+End Sub
+```
+
 ### GetFPS
 ```vb
 Public Function GetFPS() As Integer

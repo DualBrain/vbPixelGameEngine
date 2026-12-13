@@ -30,27 +30,18 @@ Partial Public Class SpecBAS
   End Sub
 
   Private Shared ReadOnly m_clock As Stopwatch = Stopwatch.StartNew()
-  Private Shared m_nextFrame As Double
 
-  ''' <summary>Frames a second that <see cref="WAITFRAME"/> paces to (60 by default).</summary>
+  ''' <summary>Frames a second that <see cref="WAITFRAME"/> paces to (60 by default). The pacing itself is done by the engine's <c>MaxFPS</c>.</summary>
   Public Shared Property FPS As Double = 60.0
 
   ''' <summary>
-  ''' Paces a program to a steady number of frames a second (<see cref="FPS"/>, 60 unless changed): call it once at the start of each update
-  ''' and it waits until the next frame boundary has come (it sleeps while there is time to spare and spins for the last millisecond or so). If the program has fallen
-  ''' more than a few frames behind it starts counting again from now instead of racing to catch up. Without it an update runs as
+  ''' Paces a program to a steady number of frames a second (<see cref="FPS"/>, 60 unless changed): call it once at the start of each update.
+  ''' It hands the rate to the engine's <c>MaxFPS</c>, which waits before each frame (sleeping while there is time to spare, spinning for the last
+  ''' millisecond or so) and does not race to catch up after a slow frame, then runs the menu and ON EVERY checks. Without it an update runs as
   ''' fast as the engine can go, which makes WAIT SCREEN and PAUSE animations play far too quickly.
   ''' </summary>
   Public Shared Sub WAITFRAME()
-    Dim frameMs = 1000.0 / Math.Max(1.0, FPS)
-    Dim now = m_clock.Elapsed.TotalMilliseconds
-    If now - m_nextFrame > frameMs * 5 Then m_nextFrame = now
-    m_nextFrame += frameMs
-    Do
-      Dim remaining = m_nextFrame - m_clock.Elapsed.TotalMilliseconds
-      If remaining <= 0 Then Exit Do
-      If remaining > 2 Then Threading.Thread.Sleep(CInt(Math.Min(remaining - 2, 5))) Else Threading.Thread.SpinWait(200)
-    Loop
+    Pge.MaxFPS = CInt(Math.Max(1.0, Math.Round(FPS)))
     PollMenus()
     PollEvery()
   End Sub

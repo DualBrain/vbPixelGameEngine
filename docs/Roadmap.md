@@ -40,6 +40,41 @@ Done so far: the 1.24 API, decals and layers (software and GPU), the console, wi
 - [ ] Needs a real Linux desktop, so it waits: Wayland file drops (`wl_data_device`; WSLg does not pass drags in from Windows), a drag from a real Linux file manager (X11, SDL2), and the Linux window icon (`_NET_WM_ICON`; the `WindowIcon` sample, checked by eye).
 - macOS stays untracked until there is a Mac to test on.
 
+## 5. Ideas from olcPixelGameEngine 3 (review 2026-12-13)
+
+We stay on the 1.24 / 2.x API: v3 is not backward compatible (its own README says so) and moves every primitive onto the GPU, which is a different design from our software canvas plus decal layer. This list holds only ideas that fit under the existing API; the code is our own (v3 is OLC-3 licensed, so ideas, not code). Reviewed from the `olcPixelGameEngine3` beta (3.00 Beta B) against 2.30 and against vbPGE. Nothing here is started; the order is a suggestion.
+
+**Small and safe**
+- [ ] **Pixel tint rounding.** v3's tint multiply uses `>>8`, so white tinted by white gives 254 and repeated tinting drifts. Check our `Pixel` `*` (`Pixel.vb`) and the decal rasterizer for the same drift; use `(a*b+127)/255` where it does. Keep 2.30 behavior where the behavior tests require it.
+- [ ] **Geometry2D fixes.** Upstream v3 implements `closest(point, rect)` (a stub in v2) and adds vector `round()` and `abs()`. Check our `Geometry2D.Closest`.
+- [ ] **Camera2D v3.** `GetWorldTransform`, `GetVisibleArea`, `HandlePanAndZoom` (middle-drag pans, wheel zooms about the cursor), a view scale in the constructor (keep the old overload) and the fix where the Screens and Slides modes used the screen size instead of the scaled view size.
+- [ ] **GameMode.** A small generic game-state base class (`Mode(Of TData, TState)`: shared data, `OnCreate`, `OnUpdate` returning the next state, `OnEnterMode`, `OnExitMode`); the user owns the modes, no manager.
+- [x] **Frame loop.** A maximum FPS setting (`MaxFPS`, sleep then spin) and a delta-time clamp (`MaxElapsedTime`) are in, both off by default. Still to do: a swap-interval vsync where the backend can.
+
+**Performance and memory** (measure with the metrics first, then again after each step)
+- [ ] **Draw metrics.** Draw calls, decal tasks, vertices, texture binds, state changes, CPU-to-GPU and GPU-to-CPU transfers; a reset and a read call (v3: `GetDrawMetrics`).
+- [ ] **No per-call allocation for decals.** Today each decal call allocates a `GPUTask` and a vertex `List` (`Decal.vb`). Pool the tasks or use one shared vertex array with ranges; scratch buffers that only grow; cache the unit circle per facet count.
+- [ ] **Reusable batches.** Image, filled, line and textured batches that collect many shapes into one draw call and can be kept and re-submitted each frame. v3 stops at 8192 vertices per batch; ours should split.
+- [ ] **Dirty tracking between sprite and decal.** Know which side holds the current pixels and upload or read back only when the drawing mode changes, with a dirty rectangle (v3 moves the whole image). Would remove most manual `Decal.Update()` calls.
+- [ ] **Backend state caching.** Skip redundant blend, cull and depth calls between tasks, cache uniform locations as integers, and avoid binding a texture that is already bound (v3 does only the last one).
+- [ ] **Pixel-exact GPU lines and points.** Snap lines and points to pixel centers and bias polygons by a quarter pixel, in the GPU renderers and in the software rasterizer, so both agree; the GPU-versus-software tests should tighten.
+
+**Capabilities**
+- [ ] **World transform.** An affine transform with a push/pop stack and a cached inverse, applied to every draw call and to mouse-to-world (v3: `WorldScale`, `WorldOffset`, `WorldRotate`, `SetWorldTransform`). Relates to `Gfx2D.Transform2D` and `TransformedView`.
+- [ ] **Image regions.** A source rectangle as four corners, so flip, mirror and rotate are one type for decals and sprites; could also be the frame type for `Animate2D` (keep the current `Frame`).
+- [ ] **Custom fonts.** A font as an atlas image plus a glyph table (proportional and monospace sizes, leading space, tab width, line height), for decals and for the canvas. Avoid v3's defects: signed `char` indexing and a dropped leading space in proportional mode.
+- [ ] **Per-image options.** Filtered, clamp (and MSAA where a backend supports it, ignored by the software path).
+- [ ] **Pen and touch.** Multi-touch with pressure, tilt and orientation, from `WM_POINTER` on Windows; a fixed slot array (v3 allocates per frame); a press and release inside one frame still seen.
+- [ ] **One options struct.** A `PGEConfig`-style object for window and renderer options (vsync, resizable, borderless, clear color, MSAA), with the existing `Construct` overloads kept as thin wrappers.
+- [ ] **Extension hooks with meaning.** Optional hooks around user update (before can skip the frame and adjust elapsed time; after flushes the extension's decals), keeping the current create / update / destroy hooks.
+- [ ] **Text input from the OS.** `GetKeyPressCache` covers key order; layout-correct characters (shifted keys, AltGr, other layouts) should come from the platform (`WM_CHAR` / `ToUnicodeEx`), not from tables as in v3.
+- [ ] **Input handoff between threads.** Make sure the window thread only queues input events and the update thread drains them once per frame (v3 shares the state with no lock).
+
+**Looked at and not planned**
+- User shaders and MSAA render targets as a core feature (large, GL only; the `Shaders` extension already covers shaders).
+- Multi-window (v3's is half commented out), the v3 miniaudio extension (needs a native library; our own mixer covers it), v3 splash screen (empty upstream), `polyform.h` (empty stub), and the v3 hardware 3D utility (superseded in v3 by engine calls we already match with `HW3D`).
+- The v3 `Container`, `DataFile`, `Hardware3D` and `Palette` utilities were not carried into v3; ours stay as they are.
+
 ## Skipped on purpose
 
 - `ConvertKeycode` and `GetKeyMap`: our platforms report `Key` directly.

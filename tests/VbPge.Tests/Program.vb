@@ -38,6 +38,9 @@ Friend Module Program
     Console.WriteLine("== Container")
     ContainerTests.Run()
 
+    Console.WriteLine("== Frame rate limit and longest step")
+    FrameTimingTests.Run()
+
     Console.WriteLine("== Engines running together")
     MultiEngineTests.Run()
 
