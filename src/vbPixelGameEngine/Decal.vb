@@ -153,7 +153,17 @@ Public Class Decal
     _Height = m_sprite.Height
     _UVScale = New Vf2d(1.0F / _Width, 1.0F / _Height)
     _Version += 1
+    Threading.Interlocked.Increment(s_updateCount)
   End Sub
+
+  Private Shared s_updateCount As Integer
+
+  ''' <summary>How many times a decal has been made or updated in this process (see <see cref="DrawMetrics.DecalUpdates"/>).</summary>
+  Friend Shared ReadOnly Property UpdateCount As Integer
+    Get
+      Return Threading.Volatile.Read(s_updateCount)
+    End Get
+  End Property
 
   ''' <summary>Reads the pixels back into the sprite. Nothing to do here: the software path reads the sprite itself.</summary>
   Public Sub UpdateSprite()

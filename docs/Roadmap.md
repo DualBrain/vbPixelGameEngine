@@ -52,7 +52,7 @@ We stay on the 1.24 / 2.x API: v3 is not backward compatible (its own README say
 - [x] **Frame loop.** A maximum FPS setting (`MaxFPS`, sleep then spin) and a delta-time clamp (`MaxElapsedTime`) are in, both off by default. Still to do: a swap-interval vsync where the backend can.
 
 **Performance and memory** (measure with the metrics first, then again after each step)
-- [ ] **Draw metrics.** Draw calls, decal tasks, vertices, texture binds, state changes, CPU-to-GPU and GPU-to-CPU transfers; a reset and a read call (v3: `GetDrawMetrics`).
+- [x] **Draw metrics.** `GetDrawMetrics` / `ResetDrawMetrics`: draw calls, decal tasks, vertices, texture changes, state changes and pixel uploads, counted in the core so they mean the same on every backend. Still to do: time per stage, and GPU-to-CPU reads.
 - [ ] **No per-call allocation for decals.** Today each decal call allocates a `GPUTask` and a vertex `List` (`Decal.vb`). Pool the tasks or use one shared vertex array with ranges; scratch buffers that only grow; cache the unit circle per facet count.
 - [ ] **Reusable batches.** Image, filled, line and textured batches that collect many shapes into one draw call and can be kept and re-submitted each frame. v3 stops at 8192 vertices per batch; ours should split.
 - [ ] **Dirty tracking between sprite and decal.** Know which side holds the current pixels and upload or read back only when the drawing mode changes, with a dirty rectangle (v3 moves the whole image). Would remove most manual `Decal.Update()` calls.

@@ -104,6 +104,7 @@ Partial Public MustInherit Class PixelGameEngine
     Next
 
     If Not needed Then
+      CountFrame(False)
       For Each layer In m_layers
         layer.Tasks.Clear()
       Next
@@ -118,6 +119,7 @@ Partial Public MustInherit Class PixelGameEngine
         If layer.Tasks.Exists(Function(t) t.Is3D) Then hardware = Nothing : Exit For
       Next
     End If
+    CountFrame(hardware Is Nothing)
     If hardware IsNot Nothing Then
       hardware.DisplayLayers(m_layers, view)
       For i = 0 To m_layers.Count - 1

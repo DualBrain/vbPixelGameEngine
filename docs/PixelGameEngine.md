@@ -300,6 +300,36 @@ Public Sub New()
 End Sub
 ```
 
+### GetDrawMetrics / ResetDrawMetrics
+```vb
+Public Function GetDrawMetrics() As DrawMetrics
+Public Sub ResetDrawMetrics()
+```
+Counts of the work the engine hands the renderer, for finding out where a slow frame goes. They are always on and cost a few additions a frame. `GetDrawMetrics` returns what has been counted since the last `ResetDrawMetrics`; a frame is counted when it is shown, so to see one frame, read at the start of the next update and reset there:
+
+```vb
+Protected Overrides Function OnUserUpdate(elapsedTime As Single) As Boolean
+    Dim m = GetDrawMetrics()      ' the frame before
+    ResetDrawMetrics()
+    DrawString(New Vi2d(2, 2), $"{m.DrawCalls} calls, {m.Vertices} vertices, {m.TextureChanges} binds")
+    ...
+```
+
+| Field | Counts |
+| --- | --- |
+| `Frames` | Frames shown. |
+| `SoftwareFrames` | Of those, the ones the engine put together itself because the renderer cannot draw decals (or `HardwareDecals` is off). |
+| `LayersDrawn` | Layer pictures drawn: the canvas (layer 0) each frame, and each other layer that is shown. |
+| `DecalTasks` | Decal and 3D pieces drawn. |
+| `Vertices` | Vertices in those pieces. |
+| `TextureChanges` | Times the decal picture changed from one piece to the next. Drawing from one sheet in a row binds it once; alternating two pictures binds every time. |
+| `StateChanges` | Times the blend mode, vertex layout or 3D setup changed from one piece to the next. |
+| `LayerUploads` | Times pixels were sent to the renderer: the canvas every frame, another layer when it changed. A frame put together in software is one upload. |
+| `DecalUpdates` | Decals made or `Update`d (a GPU renderer sends the picture again). Counted for the whole process, so with several engines it includes the others'. |
+| `DrawCalls` | `LayersDrawn + DecalTasks`: the pieces handed over to be drawn. |
+
+These are counted in the engine, so they read the same on every backend, a custom one included. They are what the engine *submits*; a renderer may merge pieces, and nothing here measures time or GPU-to-CPU reads. Sorting decals so the same picture comes together lowers `TextureChanges`, and keeping one blend mode together lowers `StateChanges`.
+
 ### GetFPS
 ```vb
 Public Function GetFPS() As Integer

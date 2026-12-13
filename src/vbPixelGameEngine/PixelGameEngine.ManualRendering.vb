@@ -58,6 +58,7 @@ Partial Public MustInherit Class PixelGameEngine
     If manual Is Nothing Then Return
     m_manualView = CurrentView()
     manual.BeginManualFrame(m_manualView)
+    StartMetricsRun()
     m_manualBegun = True
   End Sub
 
@@ -67,6 +68,7 @@ Partial Public MustInherit Class PixelGameEngine
       layer.Tasks.Clear()
     Next
     CType(m_renderer, IManualRenderer).EndManualFrame()
+    m_metrics.Frames += 1
     m_manualBegun = False
   End Sub
 
@@ -106,7 +108,10 @@ Partial Public MustInherit Class PixelGameEngine
     If Not m_manualBegun OrElse layer >= m_layers.Count Then Return
     Dim l = m_layers(layer)
     If layer > 0 AndAlso Not l.Show Then Return
-    CType(m_renderer, IManualRenderer).DrawLayer(l, layer = 0 OrElse l.Update)
+    Dim refresh = layer = 0 OrElse l.Update
+    CType(m_renderer, IManualRenderer).DrawLayer(l, refresh)
+    m_metrics.LayersDrawn += 1
+    If refresh Then m_metrics.LayerUploads += 1
     l.Update = False
   End Sub
 
@@ -130,6 +135,7 @@ Partial Public MustInherit Class PixelGameEngine
       If task.Is3D = is3D Then chosen.Add(task)
     Next
     If chosen.Count = 0 Then Return
+    CountTasks(chosen)
     CType(m_renderer, IManualRenderer).DrawTasks(chosen)
     l.Tasks.RemoveAll(Function(t) t.Is3D = is3D)
   End Sub

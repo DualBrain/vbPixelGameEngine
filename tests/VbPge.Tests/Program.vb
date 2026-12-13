@@ -41,6 +41,9 @@ Friend Module Program
     Console.WriteLine("== Frame rate limit and longest step")
     FrameTimingTests.Run()
 
+    Console.WriteLine("== Draw metrics")
+    DrawMetricsTests.Run()
+
     Console.WriteLine("== Engines running together")
     MultiEngineTests.Run()
 
@@ -62,6 +65,8 @@ Friend Module Program
       ShaderTests.Run()
       Console.WriteLine("== GPU against software: decals and hardware 3D")
       GpuDecalTests.Run()
+      Console.WriteLine("== Draw metrics on the GPU")
+      DrawMetricsTests.RunOnGpu()
     Else
       Harness.Skip("Shaders and GPU decals", "add --gpu to run these; they open a window")
     End If
