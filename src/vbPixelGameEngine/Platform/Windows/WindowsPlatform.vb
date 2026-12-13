@@ -8,10 +8,17 @@ Imports Key = VbPixelGameEngine.PixelGameEngine.Key
 Public Class WindowsPlatform
   Implements IPlatform, IWindowControl, IWindowPlacement, IInitialWindowPlacement, IVirtualScreen, IWindowIcon, ILockKeys, IWin32Window, IFileDragSource, IMouseCursorControl
 
-  ' The window procedure is called back from unmanaged code, so it needs a way to find its platform.
-  Private Shared s_current As WindowsPlatform
+  ' The window procedure is called back from unmanaged code, so it needs a way to find its platform: by the window the message is for.
+  ' Messages sent while the window is still being created arrive before its handle is known; the thread that is creating it has it in t_creating.
+  Private Shared ReadOnly s_windows As New System.Collections.Concurrent.ConcurrentDictionary(Of IntPtr, WindowsPlatform)
+  <ThreadStatic>
+  Private Shared t_creating As WindowsPlatform
 
-  Private ReadOnly m_wndProc As Win32.WndProc = AddressOf WindowEvent
+  ' One window class and one window procedure for every window of the process (a class cannot be replaced while a window of it exists)
+  Private Shared ReadOnly m_wndProc As Win32.WndProc = AddressOf WindowEvent
+  Private Shared s_atom As UShort
+  Private Shared ReadOnly s_classLock As New Object
+
   Private ReadOnly m_keyMap As New Dictionary(Of Integer, Key)
 
   Private m_host As IEngineHost
@@ -30,7 +37,9 @@ Public Class WindowsPlatform
 
   Public Function ApplicationStartUp(host As IEngineHost) As Boolean Implements IPlatform.ApplicationStartUp
     m_host = host
-    s_current = Me
+    ' The window class and the window procedure are shared by every window of the process, and each window finds its platform by its handle
+    ' (tried with three engines at once on Direct3D 11, OpenGL 3.3, OpenGL and GDI)
+    host.SetSupportsMultipleEngines(True)
     Return True
   End Function
 
@@ -136,10 +145,12 @@ Public Class WindowsPlatform
       .hBackground = CType(COLOR_BACKGROUND, IntPtr) + 1, 'Nothing
       .ClassName = "VB_PIXEL_GAME_ENGINE"}
 
-    ' A window class left by an engine that ran before this one (a backend that fell back, or a second game in the same process)
-    ' points at that engine's window procedure: it is replaced
-    Win32.UnregisterClass(wc.ClassName, wc.hInstance)
-    Dim atom = Win32.RegisterClass(wc)
+    ' Registered once; a backend that fell back, or a second window in the same process, uses the class that is there
+    Dim atom As UShort
+    SyncLock s_classLock
+      If s_atom = 0 Then s_atom = Win32.RegisterClass(wc)
+      atom = s_atom
+    End SyncLock
     If atom = 0 Then Return False
 
     ' Define window furniture
@@ -170,9 +181,12 @@ Public Class WindowsPlatform
       y = m_initialClient.Value.Y + rWndRect.Top
     End If
 
+    t_creating = Me
     m_hWnd = Win32.CreateWindowEx(dwExStyle, atom, "", dwStyle,
                                   x, y, rWndRect.Right - rWndRect.Left, rWndRect.Bottom - rWndRect.Top, Nothing, Nothing,
                                   Win32.GetModuleHandle(Nothing), IntPtr.Zero)
+    t_creating = Nothing
+    If m_hWnd <> IntPtr.Zero Then s_windows(m_hWnd) = Me
 
     SetWindowIcon(m_host.WindowIcon)
 
@@ -385,7 +399,8 @@ Public Class WindowsPlatform
   ' Windows Event Handler
   Private Shared Function WindowEvent(hWnd As IntPtr, uMsg As UInt32, wParam As IntPtr, lParam As IntPtr) As IntPtr
 
-    Dim p = s_current
+    Dim p As WindowsPlatform = Nothing
+    If Not s_windows.TryGetValue(hWnd, p) Then p = t_creating
     If p Is Nothing OrElse p.m_host Is Nothing Then Return Win32.DefWindowProc(hWnd, uMsg, wParam, lParam)
     Dim host = p.m_host
 
@@ -487,6 +502,7 @@ Public Class WindowsPlatform
         host.Terminate()
         Return IntPtr.Zero
       Case WM_DESTROY
+        s_windows.TryRemove(hWnd, p)
         Win32.PostQuitMessage(0)
         Return IntPtr.Zero
     End Select

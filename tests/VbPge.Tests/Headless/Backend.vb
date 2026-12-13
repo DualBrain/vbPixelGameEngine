@@ -14,6 +14,9 @@ Friend NotInheritable Class HeadlessPlatform
   Private m_host As IEngineHost
   Private m_frame As Integer
 
+  ''' <summary>What this platform tells the engine about running beside other engines.</summary>
+  Public SupportsMultipleEngines As Boolean = True
+
   ''' <param name="script">Called at the start of every frame with the host and the frame number (from 1).</param>
   Public Sub New(script As Action(Of IEngineHost, Integer))
     m_script = script
@@ -21,6 +24,7 @@ Friend NotInheritable Class HeadlessPlatform
 
   Public Function ApplicationStartUp(host As IEngineHost) As Boolean Implements IPlatform.ApplicationStartUp
     m_host = host ' Everything the platform learns about is reported through this
+    If SupportsMultipleEngines Then host.SetSupportsMultipleEngines(True)
     Return True
   End Function
 

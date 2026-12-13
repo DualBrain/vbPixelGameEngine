@@ -635,7 +635,7 @@ Public Class Shade
 
   ' Only while the context they belong to is alive; after that the graphics card has already freed them
   Private Function ContextIsAlive() As Boolean
-    Return m_ready AndAlso Singleton.AtomActive AndAlso Pge IsNot Nothing AndAlso ReferenceEquals(Pge.ActiveRenderer, m_host) AndAlso Environment.CurrentManagedThreadId = m_thread
+    Return m_ready AndAlso Pge IsNot Nothing AndAlso Pge.IsActive AndAlso ReferenceEquals(Pge.ActiveRenderer, m_host) AndAlso Environment.CurrentManagedThreadId = m_thread
   End Function
 
   Friend Sub Release(effect As Effect)

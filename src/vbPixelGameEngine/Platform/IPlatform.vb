@@ -55,6 +55,15 @@ Public Interface IEngineHost
   ''' <summary>The user asked to close the window; the engine will stop after the current frame.</summary>
   Sub Terminate()
 
+  ''' <summary>
+  ''' Tells the engine whether this backend can run beside other engines in the same process (a program with more than one window,
+  ''' each a <see cref="PixelGameEngine"/> of its own). A platform calls it from <see cref="IPlatform.ApplicationStartUp"/>. A backend that
+  ''' never calls it says no, and the engine then refuses to run it while another engine is running (and refuses another engine while it runs).
+  ''' Say yes only when everything the backend uses, the platform and the renderer, belongs to the one engine: no process-wide window class,
+  ''' message routing, graphics context or other state that a second engine would take over.
+  ''' </summary>
+  Sub SetSupportsMultipleEngines(value As Boolean)
+
 End Interface
 
 ''' <summary>

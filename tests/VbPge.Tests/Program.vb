@@ -38,6 +38,9 @@ Friend Module Program
     Console.WriteLine("== Container")
     ContainerTests.Run()
 
+    Console.WriteLine("== Engines running together")
+    MultiEngineTests.Run()
+
     Console.WriteLine("== Window modes")
     WindowModeTests.Run()
     BehaviorTests.Run()

@@ -57,6 +57,9 @@ Public Class X11Platform
 
   Public Function ApplicationStartUp(host As IEngineHost) As Boolean Implements IPlatform.ApplicationStartUp
     m_host = host
+    ' Each platform opens its own connection to the X server and its own window, and no state is shared between them (tried with three
+    ' engines at once on XRender and on OpenGL 3.3)
+    host.SetSupportsMultipleEngines(True)
     Return True
   End Function
 

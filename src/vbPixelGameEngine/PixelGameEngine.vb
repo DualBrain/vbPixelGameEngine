@@ -1,10 +1,21 @@
 Imports System.Runtime.InteropServices
 Imports System.Threading
 
+''' <summary>The most recently made engine, and whether an engine has been running. Kept for programs that read them; with several engines in one process
+''' they say "the last one" only. The engine itself keeps its own running flag, and code that runs on an engine's thread finds its engine with <see cref="CurrentPge"/>.</summary>
 Public Module Singleton
 
   Public Property AtomActive As Boolean
   Public Property Pge As PixelGameEngine
+
+  ' The engine that the calling thread belongs to: the one it constructed, or the one whose frames it runs
+  <ThreadStatic>
+  Friend t_pge As PixelGameEngine
+
+  ''' <summary>The engine of the calling thread, or else the most recently made one.</summary>
+  Friend Function CurrentPge() As PixelGameEngine
+    Return If(t_pge, Pge)
+  End Function
 
 End Module
 
@@ -227,9 +238,25 @@ Partial Public MustInherit Class PixelGameEngine
   Private m_fontSpacing(95) As Vi2d
   Private m_KeyboardMap As Dictionary(Of Key, String())
 
+  ' Each engine has its own running flag, so that engines in one process (one per window) do not stop one another
+  Private m_atomActive As Boolean
+
+  Private Sub SetActive(value As Boolean)
+    m_atomActive = value
+    Singleton.AtomActive = value
+  End Sub
+
+  ''' <summary>True while the engine is running (not stopped, not failed).</summary>
+  Friend ReadOnly Property IsActive As Boolean
+    Get
+      Return m_atomActive
+    End Get
+  End Property
+
   Protected Friend Sub New()
     AppName = "Undefined"
     Singleton.Pge = Me
+    Singleton.t_pge = Me
   End Sub
 
   ''' <summary>
@@ -507,13 +534,70 @@ Partial Public MustInherit Class PixelGameEngine
 
   End Function
 
+  ' Engines running in this process: how many, and how many of them are on a backend that does not say it can run beside others
+  Private Shared ReadOnly s_runLock As New Object
+  Private Shared s_runningEngines As Integer
+  Private Shared s_singleEngineBackends As Integer
+  Private m_supportsMultipleEngines As Boolean
+  Private m_registeredRunning As Boolean
+  Private m_runningOwnedByCallback As Boolean
+
+  ''' <summary>
+  ''' True when the backend this engine runs on has said it can run beside other engines in the same process, so a program may open
+  ''' more than one window, each a <see cref="PixelGameEngine"/> of its own. Known once <see cref="Start"/> has chosen a backend (from
+  ''' <see cref="OnUserCreate"/> on); False before that. A backend that does not say is treated as one that cannot, and an engine
+  ''' that is started while another runs, on such a backend, does not start.
+  ''' </summary>
+  Public Function SupportsMultipleEngines() As Boolean
+    Return m_supportsMultipleEngines
+  End Function
+
+  Private Function TryRegisterRunning() As Boolean
+    SyncLock s_runLock
+      If s_runningEngines > 0 AndAlso (Not m_supportsMultipleEngines OrElse s_singleEngineBackends > 0) Then Return False
+      s_runningEngines += 1
+      If Not m_supportsMultipleEngines Then s_singleEngineBackends += 1
+      m_registeredRunning = True
+      Return True
+    End SyncLock
+  End Function
+
+  Private Sub UnregisterRunning()
+    SyncLock s_runLock
+      If Not m_registeredRunning Then Return
+      m_registeredRunning = False
+      s_runningEngines -= 1
+      If Not m_supportsMultipleEngines Then s_singleEngineBackends -= 1
+    End SyncLock
+  End Sub
+
   Private Function StartWith(chosen As Backend) As RCode
 
     ' Let the backend create its window
     m_platform = chosen.CreatePlatform()
     m_renderer = chosen.CreateRenderer()
 
+    m_supportsMultipleEngines = False
+    m_runningOwnedByCallback = False
     If Not m_platform.ApplicationStartUp(Me) Then m_deviceFailed = True : Return RCode.Fail
+
+    ' One engine at a time, unless the backend has said that it can share the process
+    If Not TryRegisterRunning() Then
+      Console.WriteLine($"NOTE: The backend '{chosen.Name}' cannot run beside another engine in the same process.")
+      m_deviceFailed = True
+      m_platform.ApplicationCleanUp()
+      Return RCode.Fail
+    End If
+
+    Try
+      Return RunStarted()
+    Finally
+      If Not m_runningOwnedByCallback Then UnregisterRunning()
+    End Try
+
+  End Function
+
+  Private Function RunStarted() As RCode
 
     If m_realWindow Then
       ' The screen is the window, a pixel to a pixel: what was asked for becomes the size of the window to begin with
@@ -544,7 +628,8 @@ Partial Public MustInherit Class PixelGameEngine
     m_windowHeight = height
     Pge_UpdateViewport()
 
-    Singleton.AtomActive = True
+    SetActive(True)
+    Singleton.t_pge = Me
     Dim callbackDriver = TryCast(m_platform, IFrameCallbackDriver)
     Dim driver = TryCast(m_platform, IFrameDriver)
     If callbackDriver IsNot Nothing Then
@@ -552,12 +637,15 @@ Partial Public MustInherit Class PixelGameEngine
       ' The platform cannot be blocked (a web browser): it calls back for each frame, so Start returns as soon as the first
       ' frame is scheduled, and the game is shut down from the callback when it finishes
       If EngineStartUp() Then
+        m_runningOwnedByCallback = True
         callbackDriver.StartFrames(Me, Sub()
                                          EngineShutDown()
                                          m_platform.ApplicationCleanUp()
+                                         UnregisterRunning()
                                        End Sub)
         Return RCode.Ok
       End If
+      m_runningOwnedByCallback = False
       EngineShutDown()
 
     ElseIf driver IsNot Nothing Then
@@ -2328,7 +2416,11 @@ next4:
   End Sub
 
   Private Sub HostTerminate() Implements IEngineHost.Terminate
-    Singleton.AtomActive = False
+    SetActive(False)
+  End Sub
+
+  Private Sub HostSetSupportsMultipleEngines(value As Boolean) Implements IEngineHost.SetSupportsMultipleEngines
+    m_supportsMultipleEngines = value
   End Sub
 
 #End Region
@@ -2347,25 +2439,27 @@ next4:
   ''' <summary>Prepares the thread that draws and runs <see cref="OnUserCreate"/>. Returns False if the engine cannot run.</summary>
   Private Function EngineStartUp() As Boolean
 
+    Singleton.t_pge = Me
+
     ' Let the platform set up this thread, then create the drawing surface on it (an OpenGL context is owned by one thread)
     If Not m_platform.ThreadStartUp() Then
       m_deviceFailed = True
-      Singleton.AtomActive = False
+      SetActive(False)
     ElseIf Not m_renderer.CreateDevice(m_platform, m_screenWidth, m_screenHeight, m_fullScreen, m_enableVSYNC) Then
       m_deviceFailed = True
-      Singleton.AtomActive = False
+      SetActive(False)
     End If
 
     ' Initialize CapsLock state from OS
     InitializeCapsLockState()
 
     ' Create user resources as part of this thread
-    If Singleton.AtomActive Then
+    If m_atomActive Then
       For Each ext In m_extensions.ToArray()
         ext.CallBeforeUserCreate()
       Next
       If Not OnUserCreate() Then
-        Singleton.AtomActive = False
+        SetActive(False)
       Else
         For Each ext In m_extensions.ToArray()
           ext.CallAfterUserCreate()
@@ -2374,7 +2468,7 @@ next4:
     End If
 
     m_frameStamp = Stopwatch.GetTimestamp()
-    Return Singleton.AtomActive
+    Return m_atomActive
 
   End Function
 
@@ -2491,7 +2585,7 @@ next4:
     If ext.CallBeforeUserUpdate(userElapsed) Then extensionBlocksFrame = True
   Next
   If Not extensionBlocksFrame AndAlso Not OnUserUpdate(userElapsed) Then
-    Singleton.AtomActive = False
+    SetActive(False)
   End If
   For Each ext In m_extensions.ToArray()
     ext.CallAfterUserUpdate(userElapsed)
@@ -2542,14 +2636,14 @@ next4:
   End If
 
     ' The user asked to stop: let them free resources if they have overridden the destroy function
-    If Not Singleton.AtomActive Then
+    If Not m_atomActive Then
       If OnUserDestroy() Then
         ' User has permitted destroy, so exit and clean up
         ConsoleCaptureStdOut(False) ' standard output goes back to where it was
         Return False
       End If
       ' User denied destroy for some reason, so continue running
-      Singleton.AtomActive = True
+      SetActive(True)
     End If
     Return True
 
@@ -2844,8 +2938,9 @@ Public MustInherit Class PgeExtension
   ''' <param name="hook">True to be called around <c>OnUserCreate</c> and <c>OnUserUpdate</c> (olcPixelGameEngine 2.x's <c>PGEX(true)</c>). The engine must already exist, which it does for an extension made as a field of the program's engine class.</param>
   Protected Sub New(hook As Boolean)
     If hook Then
-      If Singleton.Pge Is Nothing Then Throw New InvalidOperationException("An extension that hooks the engine's frames must be made after the engine.")
-      Singleton.Pge.AddExtension(Me)
+      Dim engine = Singleton.CurrentPge()
+      If engine Is Nothing Then Throw New InvalidOperationException("An extension that hooks the engine's frames must be made after the engine.")
+      engine.AddExtension(Me)
     End If
   End Sub
 
@@ -2885,7 +2980,7 @@ Public MustInherit Class PgeExtension
   ''' <summary>The engine instance, set when the <see cref="PixelGameEngine"/> is constructed (1.24: the protected static <c>pge</c>).</summary>
   Protected Shared ReadOnly Property Pge As PixelGameEngine
     Get
-      Return Singleton.Pge
+      Return Singleton.CurrentPge()
     End Get
   End Property
 

@@ -187,7 +187,7 @@ Public Class Gfx2D
       While j < ey
         Dim ox, oy As Single
         transform.Backward(i, j, ox, oy)
-        Singleton.Pge.Draw(CInt(Fix(i)), CInt(Fix(j)), sprite.GetPixel(CInt(Fix(ox + 0.5F)), CInt(Fix(oy + 0.5F))))
+        Pge.Draw(CInt(Fix(i)), CInt(Fix(j)), sprite.GetPixel(CInt(Fix(ox + 0.5F)), CInt(Fix(oy + 0.5F))))
         j += 1.0F
       End While
       i += 1.0F

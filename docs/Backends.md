@@ -132,6 +132,10 @@ Implement these on the platform when the window system supports them; the engine
 | `ILockKeys` | The real state of Caps Lock and Num Lock |
 | `IWin32Window`, `IX11Window` | Native handles, for renderers that need them |
 
+### Running beside other engines
+
+A program can open more than one window by running more than one engine in the process, each a `PixelGameEngine` of its own on its own thread. A backend says whether it can take part: call `host.SetSupportsMultipleEngines(True)` from `ApplicationStartUp`. The default is no, as it always was. Say yes only when nothing the platform or the renderer uses is shared by the whole process (a window class that is replaced, one global graphics context, a static that "the current window" is read from) and you have tried several engines at once on it. The engine then reports the answer as `SupportsMultipleEngines()`, and an engine that is started while another runs is refused, with the next backend tried, unless both are on backends that said yes. The Windows backends (Direct3D 11, OpenGL 3.3, OpenGL 1.x, GDI) and the X11 ones (OpenGL 3.3, XRender) say yes; the browser does not.
+
 Renderers have optional interfaces too. `IDecalRenderer` lets one draw layers and decals itself (see [Decals](Decals.md)). `IManualRenderer` lets the program draw the frame itself, a step at a time (begin, viewport, layer, tasks, end), see [Decals](Decals.md#manual-rendering); the Direct3D 11, OpenGL 3.3 and OpenGL 1.x renderers have it, and `DisplayLayers` of each is built from the same pieces. `IHardware3DRenderer` marks a renderer that also draws 3D tasks (`DrawMesh3D` and the rest, see [Decals](Decals.md#hardware-3d)) with a depth buffer; without it the engine draws a frame that has 3D in software. The Direct3D 11, OpenGL 3.3 and fixed-function OpenGL renderers have it. `IGlHost` is for an OpenGL 3.3 renderer that lets an extension do some OpenGL of its own on the game's thread: it gives the address of a GL function, the GL texture that holds a decal's picture, and `RestoreState`, which puts back what the renderer relies on afterwards. `Gl33Renderer` has it; the `Shade` extension is built on it.
 
 ## Dropped files
