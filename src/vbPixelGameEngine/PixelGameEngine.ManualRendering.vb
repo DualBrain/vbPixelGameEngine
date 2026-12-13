@@ -65,7 +65,7 @@ Partial Public MustInherit Class PixelGameEngine
   ' At the end of a frame in which the program drew it: shows it. What the program left in the layers is dropped.
   Private Sub EndManualFrame()
     For Each layer In m_layers
-      layer.Tasks.Clear()
+      GPUTask.Recycle(layer.Tasks)
     Next
     CType(m_renderer, IManualRenderer).EndManualFrame()
     m_metrics.Frames += 1
@@ -138,6 +138,7 @@ Partial Public MustInherit Class PixelGameEngine
     CountTasks(chosen)
     CType(m_renderer, IManualRenderer).DrawTasks(chosen)
     l.Tasks.RemoveAll(Function(t) t.Is3D = is3D)
+    GPUTask.Recycle(chosen)
   End Sub
 
 #End Region

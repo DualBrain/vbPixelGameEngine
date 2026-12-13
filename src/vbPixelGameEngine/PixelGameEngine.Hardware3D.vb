@@ -35,9 +35,10 @@ Partial Public MustInherit Class PixelGameEngine
 
   Private Function NewTask3D(modelView As Single(), decal As Decal, layout As DecalStructure, mode As DecalMode, tint As Pixel) As GPUTask
     If modelView Is Nothing OrElse modelView.Length < 16 Then Throw New ArgumentException("A matrix is 16 numbers.", NameOf(modelView))
-    Return New GPUTask With {
-      .Decal = decal, .Layout = layout, .Mode = mode, .Tint = tint,
-      .ModelView = CType(modelView.Clone(), Single()), .Projection = m_projection3D, .Depth = DepthTest3D, .Cull = CullMode3D}
+    Dim task = GPUTask.Rent()
+    task.Decal = decal : task.Layout = layout : task.Mode = mode : task.Tint = tint
+    task.ModelView = CType(modelView.Clone(), Single()) : task.Projection = m_projection3D : task.Depth = DepthTest3D : task.Cull = CullMode3D
+    Return task
   End Function
 
   ''' <summary>

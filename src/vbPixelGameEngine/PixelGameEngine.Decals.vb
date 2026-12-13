@@ -106,7 +106,7 @@ Partial Public MustInherit Class PixelGameEngine
     If Not needed Then
       CountFrame(False)
       For Each layer In m_layers
-        layer.Tasks.Clear()
+        GPUTask.Recycle(layer.Tasks)
       Next
       m_renderer.DisplayFrame(m_defaultDrawTarget, view)
       Return
@@ -123,7 +123,7 @@ Partial Public MustInherit Class PixelGameEngine
     If hardware IsNot Nothing Then
       hardware.DisplayLayers(m_layers, view)
       For i = 0 To m_layers.Count - 1
-        m_layers(i).Tasks.Clear()
+        GPUTask.Recycle(m_layers(i).Tasks)
         If i > 0 Then m_layers(i).Update = False
       Next
       Return
@@ -162,7 +162,8 @@ Partial Public MustInherit Class PixelGameEngine
 
   ' Queues one piece of drawing: positions in pixels, texture coordinates already multiplied by w
   Private Sub Queue(decal As Decal, count As Integer, pos As IList(Of Vf2d), uv As IList(Of Vf2d), w As IList(Of Single), col As IList(Of Pixel), mode As DecalMode)
-    Dim task As New GPUTask With {.Decal = decal, .Mode = mode, .Layout = m_decalStructure}
+    Dim task = GPUTask.Rent()
+    task.Decal = decal : task.Mode = mode : task.Layout = m_decalStructure
     For i = 0 To count - 1
       Dim c = ToClip(pos(i))
       task.Vertices.Add(New GPUVertex(c.x, c.y, 0.0F, If(w Is Nothing, 1.0F, w(i)), uv(i).x, uv(i).y, col(i)))
@@ -176,7 +177,22 @@ Partial Public MustInherit Class PixelGameEngine
 
   ' A rectangle from the picture with corners (top left, bottom left, bottom right, top right) given in pixels
   Private Sub QueueQuad(decal As Decal, p As Vf2d(), uvTl As Vf2d, uvBr As Vf2d, tint As Pixel)
-    Queue(decal, 4, p, {uvTl, New Vf2d(uvTl.x, uvBr.y), uvBr, New Vf2d(uvBr.x, uvTl.y)}, Nothing, {tint, tint, tint, tint})
+    QueueQuad(decal, p(0), p(1), p(2), p(3), uvTl, uvBr, tint)
+  End Sub
+
+  ' The same, with the corners given one by one and the piece made without any arrays on the way
+  Private Sub QueueQuad(decal As Decal, p0 As Vf2d, p1 As Vf2d, p2 As Vf2d, p3 As Vf2d, uvTl As Vf2d, uvBr As Vf2d, tint As Pixel)
+    Dim task = GPUTask.Rent()
+    task.Decal = decal : task.Mode = m_decalMode : task.Layout = m_decalStructure
+    Dim c = ToClip(p0)
+    task.Vertices.Add(New GPUVertex(c.x, c.y, 0.0F, 1.0F, uvTl.x, uvTl.y, tint))
+    c = ToClip(p1)
+    task.Vertices.Add(New GPUVertex(c.x, c.y, 0.0F, 1.0F, uvTl.x, uvBr.y, tint))
+    c = ToClip(p2)
+    task.Vertices.Add(New GPUVertex(c.x, c.y, 0.0F, 1.0F, uvBr.x, uvBr.y, tint))
+    c = ToClip(p3)
+    task.Vertices.Add(New GPUVertex(c.x, c.y, 0.0F, 1.0F, uvBr.x, uvTl.y, tint))
+    m_layers(m_targetLayer).Tasks.Add(task)
   End Sub
 
   ''' <summary>Draws a whole decal with its top left corner at <paramref name="pos"/>.</summary>
@@ -190,7 +206,7 @@ Partial Public MustInherit Class PixelGameEngine
 
   Public Sub DrawDecal(pos As Vf2d, decal As Decal, scale As Vf2d, tint As Pixel)
     Dim size As New Vf2d(decal.Width * scale.x, decal.Height * scale.y)
-    QueueQuad(decal, {pos, New Vf2d(pos.x, pos.y + size.y), pos + size, New Vf2d(pos.x + size.x, pos.y)}, New Vf2d(0, 0), New Vf2d(1, 1), tint)
+    QueueQuad(decal, pos, New Vf2d(pos.x, pos.y + size.y), pos + size, New Vf2d(pos.x + size.x, pos.y), New Vf2d(0, 0), New Vf2d(1, 1), tint)
   End Sub
 
   ''' <summary>Draws a part of a decal: from <paramref name="sourcePos"/>, <paramref name="sourceSize"/> big (in the picture's pixels).</summary>
@@ -223,7 +239,8 @@ Partial Public MustInherit Class PixelGameEngine
     Dim e As New Vf2d(0.0001F, 0.0001F)
     Dim uvtl = (sourcePos + e) * decal.UVScale
     Dim uvbr = (sourcePos + sourceSize - e) * decal.UVScale
-    Dim task As New GPUTask With {.Decal = decal, .Mode = m_decalMode, .Layout = m_decalStructure}
+    Dim task = GPUTask.Rent()
+    task.Decal = decal : task.Mode = m_decalMode : task.Layout = m_decalStructure
     task.Vertices.Add(New GPUVertex(qx0, qy0, 0.0F, 1.0F, uvtl.x, uvtl.y, tint))
     task.Vertices.Add(New GPUVertex(qx0, qy1, 0.0F, 1.0F, uvtl.x, uvbr.y, tint))
     task.Vertices.Add(New GPUVertex(qx1, qy1, 0.0F, 1.0F, uvbr.x, uvbr.y, tint))
@@ -241,7 +258,7 @@ Partial Public MustInherit Class PixelGameEngine
     Dim e As New Vf2d(0.0001F, 0.0001F)
     Dim uvtl = (sourcePos + e) * decal.UVScale
     Dim uvbr = (sourcePos + sourceSize - e) * decal.UVScale
-    QueueQuad(decal, {pos, New Vf2d(pos.x, pos.y + size.y), pos + size, New Vf2d(pos.x + size.x, pos.y)}, uvtl, uvbr, tint)
+    QueueQuad(decal, pos, New Vf2d(pos.x, pos.y + size.y), pos + size, New Vf2d(pos.x + size.x, pos.y), uvtl, uvbr, tint)
   End Sub
 
   ''' <summary>Draws a shape of any number of corners (per <see cref="SetDecalStructure"/>), with a picture's texture coordinates (0 to 1) and a color for each corner. <paramref name="decal"/> may be Nothing for plain colors.</summary>
@@ -322,14 +339,15 @@ Partial Public MustInherit Class PixelGameEngine
   End Sub
 
   Private Sub QueueRotated(pos As Vf2d, decal As Decal, angle As Single, center As Vf2d, origin As Vf2d, size As Vf2d, scale As Vf2d, tint As Pixel, uvTl As Vf2d, uvBr As Vf2d)
-    Dim corners = {New Vf2d(0, 0), New Vf2d(0, size.y), New Vf2d(size.x, size.y), New Vf2d(size.x, 0)}
     Dim c = CSng(Math.Cos(angle)), s = CSng(Math.Sin(angle))
-    Dim p(3) As Vf2d
-    For i = 0 To 3
-      Dim q = (corners(i) - center) * scale
-      p(i) = pos + New Vf2d(q.x * c - q.y * s, q.x * s + q.y * c)
-    Next
-    QueueQuad(decal, p, uvTl, uvBr, tint)
+    Dim q0 = (New Vf2d(0, 0) - center) * scale
+    Dim q1 = (New Vf2d(0, size.y) - center) * scale
+    Dim q2 = (New Vf2d(size.x, size.y) - center) * scale
+    Dim q3 = (New Vf2d(size.x, 0) - center) * scale
+    QueueQuad(decal,
+              pos + New Vf2d(q0.x * c - q0.y * s, q0.x * s + q0.y * c), pos + New Vf2d(q1.x * c - q1.y * s, q1.x * s + q1.y * c),
+              pos + New Vf2d(q2.x * c - q2.y * s, q2.x * s + q2.y * c), pos + New Vf2d(q3.x * c - q3.y * s, q3.x * s + q3.y * c),
+              uvTl, uvBr, tint)
   End Sub
 
   ''' <summary>Fills a rectangle with a color, as a decal.</summary>

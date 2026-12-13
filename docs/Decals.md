@@ -6,7 +6,7 @@ Decals and layers work on every backend, in two ways. A renderer that can draw o
 
 To draw decals yourself in a renderer, implement `IDecalRenderer` (one method, `DisplayLayers`); the contract is in the remarks of `Platform/IDecalRenderer.vb`, and `BackendGl33` and `BackendD3d11` are the plain frame renderers the built-in ones grew from.
 
-Every decal call queues a `GPUTask` on the layer that is the draw target. At the end of the frame the layers are put together, the last one first and the canvas (layer 0) on top, each followed by its decals in the order they were drawn, and the result is shown. A program that never uses a decal or a layer costs nothing extra: the canvas is shown as it is.
+Every decal call queues a `GPUTask` on the layer that is the draw target. At the end of the frame the layers are put together, the last one first and the canvas (layer 0) on top, each followed by its decals in the order they were drawn, and the result is shown. A program that never uses a decal or a layer costs nothing extra: the canvas is shown as it is. The pieces the engine queues are kept when the frame is done with them and used again, so drawing a decal does not make garbage once a frame or two has run; a renderer must therefore not keep a `GPUTask` it was given beyond the call that gave it (copy what it needs). A task a program creates and adds to a layer itself is never reused.
 
 ```vb
 Dim badge As New Decal(New Sprite("badge.png"), filter:=True)

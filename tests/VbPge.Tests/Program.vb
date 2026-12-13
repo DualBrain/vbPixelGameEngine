@@ -44,6 +44,9 @@ Friend Module Program
     Console.WriteLine("== Draw metrics")
     DrawMetricsTests.Run()
 
+    Console.WriteLine("== Decal pieces reused")
+    DecalPoolingTests.Run()
+
     Console.WriteLine("== Engines running together")
     MultiEngineTests.Run()
 

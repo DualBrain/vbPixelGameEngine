@@ -82,6 +82,47 @@ Public NotInheritable Class GPUTask
       Return ModelView IsNot Nothing
     End Get
   End Property
+
+  ' Pieces the engine makes are kept when a frame is done with them and used again, so a program that draws thousands of decals a frame does
+  ' not make thousands of objects (and their vertex lists) for the garbage collector. A piece is only ever taken back from a layer by the
+  ' engine, and only one the engine made: one a program or a renderer made and put in a layer is left alone. Each thread has its own
+  ' stock, since an engine makes and finishes its pieces on its own thread.
+  <ThreadStatic> Private Shared t_stock As Stack(Of GPUTask)
+  Private m_pooled As Boolean
+  Private Const MaxStock As Integer = 16384
+  Private Const MaxKeptVertices As Integer = 256
+
+  ''' <summary>A blank piece for the engine to fill in: a kept one if there is one.</summary>
+  Friend Shared Function Rent() As GPUTask
+    Dim stock = t_stock
+    If stock IsNot Nothing AndAlso stock.Count > 0 Then Return stock.Pop()
+    Return New GPUTask With {.m_pooled = True}
+  End Function
+
+  ''' <summary>Takes back the pieces in a layer's list, which the frame is finished with, and empties the list.</summary>
+  Friend Shared Sub Recycle(tasks As List(Of GPUTask))
+    If tasks.Count > 0 Then
+      Dim stock = t_stock
+      If stock Is Nothing Then
+        stock = New Stack(Of GPUTask)
+        t_stock = stock
+      End If
+      For Each task In tasks
+        If Not task.m_pooled OrElse stock.Count >= MaxStock OrElse task.Vertices.Capacity > MaxKeptVertices Then Continue For
+        task.Vertices.Clear()
+        task.Decal = Nothing
+        task.Layout = DecalStructure.Fan
+        task.Mode = DecalMode.Normal
+        task.Tint = Presets.White
+        task.ModelView = Nothing
+        task.Projection = Nothing
+        task.Depth = False
+        task.Cull = CullMode.None
+        stock.Push(task)
+      Next
+    End If
+    tasks.Clear()
+  End Sub
 End Class
 
 ''' <summary>

@@ -15,13 +15,13 @@ Friend Module DecalRasterizer
     For i = layers.Count - 1 To 0 Step -1
       Dim layer = layers(i)
       If i > 0 AndAlso Not layer.Show Then
-        layer.Tasks.Clear()
+        GPUTask.Recycle(layer.Tasks)
         Continue For
       End If
 
       If layer.Hook IsNot Nothing Then
         layer.Hook()
-        layer.Tasks.Clear()
+        GPUTask.Recycle(layer.Tasks)
         Continue For
       End If
 
@@ -29,7 +29,7 @@ Friend Module DecalRasterizer
       For Each task In layer.Tasks
         DrawTask(dest, task)
       Next
-      layer.Tasks.Clear()
+      GPUTask.Recycle(layer.Tasks)
     Next
   End Sub
 
@@ -75,6 +75,8 @@ Friend Module DecalRasterizer
     Public X(), Y() As Single
   End Class
 
+  <ThreadStatic> Private t_context As Context
+
   Friend Sub DrawTask(dest As Sprite, task As GPUTask)
     Dim n = task.Vertices.Count
     If n = 0 Then Return
@@ -83,8 +85,16 @@ Friend Module DecalRasterizer
       Return
     End If
 
-    Dim c As New Context With {.Data = dest.GetData(), .Width = dest.Width, .Height = dest.Height, .Task = task, .Mode = task.Mode, .Tint = task.Tint}
-    ReDim c.X(n - 1) : ReDim c.Y(n - 1)
+    ' One working set a thread keeps and refills for each piece, so drawing a piece makes nothing for the garbage collector
+    Dim c = t_context
+    If c Is Nothing Then
+      c = New Context
+      t_context = c
+    End If
+    c.Data = dest.GetData() : c.Width = dest.Width : c.Height = dest.Height : c.Task = task : c.Mode = task.Mode : c.Tint = task.Tint
+    If c.X Is Nothing OrElse c.X.Length < n Then
+      ReDim c.X(n - 1) : ReDim c.Y(n - 1)
+    End If
     For i = 0 To n - 1
       Dim v = task.Vertices(i)
       c.X(i) = (v.X + 1.0F) * 0.5F * c.Width
