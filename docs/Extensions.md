@@ -370,6 +370,18 @@ Dim screenPos = camera.WorldToScreen(worldPos)
 
 Differences from the original: the target is a value you set each frame (`SetTarget(position)`) or a function the camera asks (`SetTarget(Function() player.Position)`), where the original keeps a pointer to your variable. `ScreenSize` (16 by 15 by default) is settable, where the original fixes it. The two screen modes snap the view to a grid of that size, so set it to the size of the view (a view of 320 by 200 wants a `ScreenSize` of 320 by 200); with a view that is not the size of a screen the view jumps by a screen's size each time the target crosses a cell edge. `Update` is `Overridable`, as it is `virtual` there. `LazyFollow` and `SlideScreens` cover at most the whole distance in one frame, so a very long frame (a rate times the elapsed time above 1) puts the camera on the target instead of overshooting it and swinging back and forth.
 
+### TrueType
+Draws text in a TrueType (`.ttf`) font. `TrueTypeFont.Load(path, pixelSize)` returns a `Font`; set the engine's `Font` to it and every text call uses it, on the canvas and as decals. Characters are drawn the first time they are used, so any character in the file works, with smooth edges.
+
+```vb
+Imports VbPixelGameEngine.TrueType
+
+Font = TrueTypeFont.Load("C:\Windows\Fonts\arial.ttf", 20)
+DrawStringProp(10, 10, "Hello, " & ChrW(&H3A9), Presets.White)
+```
+
+`FontCatalog.Scan()` lists the installed fonts (`Family`, `Style`, `Path`); `TrueTypeFont.MeasureWidth`, `Ascent`, `Descent` and `IndexAtX` are for programs that lay out their own text. Use the proportional calls (`DrawStringProp`). Not supported: `.otf` with CFF outlines, collections, hinting and kerning. See [Fonts](Fonts.md).
+
 ### GameMode
 A small base class for the parts of a game: a title screen, the game, a pause menu, game over (after the one in olcPixelGameEngine 3, where it is called `Mode`). `GameMode(Of TData, TState)` knows the data every mode shares (`Data`, usually a class holding the engine and what the parts pass to each other) and its own state (`State`, usually an enum). `OnUpdate(elapsedTime)` does a frame of the mode's work and returns the state the game should be in next: `Stay()` for its own, another to switch. `OnCreate` (once, when every mode has been made), `OnEnterMode(previous)` and `OnExitMode(next)` are there to override.
 
