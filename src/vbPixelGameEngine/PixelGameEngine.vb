@@ -231,12 +231,9 @@ Partial Public MustInherit Class PixelGameEngine
   Private m_mouseButtons As Byte = 5
   Private m_defaultAlpha As Byte = &HFF
   Private m_defaultPixel As Integer = m_defaultAlpha << 24
-  Private m_tabSizeInSpaces As Byte = 4
   Private Const OLC_MAX_VERTS = 128
 
-  Private m_fontSprite As Sprite
-  Private m_spacing(95) As Byte
-  Private m_fontSpacing(95) As Vi2d
+  Private m_font As Font
   Private m_KeyboardMap As Dictionary(Of Key, String())
 
   ' Each engine has its own running flag, so that engines in one process (one per window) do not stop one another
@@ -851,9 +848,34 @@ Partial Public MustInherit Class PixelGameEngine
     Return New Vi2d(m_windowWidth, m_windowHeight)
   End Function
 
-  ''' <summary>The sprite that holds the built in font (128 by 48, white on black: a character's pixels are the ones with a red value above 0). Change it and the text changes with it.</summary>
+  ''' <summary>The font text is drawn in by <see cref="DrawString(Vi2d, String)"/>, <see cref="DrawStringProp(Vi2d, String)"/> and the decal text calls. It starts as the engine's own 8x8 font; <c>Font.Cga()</c>, <c>Font.Ega()</c> and <c>Font.Vga()</c> make the DOS fonts.</summary>
+  Public Property Font As Font
+    Get
+      Return m_font
+    End Get
+    Set(value As Font)
+      If value Is Nothing Then Throw New ArgumentNullException(NameOf(value))
+      m_font = value
+    End Set
+  End Property
+
+  ''' <summary>How many characters of the current font's width fit across the screen.</summary>
+  Public ReadOnly Property TextColumns As Integer
+    Get
+      Return m_screenWidth \ m_font.CellWidth
+    End Get
+  End Property
+
+  ''' <summary>How many lines of the current font fit down the screen.</summary>
+  Public ReadOnly Property TextRows As Integer
+    Get
+      Return m_screenHeight \ m_font.LineHeight
+    End Get
+  End Property
+
+  ''' <summary>The sprite that holds the current font's glyphs (the built in font: 128 by 48, white on black: a character's pixels are the ones with a red value above 0). Change it and the text changes with it.</summary>
   Public Function GetFontSprite() As Sprite
-    Return m_fontSprite
+    Return m_font.Atlas
   End Function
 
   ''' <summary>
@@ -1703,28 +1725,50 @@ next4:
 
   End Sub
 
-  ' Where a character is in the built in font (its sheet holds the characters from the space to ~, 96 of them), or -1 if it is not there
-  Private Shared Function GlyphIndex(c As Char) As Integer
-    Dim code = AscW(c) - 32
-    Return If(code >= 0 AndAlso code < 96, code, -1)
+  ' Draws the part of a glyph that shows: the given columns of its rectangle, each pixel scale times as big, from the pen position (x, y)
+  Private Sub DrawGlyphPixels(x As Integer, y As Integer, glyph As Glyph, firstColumn As Integer, columns As Integer, col As Pixel, scale As Integer)
+    Dim atlas = m_font.Atlas
+    For i = 0 To columns - 1
+      For j = 0 To glyph.SourceHeight - 1
+        If Font.IsInk(atlas.GetPixel(glyph.SourceX + firstColumn + i, glyph.SourceY + j)) Then
+          If scale > 1 Then
+            For iIs = 0 To scale - 1
+              For js = 0 To scale - 1
+                Draw(x + (glyph.OffsetX + i) * scale + iIs, y + (glyph.OffsetY + j) * scale + js, col)
+              Next
+            Next
+          Else
+            Draw(x + glyph.OffsetX + i, y + glyph.OffsetY + j, col)
+          End If
+        End If
+      Next
+    Next
+  End Sub
+
+  ' The glyph for a character in proportional text: a character the font does not have is shown as a space
+  Private Function ProportionalGlyph(c As Char) As Glyph
+    Dim glyph As Glyph
+    If Not m_font.TryGetGlyph(m_font.CodeOf(c), glyph) Then m_font.TryGetGlyph(32, glyph)
+    Return glyph
   End Function
 
   Public Function GetTextSize(text As String) As Vi2d
-    Dim size = New Vi2d(0, 1)
-    Dim pos = New Vi2d(0, 1)
+    Dim width = 0
+    Dim x = 0
+    Dim lines = 1
     For Each c In text
       If c = vbLf Then
-        pos.y += 1
-        pos.x = 0
+        lines += 1
+        x = 0
       ElseIf c = vbTab Then
-        pos.x += m_tabSizeInSpaces
+        x += m_font.TabWidth * m_font.CellWidth
       Else
-        pos.x += 1
+        Dim glyph As Glyph
+        x += If(m_font.TryGetGlyph(m_font.CodeOf(c), glyph), glyph.MonoAdvance, m_font.CellWidth)
       End If
-      size.x = Math.Max(size.x, pos.x)
-      size.y = Math.Max(size.y, pos.y)
+      width = Math.Max(width, x)
     Next
-    Return size * 8
+    Return New Vi2d(width, lines * m_font.LineHeight)
   End Function
 
   Public Sub DrawString(pos As Vi2d, text As String)
@@ -1765,38 +1809,18 @@ next4:
     For Each c In text
       If c = vbLf Then
         sx = 0
-        sy += 8 * scale
+        sy += m_font.LineHeight * scale
       ElseIf c = vbTab Then
-        sx += 8 * m_tabSizeInSpaces * scale
-      ElseIf GlyphIndex(c) < 0 Then
-        ' Not a character of the built in font: nothing is drawn, but it takes the room of one
-        sx += 8 * scale
+        sx += m_font.CellWidth * m_font.TabWidth * scale
       Else
-        Dim glyph = GlyphIndex(c)
-        Dim ox = glyph Mod 16
-        Dim oy = glyph \ 16
-        If scale > 1 Then
-          For i = 0 To 7
-            For j = 0 To 7
-              If m_fontSprite.GetPixel(i + ox * 8, j + oy * 8).R > 0 Then
-                For iIs = 0 To scale - 1
-                  For js = 0 To scale - 1
-                    Draw(x + sx + (i * scale) + iIs, y + sy + (j * scale) + js, col)
-                  Next
-                Next
-              End If
-            Next
-          Next
+        Dim glyph As Glyph
+        If m_font.TryGetGlyph(m_font.CodeOf(c), glyph) Then
+          DrawGlyphPixels(x + sx, y + sy, glyph, 0, glyph.SourceWidth, col, scale)
+          sx += glyph.MonoAdvance * scale
         Else
-          For i = 0 To 7
-            For j = 0 To 7
-              If m_fontSprite.GetPixel(i + ox * 8, j + oy * 8).R > 0 Then
-                Draw(x + sx + i, y + sy + j, col)
-              End If
-            Next
-          Next
+          ' Not a character of the font: nothing is drawn, but it takes the room of one
+          sx += m_font.CellWidth * scale
         End If
-        sx += 8 * scale
       End If
 
     Next
@@ -1806,22 +1830,21 @@ next4:
   End Sub
 
   Public Function GetTextSizeProp(text As String) As Vi2d
-    Dim size = New Vi2d(0, 1)
-    Dim pos = New Vi2d(0, 1)
+    Dim width = 0
+    Dim x = 0
+    Dim lines = 1
     For Each c In text
       If c = vbLf Then
-        pos.y += 1
-        pos.x = 0
+        lines += 1
+        x = 0
       ElseIf c = vbTab Then
-        pos.x += m_tabSizeInSpaces * 8
+        x += m_font.TabWidth * m_font.CellWidth
       Else
-        pos.x += m_fontSpacing(Math.Max(0, GlyphIndex(c))).y
+        x += ProportionalGlyph(c).PropAdvance
       End If
-      size.x = Math.Max(size.x, pos.x)
-      size.y = Math.Max(size.y, pos.y)
+      width = Math.Max(width, x)
     Next
-    size.y *= 8
-    Return size
+    Return New Vi2d(width, lines * m_font.LineHeight)
   End Function
 
   Public Sub DrawStringProp(pos As Vi2d, text As String)
@@ -1850,35 +1873,13 @@ next4:
     For Each c In text
       If c = vbLf Then
         sx = 0
-        sy += 8 * scale
+        sy += m_font.LineHeight * scale
       ElseIf c = vbTab Then
-        sx += 8 * m_tabSizeInSpaces * scale
+        sx += m_font.CellWidth * m_font.TabWidth * scale
       Else
-        Dim ch = Math.Max(0, GlyphIndex(c))    ' not a character of the font: a space
-        Dim ox = ch Mod 16
-        Dim oy = ch \ 16
-        If scale > 1 Then
-          For i = 0 To m_fontSpacing(ch).y - 1 '7
-            For j = 0 To 7
-              If m_fontSprite.GetPixel(i + ox * 8 + m_fontSpacing(ch).x, j + oy * 8).R > 0 Then
-                For iIs = 0 To scale - 1
-                  For js = 0 To scale - 1
-                    Draw(x + sx + (i * scale) + iIs, y + sy + (j * scale) + js, col)
-                  Next
-                Next
-              End If
-            Next
-          Next
-        Else
-          For i = 0 To m_fontSpacing(ch).y - 1 '7
-            For j = 0 To 7
-              If m_fontSprite.GetPixel(i + ox * 8 + m_fontSpacing(ch).x, j + oy * 8).R > 0 Then
-                Draw(x + sx + i, y + sy + j, col)
-              End If
-            Next
-          Next
-        End If
-        sx += m_fontSpacing(ch).y * scale
+        Dim glyph = ProportionalGlyph(c)
+        DrawGlyphPixels(x + sx, y + sy, glyph, glyph.Leading, glyph.PropWidth, col, scale)
+        sx += glyph.PropAdvance * scale
       End If
 
     Next
@@ -2714,58 +2715,7 @@ next4:
 
   Private Sub Pge_ConstructFontSheet()
 
-    Dim data As String = ""
-    data &= "?Q`0001oOch0o01o@F40o0<AGD4090LAGD<090@A7ch0?00O7Q`0600>00000000"
-    data &= "O000000nOT0063Qo4d8>?7a14Gno94AA4gno94AaOT0>o3`oO400o7QN00000400"
-    data &= "Of80001oOg<7O7moBGT7O7lABET024@aBEd714AiOdl717a_=TH013Q>00000000"
-    data &= "720D000V?V5oB3Q_HdUoE7a9@DdDE4A9@DmoE4A;Hg]oM4Aj8S4D84@`00000000"
-    data &= "OaPT1000Oa`^13P1@AI[?g`1@A=[OdAoHgljA4Ao?WlBA7l1710007l100000000"
-    data &= "ObM6000oOfMV?3QoBDD`O7a0BDDH@5A0BDD<@5A0BGeVO5ao@CQR?5Po00000000"
-    data &= "Oc``000?Ogij70PO2D]??0Ph2DUM@7i`2DTg@7lh2GUj?0TO0C1870T?00000000"
-    data &= "70<4001o?P<7?1QoHg43O;`h@GT0@:@LB@d0>:@hN@L0@?aoN@<0O7ao0000?000"
-    data &= "OcH0001SOglLA7mg24TnK7ln24US>0PL24U140PnOgl0>7QgOcH0K71S0000A000"
-    data &= "00H00000@Dm1S007@DUSg00?OdTnH7YhOfTL<7Yh@Cl0700?@Ah0300700000000"
-    data &= "<008001QL00ZA41a@6HnI<1i@FHLM81M@@0LG81?O`0nC?Y7?`0ZA7Y300080000"
-    data &= "O`082000Oh0827mo6>Hn?Wmo?6HnMb11MP08@C11H`08@FP0@@0004@000000000"
-    data &= "00P00001Oab00003OcKP0006@6=PMgl<@440MglH@000000`@000001P00000000"
-    data &= "Ob@8@@00Ob@8@Ga13R@8Mga172@8?PAo3R@827QoOb@820@0O`0007`0000007P0"
-    data &= "O`000P08Od400g`<3V=P0G`673IP0`@3>1`00P@6O`P00g`<O`000GP800000000"
-    data &= "?P9PL020O`<`N3R0@E4HC7b0@ET<ATB0@@l6C4B0O`H3N7b0?P01L3R000000020"
-
-    m_fontSprite = New Sprite(128, 48)
-
-    Dim px = 0, py = 0
-    For b = 0 To 1023 Step 4
-
-      Dim sym1 = AscW(data(b + 0)) - 48
-      Dim sym2 = AscW(data(b + 1)) - 48
-      Dim sym3 = AscW(data(b + 2)) - 48
-      Dim sym4 = AscW(data(b + 3)) - 48
-      Dim r = sym1 << 18 Or sym2 << 12 Or sym3 << 6 Or sym4
-
-      For i = 0 To 23
-        Dim k = If((r And (1 << i)) <> 0, 255, 0)
-        m_fontSprite.SetPixel(px, py, New Pixel(k, k, k, k))
-        If Interlocked.Increment(py) = 48 Then
-          px += 1 : py = 0
-        End If
-      Next
-
-    Next
-
-    m_spacing = {
-      &H3, &H25, &H16, &H8, &H7, &H8, &H8, &H4, &H15, &H15, &H8, &H7, &H15, &H7, &H24, &H8,
-      &H8, &H17, &H8, &H8, &H8, &H8, &H8, &H8, &H8, &H8, &H24, &H15, &H6, &H7, &H16, &H17,
-      &H8, &H8, &H8, &H8, &H8, &H8, &H8, &H8, &H8, &H17, &H8, &H8, &H17, &H8, &H8, &H8,
-      &H8, &H8, &H8, &H8, &H17, &H8, &H8, &H8, &H8, &H17, &H8, &H15, &H8, &H15, &H8, &H8,
-      &H24, &H18, &H17, &H17, &H17, &H17, &H17, &H17, &H17, &H33, &H17, &H17, &H33, &H18, &H17, &H17,
-      &H17, &H17, &H17, &H17, &H7, &H17, &H17, &H18, &H18, &H17, &H17, &H7, &H33, &H7, &H8, &H0}
-
-    Dim offset = 0
-    For Each c In m_spacing
-      m_fontSpacing(offset) = New Vi2d(c >> 4, c And 15)
-      offset += 1
-    Next
+    m_font = Font.Builtin()
 
     ' What each key types: plain, with shift, with ctrl, with alt. The names starting with an underscore are text entry's editing keys (as in 2.x)
     m_KeyboardMap = New Dictionary(Of Key, String()) From {

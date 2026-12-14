@@ -62,7 +62,8 @@ We stay on the 1.24 / 2.x API: v3 is not backward compatible (its own README say
 **Capabilities**
 - [ ] **World transform.** An affine transform with a push/pop stack and a cached inverse, applied to every draw call and to mouse-to-world (v3: `WorldScale`, `WorldOffset`, `WorldRotate`, `SetWorldTransform`). Relates to `Gfx2D.Transform2D` and `TransformedView`.
 - [ ] **Image regions.** A source rectangle as four corners, so flip, mirror and rotate are one type for decals and sprites; could also be the frame type for `Animate2D` (keep the current `Frame`).
-- [ ] **Custom fonts.** A font as an atlas image plus a glyph table (proportional and monospace sizes, leading space, tab width, line height), for decals and for the canvas. Avoid v3's defects: signed `char` indexing and a dropped leading space in proportional mode.
+- [x] **Multi-window.** Done another way than v3's (which is half commented out): several `PixelGameEngine` objects in one process, each on its own thread with its own window. A backend says whether it can take part with `SetSupportsMultipleEngines(True)`; the Windows and X11 platforms do, and an engine started while another runs on a backend that cannot is refused and the next backend tried. Sample `MultiWindowDemo`; see `docs/Backends.md`.
+- [ ] **Custom fonts.** A font as an atlas image plus a glyph table (proportional and monospace sizes, leading space, tab width, line height), for decals and for the canvas. Design in `docs/FontDesign.md` (core `Font` type with 256 glyphs, CGA/EGA/VGA presets, TrueType as an extension that fills the same type). Our `GlyphIndex` is already unsigned, and cropping the leading columns in proportional mode is what 2.x does, so both of v3's defects are non-issues for the built-in font.
 - [ ] **Per-image options.** Filtered, clamp (and MSAA where a backend supports it, ignored by the software path).
 - [ ] **Pen and touch.** Multi-touch with pressure, tilt and orientation, from `WM_POINTER` on Windows; a fixed slot array (v3 allocates per frame); a press and release inside one frame still seen.
 - [ ] **One options struct.** A `PGEConfig`-style object for window and renderer options (vsync, resizable, borderless, clear color, MSAA), with the existing `Construct` overloads kept as thin wrappers.
@@ -72,7 +73,7 @@ We stay on the 1.24 / 2.x API: v3 is not backward compatible (its own README say
 
 **Looked at and not planned**
 - User shaders and MSAA render targets as a core feature (large, GL only; the `Shaders` extension already covers shaders).
-- Multi-window (v3's is half commented out), the v3 miniaudio extension (needs a native library; our own mixer covers it), v3 splash screen (empty upstream), `polyform.h` (empty stub), and the v3 hardware 3D utility (superseded in v3 by engine calls we already match with `HW3D`).
+- The v3 miniaudio extension (needs a native library; our own mixer covers it), v3 splash screen (empty upstream), `polyform.h` (empty stub), and the v3 hardware 3D utility (superseded in v3 by engine calls we already match with `HW3D`).
 - The v3 `Container`, `DataFile`, `Hardware3D` and `Palette` utilities were not carried into v3; ours stay as they are.
 
 ## Skipped on purpose

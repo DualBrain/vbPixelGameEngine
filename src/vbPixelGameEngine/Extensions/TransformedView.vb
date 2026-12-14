@@ -398,16 +398,20 @@ Public Class TransformedView
     Dim mode = Pge.GetPixelMode
     Dim modeFunction = Pge.PixelModeFunction
     Pge.SetPixelMode(Function(x As Integer, y As Integer, source As Pixel, dest As Pixel) If(source.R > 1, col, dest))
-    Dim font = Pge.GetFontSprite()
+    Dim font = Pge.Font
+    Dim atlas = font.Atlas
 
     For Each c In text
       If c = ControlChars.Lf Then
-        offset = New Vf2d(0.0F, offset.y + 8.0F * m_recipPixel.y * scale.y)
+        offset = New Vf2d(0.0F, offset.y + font.LineHeight * m_recipPixel.y * scale.y)
       Else
-        Dim ox = ((AscW(c) - 32) Mod 16) * 8
-        Dim oy = ((AscW(c) - 32) \ 16) * 8
-        DrawPartialSprite(pos + offset, font, New Vi2d(ox, oy), New Vi2d(8, 8), scale)
-        offset = New Vf2d(offset.x + 8.0F * m_recipPixel.x * scale.x, offset.y)
+        Dim glyph As Glyph
+        If font.TryGetGlyph(font.CodeOf(c), glyph) Then
+          DrawPartialSprite(pos + offset, atlas, New Vi2d(glyph.SourceX, glyph.SourceY), New Vi2d(glyph.SourceWidth, glyph.SourceHeight), scale)
+          offset = New Vf2d(offset.x + glyph.MonoAdvance * m_recipPixel.x * scale.x, offset.y)
+        Else
+          offset = New Vf2d(offset.x + font.CellWidth * m_recipPixel.x * scale.x, offset.y)
+        End If
       End If
     Next
     If mode = Pixel.Mode.Custom Then Pge.SetPixelMode(modeFunction) Else Pge.SetPixelMode(mode)

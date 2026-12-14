@@ -142,7 +142,6 @@ Partial Public MustInherit Class PixelGameEngine
 
   Private m_decalMode As DecalMode = DecalMode.Normal
   Private m_decalStructure As DecalStructure = DecalStructure.Fan
-  Private m_fontDecal As Decal
 
   ''' <summary>How the decals drawn from now on are blended.</summary>
   Public Sub SetDecalMode(mode As DecalMode)
@@ -537,20 +536,6 @@ Partial Public MustInherit Class PixelGameEngine
     End Select
   End Sub
 
-  ' The built in font as a decal: white where the font has a pixel, clear elsewhere
-  Private Function FontDecal() As Decal
-    If m_fontDecal Is Nothing Then
-      Dim sprite As New Sprite(m_fontSprite.Width, m_fontSprite.Height)
-      For y = 0 To sprite.Height - 1
-        For x = 0 To sprite.Width - 1
-          sprite.SetPixel(x, y, If(m_fontSprite.GetPixel(x, y).R > 0, New Pixel(255, 255, 255, 255), New Pixel(255, 255, 255, 0)))
-        Next
-      Next
-      m_fontDecal = New Decal(sprite)
-    End If
-    Return m_fontDecal
-  End Function
-
   ''' <summary>Draws text as decals (so it can be scaled by any amount, also less than 1). Handles new lines and tabs.</summary>
   Public Sub DrawStringDecal(pos As Vf2d, text As String)
     DrawStringDecal(pos, text, Presets.White, New Vf2d(1, 1))
@@ -578,22 +563,25 @@ Partial Public MustInherit Class PixelGameEngine
   End Sub
 
   Private Sub DrawGlyphs(pos As Vf2d, text As String, col As Pixel, scale As Vf2d, proportional As Boolean)
-    Dim decal = FontDecal()
+    Dim decal = m_font.GetDecal()
     Dim spos As New Vf2d(0, 0)
     For Each ch In text
       If ch = vbLf Then
-        spos = New Vf2d(0, spos.y + 8.0F * scale.y)
+        spos = New Vf2d(0, spos.y + m_font.LineHeight * scale.y)
       ElseIf ch = vbTab Then
-        spos = New Vf2d(spos.x + 8.0F * m_tabSizeInSpaces * scale.x, spos.y)
-      ElseIf ch >= " "c AndAlso ch < ChrW(128) Then
-        Dim index = AscW(ch) - 32
-        Dim ox = index Mod 16, oy = index \ 16
-        If proportional Then
-          DrawPartialDecal(pos + spos, decal, New Vf2d(ox * 8.0F + m_fontSpacing(index).x, oy * 8.0F), New Vf2d(m_fontSpacing(index).y, 8.0F), scale, col)
-          spos = New Vf2d(spos.x + m_fontSpacing(index).y * scale.x, spos.y)
-        Else
-          DrawPartialDecal(pos + spos, decal, New Vf2d(ox * 8.0F, oy * 8.0F), New Vf2d(8.0F, 8.0F), scale, col)
-          spos = New Vf2d(spos.x + 8.0F * scale.x, spos.y)
+        spos = New Vf2d(spos.x + m_font.CellWidth * m_font.TabWidth * scale.x, spos.y)
+      Else
+        Dim glyph As Glyph
+        If m_font.TryGetGlyph(m_font.CodeOf(ch), glyph) Then
+          Dim at = pos + spos
+          If glyph.OffsetX <> 0 OrElse glyph.OffsetY <> 0 Then at += New Vf2d(glyph.OffsetX * scale.x, glyph.OffsetY * scale.y)
+          If proportional Then
+            DrawPartialDecal(at, decal, New Vf2d(glyph.SourceX + glyph.Leading, glyph.SourceY), New Vf2d(glyph.PropWidth, glyph.SourceHeight), scale, col)
+            spos = New Vf2d(spos.x + glyph.PropAdvance * scale.x, spos.y)
+          Else
+            DrawPartialDecal(at, decal, New Vf2d(glyph.SourceX, glyph.SourceY), New Vf2d(glyph.SourceWidth, glyph.SourceHeight), scale, col)
+            spos = New Vf2d(spos.x + glyph.MonoAdvance * scale.x, spos.y)
+          End If
         End If
       End If
     Next
@@ -633,22 +621,25 @@ Partial Public MustInherit Class PixelGameEngine
   End Sub
 
   Private Sub DrawRotatedGlyphs(pos As Vf2d, text As String, angle As Single, center As Vf2d, col As Pixel, scale As Vf2d, proportional As Boolean)
-    Dim decal = FontDecal()
+    Dim decal = m_font.GetDecal()
     Dim spos = center
     For Each ch In text
       If ch = vbLf Then
-        spos = New Vf2d(center.x, spos.y - 8.0F)
+        spos = New Vf2d(center.x, spos.y - m_font.LineHeight)
       ElseIf ch = vbTab Then
-        spos = New Vf2d(spos.x + 8.0F * m_tabSizeInSpaces * scale.x, spos.y)
-      ElseIf ch >= " "c AndAlso ch < ChrW(128) Then
-        Dim index = AscW(ch) - 32
-        Dim ox = index Mod 16, oy = index \ 16
-        If proportional Then
-          DrawPartialRotatedDecal(pos, decal, angle, spos, New Vf2d(ox * 8.0F + m_fontSpacing(index).x, oy * 8.0F), New Vf2d(m_fontSpacing(index).y, 8.0F), scale, col)
-          spos = New Vf2d(spos.x - m_fontSpacing(index).y, spos.y)
-        Else
-          DrawPartialRotatedDecal(pos, decal, angle, spos, New Vf2d(ox * 8.0F, oy * 8.0F), New Vf2d(8.0F, 8.0F), scale, col)
-          spos = New Vf2d(spos.x - 8.0F, spos.y)
+        spos = New Vf2d(spos.x + m_font.CellWidth * m_font.TabWidth * scale.x, spos.y)
+      Else
+        Dim glyph As Glyph
+        If m_font.TryGetGlyph(m_font.CodeOf(ch), glyph) Then
+          Dim pivot = spos
+          If glyph.OffsetX <> 0 OrElse glyph.OffsetY <> 0 Then pivot -= New Vf2d(glyph.OffsetX, glyph.OffsetY)
+          If proportional Then
+            DrawPartialRotatedDecal(pos, decal, angle, pivot, New Vf2d(glyph.SourceX + glyph.Leading, glyph.SourceY), New Vf2d(glyph.PropWidth, glyph.SourceHeight), scale, col)
+            spos = New Vf2d(spos.x - glyph.PropAdvance, spos.y)
+          Else
+            DrawPartialRotatedDecal(pos, decal, angle, pivot, New Vf2d(glyph.SourceX, glyph.SourceY), New Vf2d(glyph.SourceWidth, glyph.SourceHeight), scale, col)
+            spos = New Vf2d(spos.x - glyph.MonoAdvance, spos.y)
+          End If
         End If
       End If
     Next
