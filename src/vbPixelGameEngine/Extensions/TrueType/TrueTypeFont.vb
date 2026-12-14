@@ -51,11 +51,43 @@ Namespace Global.VbPixelGameEngine.TrueType
       Return text.Length
     End Function
 
+    ''' <summary>The width in pixels of <paramref name="length"/> characters of <paramref name="text"/> from <paramref name="start"/>, drawn proportionally in <paramref name="font"/> (no line breaks).</summary>
+    Public Shared Function MeasureWidth(font As Font, text As String, start As Integer, length As Integer) As Integer
+      Dim width = 0
+      For i = start To start + length - 1
+        Dim glyph As Glyph
+        If Not font.TryGetGlyph(font.CodeOf(text(i)), glyph) Then font.TryGetGlyph(32, glyph)
+        width += glyph.PropAdvance
+      Next
+      Return width
+    End Function
+
+    ''' <summary>Pixels from the top of a line to the baseline in a font made by <see cref="Load(String, Integer, Double)"/>.</summary>
+    Public Shared Function Ascent(font As Font) As Integer
+      Return Maker(font).Ascent
+    End Function
+
+    ''' <summary>Pixels from the baseline to the bottom of a line (without the font's line gap) in a font made by <see cref="Load(String, Integer, Double)"/>.</summary>
+    Public Shared Function Descent(font As Font) As Integer
+      Return Maker(font).Descent
+    End Function
+
+    Private Shared Function Maker(font As Font) As GlyphMaker
+      Dim made = TryCast(font.GlyphSource, GlyphMaker)
+      If made Is Nothing Then Throw New ArgumentException("The font was not made by TrueTypeFont.Load.", NameOf(font))
+      Return made
+    End Function
+
     Private Shared Function Create(fontData As Byte(), pixelSize As Integer, gamma As Double, name As String) As Font
       If pixelSize < 4 OrElse pixelSize > 200 Then Throw New ArgumentOutOfRangeException(NameOf(pixelSize), "The pixel size must be from 4 to 200.")
       Dim source As New GlyphMaker(New TrueTypeFile(fontData), pixelSize, gamma)
 
-      Dim atlas As New Sprite(512, 512)
+      ' room for a few dozen glyphs to start with; the atlas grows when it is full
+      Dim side = 128
+      Do While side < pixelSize * 8 AndAlso side < 512
+        side *= 2
+      Loop
+      Dim atlas As New Sprite(side, side)
       Dim clear As New Pixel(0, 0, 0, 0)
       For y = 0 To atlas.Height - 1
         For x = 0 To atlas.Width - 1
@@ -80,6 +112,8 @@ Namespace Global.VbPixelGameEngine.TrueType
       Private ReadOnly m_ascent As Integer
 
       Friend ReadOnly LineHeight As Integer
+      Friend ReadOnly Ascent As Integer
+      Friend ReadOnly Descent As Integer
       Friend ReadOnly DigitWidth As Integer
 
       Friend Sub New(file As TrueTypeFile, pixelSize As Integer, gamma As Double)
@@ -87,8 +121,9 @@ Namespace Global.VbPixelGameEngine.TrueType
         m_gamma = gamma
         m_scale = pixelSize / CDbl(file.UnitsPerEm)
         m_ascent = CInt(Math.Round(file.Ascender * m_scale))
-        Dim descent = CInt(Math.Round(-file.Descender * m_scale))
-        LineHeight = m_ascent + descent + CInt(Math.Round(file.LineGap * m_scale))
+        Ascent = m_ascent
+        Descent = CInt(Math.Round(-file.Descender * m_scale))
+        LineHeight = Ascent + Descent + CInt(Math.Round(file.LineGap * m_scale))
         Dim zero = file.GlyphIndex(AscW("0"c))
         DigitWidth = If(zero = 0, pixelSize \ 2, CInt(Math.Round(file.Advance(zero) * m_scale)))
       End Sub

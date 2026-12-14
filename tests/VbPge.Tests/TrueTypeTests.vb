@@ -119,6 +119,62 @@ Friend Module TrueTypeTests
     Check("truetype: the size of proportional text is the sum of the advances and one line", size.x = expected AndAlso size.y = ttf.LineHeight)
     Check("truetype: IndexAtX finds the character under a pixel", TrueTypeFont.IndexAtX(ttf, "Hello", 0) = 0 AndAlso TrueTypeFont.IndexAtX(ttf, "Hello", 1000) = 5 AndAlso TrueTypeFont.IndexAtX(ttf, "Hello", expected \ 2) >= 2)
 
+    ' measuring, the baseline and clipping, as a toolkit that lays out its own text needs them
+    Dim w = TrueTypeFont.MeasureWidth(ttf, "Hello", 0, 5)
+    Check("truetype: MeasureWidth of a stretch of text is the sum of the advances", w = expected AndAlso TrueTypeFont.MeasureWidth(ttf, "Hello", 1, 2) < w AndAlso TrueTypeFont.MeasureWidth(ttf, "Hello", 2, 0) = 0)
+    Check("truetype: Ascent and Descent split the line", TrueTypeFont.Ascent(ttf) > 10 AndAlso TrueTypeFont.Descent(ttf) > 2 AndAlso TrueTypeFont.Ascent(ttf) + TrueTypeFont.Descent(ttf) <= ttf.LineHeight)
+    Dim notMade = False
+    Try
+      TrueTypeFont.Ascent(Font.Vga())
+    Catch ex As ArgumentException
+      notMade = True
+    End Try
+    Check("truetype: Ascent of a font that is not a TrueType font is refused", notMade)
+    Dim whole = RunHeadless(120, 40, Sub(g, n)
+                                       g.Clear(Presets.Black)
+                                       g.Font = ttf
+                                       g.DrawStringProp(5, 5, "Hello Hello", Presets.White, 1)
+                                     End Sub)
+    Dim cut = RunHeadless(120, 40, Sub(g, n)
+                                     g.Clear(Presets.Black)
+                                     g.Font = ttf
+                                     g.DrawStringProp(5, 5, "Hello Hello", Presets.White, 1, 20, 12, 60, 24)
+                                   End Sub)
+    Dim insideSame = True, outsideDark = True, anyInside = False
+    For y = 0 To 39
+      For x = 0 To 119
+        Dim inside = x >= 20 AndAlso x < 60 AndAlso y >= 12 AndAlso y < 24
+        If inside Then
+          If whole.GetPixel(x, y).R <> cut.GetPixel(x, y).R Then insideSame = False
+          If cut.GetPixel(x, y).R > 0 Then anyInside = True
+        ElseIf cut.GetPixel(x, y).R > 0 Then
+          outsideDark = False
+        End If
+      Next
+    Next
+    Check("truetype: a clip rectangle keeps the text inside it, pixel for pixel as it would have been", insideSame AndAlso outsideDark AndAlso anyInside)
+    Dim builtinCut = RunHeadless(64, 32, Sub(g, n)
+                                           g.Clear(Presets.Black)
+                                           g.DrawString(0, 0, "WWWW", Presets.White, 2, 6, 3, 20, 9)
+                                           g.DrawString(0, 16, "WWWW", Presets.White, 1)
+                                         End Sub)
+    Dim keepsRect = True, anyShown = False
+    For y = 0 To 15
+      For x = 0 To 63
+        Dim inside = x >= 6 AndAlso x < 20 AndAlso y >= 3 AndAlso y < 9
+        If builtinCut.GetPixel(x, y).R > 0 Then
+          If inside Then anyShown = True Else keepsRect = False
+        End If
+      Next
+    Next
+    Dim afterwards = 0
+    For x = 0 To 63
+      For y = 16 To 31
+        If builtinCut.GetPixel(x, y).R > 0 Then afterwards += 1
+      Next
+    Next
+    Check("clip: DrawString with a clip rectangle shows only what is inside it, and the next call is not clipped", keepsRect AndAlso anyShown AndAlso afterwards > 20)
+
     ' a big size fills the atlas and makes it larger; what was drawn before is still there
     Dim big = TrueTypeFont.Load(path, 160)
     Dim first As Glyph

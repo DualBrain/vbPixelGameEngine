@@ -1725,6 +1725,40 @@ next4:
 
   End Sub
 
+  ' The rectangle text is kept inside (left and top included, right and bottom not); everything unless a clipped call sets it
+  Private m_textClipLeft As Integer = Integer.MinValue
+  Private m_textClipTop As Integer = Integer.MinValue
+  Private m_textClipRight As Integer = Integer.MaxValue
+  Private m_textClipBottom As Integer = Integer.MaxValue
+
+  Private Sub SetTextClip(left As Integer, top As Integer, right As Integer, bottom As Integer)
+    m_textClipLeft = left : m_textClipTop = top : m_textClipRight = right : m_textClipBottom = bottom
+  End Sub
+
+  Private Sub ClearTextClip()
+    SetTextClip(Integer.MinValue, Integer.MinValue, Integer.MaxValue, Integer.MaxValue)
+  End Sub
+
+  ''' <summary>As <see cref="DrawString(Integer, Integer, String, Pixel, Integer)"/> but only the pixels inside the rectangle are drawn (left and top included, right and bottom not): for text in a window, a list or a text box.</summary>
+  Public Sub DrawString(x As Integer, y As Integer, text As String, col As Pixel, scale As Integer, clipLeft As Integer, clipTop As Integer, clipRight As Integer, clipBottom As Integer)
+    SetTextClip(clipLeft, clipTop, clipRight, clipBottom)
+    Try
+      DrawString(x, y, text, col, scale)
+    Finally
+      ClearTextClip()
+    End Try
+  End Sub
+
+  ''' <summary>As <see cref="DrawStringProp(Integer, Integer, String, Pixel, Integer)"/> but only the pixels inside the rectangle are drawn (left and top included, right and bottom not).</summary>
+  Public Sub DrawStringProp(x As Integer, y As Integer, text As String, col As Pixel, scale As Integer, clipLeft As Integer, clipTop As Integer, clipRight As Integer, clipBottom As Integer)
+    SetTextClip(clipLeft, clipTop, clipRight, clipBottom)
+    Try
+      DrawStringProp(x, y, text, col, scale)
+    Finally
+      ClearTextClip()
+    End Try
+  End Sub
+
   ' Draws the part of a glyph that shows: the given columns of its rectangle, each pixel scale times as big, from the pen position (x, y)
   Private Sub DrawGlyphPixels(x As Integer, y As Integer, glyph As Glyph, firstColumn As Integer, columns As Integer, col As Pixel, scale As Integer)
     Dim atlas = m_font.Atlas
@@ -1737,11 +1771,15 @@ next4:
           If scale > 1 Then
             For iIs = 0 To scale - 1
               For js = 0 To scale - 1
-                Draw(x + (glyph.OffsetX + i) * scale + iIs, y + (glyph.OffsetY + j) * scale + js, c)
+                Dim px = x + (glyph.OffsetX + i) * scale + iIs
+                Dim py = y + (glyph.OffsetY + j) * scale + js
+                If px >= m_textClipLeft AndAlso px < m_textClipRight AndAlso py >= m_textClipTop AndAlso py < m_textClipBottom Then Draw(px, py, c)
               Next
             Next
           Else
-            Draw(x + glyph.OffsetX + i, y + glyph.OffsetY + j, c)
+            Dim px = x + glyph.OffsetX + i
+            Dim py = y + glyph.OffsetY + j
+            If px >= m_textClipLeft AndAlso px < m_textClipRight AndAlso py >= m_textClipTop AndAlso py < m_textClipBottom Then Draw(px, py, c)
           End If
         End If
       Next
