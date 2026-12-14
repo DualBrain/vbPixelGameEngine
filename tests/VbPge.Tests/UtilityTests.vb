@@ -16,6 +16,22 @@ Friend Module UtilityTests
     AnimationChecks()
     Gfx3DChecks()
     CameraLongFrameChecks()
+    VectorRoundAbsChecks()
+  End Sub
+
+  ' olcPixelGameEngine 3 adds Round and Abs to its vectors
+  Private Sub VectorRoundAbsChecks()
+    Dim f = New Vf2d(2.5F, -2.5F).Round()
+    Check("vector: Round sends a half away from zero", f.x = 3.0F AndAlso f.y = -3.0F)
+    Dim g = New Vf2d(1.4F, -1.6F).Round()
+    Check("vector: Round goes to the nearest whole number", g.x = 1.0F AndAlso g.y = -2.0F)
+    Dim a = New Vf2d(-3.5F, 4.0F).Abs()
+    Check("vector: Abs makes each part positive", a.x = 3.5F AndAlso a.y = 4.0F)
+    Dim d = New Vd2d(0.5, -0.5).Round()
+    Dim da = New Vd2d(-2.25, 7.0).Abs()
+    Check("vector: Round and Abs on doubles", d.x = 1.0 AndAlso d.y = -1.0 AndAlso da.x = 2.25 AndAlso da.y = 7.0)
+    Dim i = New Vi2d(-4, 5)
+    Check("vector: Round on whole numbers is the same vector and Abs makes them positive", i.Round().x = -4 AndAlso i.Round().y = 5 AndAlso i.Abs().x = 4 AndAlso i.Abs().y = 5)
   End Sub
 
   Private Sub PaletteChecks()

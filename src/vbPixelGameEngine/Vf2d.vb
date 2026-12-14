@@ -44,6 +44,16 @@
     Return New Vf2d(MathF.Ceiling(x), MathF.Ceiling(y))
   End Function
 
+  ''' <summary>Each part rounded to the nearest whole number; a half goes away from zero (2.5 is 3, -2.5 is -3).</summary>
+  Public Function Round() As Vf2d
+    Return New Vf2d(MathF.Round(x, MidpointRounding.AwayFromZero), MathF.Round(y, MidpointRounding.AwayFromZero))
+  End Function
+
+  ''' <summary>Each part made positive.</summary>
+  Public Function Abs() As Vf2d
+    Return New Vf2d(MathF.Abs(x), MathF.Abs(y))
+  End Function
+
   Public Function [Max](v As Vf2d) As Vf2d
     Return New Vf2d(MathF.Max(x, v.x), MathF.Max(y, v.y))
   End Function

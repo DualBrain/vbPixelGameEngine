@@ -58,6 +58,13 @@ Round components down or up.
 
 **Returns:** Floored/ceiled vector
 
+### Round / Abs
+```vb
+Public Function Round() As Vi2d
+Public Function Abs() As Vi2d
+```
+`Abs` makes each component positive. `Round` returns the same vector (whole numbers are already round); it is there so code written for any vector type can call it.
+
 ### Max / Min
 ```vb
 Public Function Max(v As Vi2d) As Vi2d

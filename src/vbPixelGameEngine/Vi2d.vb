@@ -49,6 +49,16 @@
     Return New Vi2d(CInt(MathF.Ceiling(x)), CInt(MathF.Ceiling(y)))
   End Function
 
+  ''' <summary>The same vector: whole numbers are already rounded (here so code that works for any vector type can ask).</summary>
+  Public Function Round() As Vi2d
+    Return Me
+  End Function
+
+  ''' <summary>Each part made positive.</summary>
+  Public Function Abs() As Vi2d
+    Return New Vi2d(Math.Abs(x), Math.Abs(y))
+  End Function
+
   Public Function [Max](v As Vi2d) As Vi2d ' Turned on project-wide Option Strict; had to add CInt()?
     Return New Vi2d(CInt(MathF.Max(x, v.x)), CInt(MathF.Max(y, v.y)))
   End Function

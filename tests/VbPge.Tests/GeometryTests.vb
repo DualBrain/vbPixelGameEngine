@@ -101,6 +101,10 @@ Friend Module GeometryTests
     Check("geometry: closest on a circle to a line", Close(Geometry2D.Closest(Disc(5, 5, 3), l), 5, 2))
     Check("geometry: closest on a line to a circle", Close(Geometry2D.Closest(l, Disc(5, 5, 3)), 5, 0))
     Check("geometry: closest on a circle to a circle", Close(Geometry2D.Closest(Disc(0, 0, 2), Disc(10, 0, 1)), 2, 0))
+    ' A rectangle to a circle (olcPixelGameEngine 3): the nearest point of the whole rectangle to the circle's center
+    Check("geometry: closest on a rect to a circle beside it is on the edge", Close(Geometry2D.Closest(r, Disc(15, 5, 2)), 10, 5))
+    Check("geometry: closest on a rect to a circle past a corner is the corner", Close(Geometry2D.Closest(r, Disc(14, -3, 1)), 10, 0) AndAlso Close(Geometry2D.Closest(r, Disc(-2, 12, 1)), 0, 10))
+    Check("geometry: closest on a rect to a circle with its center inside is the center", Close(Geometry2D.Closest(r, Disc(3, 7, 5)), 3, 7))
   End Sub
 
   Private Sub PointChecks()

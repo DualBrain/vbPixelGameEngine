@@ -84,6 +84,14 @@ Partial Public NotInheritable Class Geometry2D
     Return Closest(l, Closest(c, l))
   End Function
 
+  ''' <summary>
+  ''' The point of a rectangle (the whole of it, not only its outline) nearest to a circle's center: the center itself when it is inside,
+  ''' otherwise where it is pushed back to the nearest edge or corner. (Added in olcPixelGameEngine 3; the circle's size is not used.)
+  ''' </summary>
+  Public Shared Function Closest(r As Rect, c As Circle) As Vf2d
+    Return New Vf2d(Math.Clamp(c.Pos.x, r.Pos.x, r.Pos.x + r.Size.x), Math.Clamp(c.Pos.y, r.Pos.y, r.Pos.y + r.Size.y))
+  End Function
+
   ''' <summary>The point on the first circle's outline nearest to the second circle.</summary>
   Public Shared Function Closest(c1 As Circle, c2 As Circle) As Vf2d
     Return Closest(c1, c2.Pos)

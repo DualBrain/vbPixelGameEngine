@@ -58,6 +58,13 @@ Round components down or up.
 
 **Returns:** Floored/ceiled vector
 
+### Round / Abs
+```vb
+Public Function Round() As Vf2d
+Public Function Abs() As Vf2d
+```
+`Round` rounds each component to the nearest whole number; a half goes away from zero (2.5 becomes 3, -2.5 becomes -3). `Abs` makes each component positive. (From olcPixelGameEngine 3; `Vd2d` has both too.)
+
 ### Max / Min
 ```vb
 Public Function [Max](v As Vf2d) As Vf2d
