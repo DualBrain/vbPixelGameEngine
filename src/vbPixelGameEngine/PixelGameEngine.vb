@@ -90,8 +90,9 @@ Partial Public MustInherit Class PixelGameEngine
   Private ReadOnly m_mouseNewState(4) As Boolean
   Private ReadOnly m_mouseOldState(4) As Boolean
   Private ReadOnly m_mouseState(4) As HwButton
-  Private m_mousePosXcache As Integer
-  Private m_mousePosYcache As Integer
+  ' What the window's thread tells the engine thread is kept so that a frame always sees whole values: the mouse's x and y travel together in
+  ' one number, the wheel's notches are added and taken with atomic operations, and each key or button is read once to decide its edge.
+  Private m_mouseCache As Long
   'Private m_mousePosX As Integer
   'Private m_mousePosY As Integer
   Private m_mousePos As Vi2d
@@ -769,11 +770,12 @@ Partial Public MustInherit Class PixelGameEngine
   End Function
 
   Private m_lastFps As Integer
-  Private m_windowMouseX, m_windowMouseY As Integer
+  Private m_windowMouseCache As Long
 
   ''' <summary>Where the mouse is in the window's client area, in screen pixels (not engine pixels, and not clamped to the picture).</summary>
   Public Function GetWindowMouse() As Vi2d
-    Return New Vi2d(m_windowMouseX, m_windowMouseY)
+    Dim packed = Volatile.Read(m_windowMouseCache)
+    Return New Vi2d(PackedX(packed), PackedY(packed))
   End Function
 
   ''' <summary>
@@ -2335,8 +2337,21 @@ next4:
   End Sub
 
   Private Sub Pge_UpdateMouseWheel(delta As Integer)
-    m_mouseWheelDeltaCache += delta
+    Interlocked.Add(m_mouseWheelDeltaCache, delta)
   End Sub
+
+  ' Two whole numbers in one, so one read or write moves both
+  Private Shared Function Pack(x As Integer, y As Integer) As Long
+    Return (CLng(x) << 32) Or (CLng(y) And &HFFFFFFFFL)
+  End Function
+
+  Private Shared Function PackedX(packed As Long) As Integer
+    Return CInt(packed >> 32)
+  End Function
+
+  Private Shared Function PackedY(packed As Long) As Integer
+    Return CInt(packed And &HFFFFFFFFL)
+  End Function
 
   Public Property ShowEngineName As Boolean = True
   Public Property ShowIPS As Boolean = True
@@ -2376,8 +2391,7 @@ next4:
 
     ' Mouse coords come in screen space
     ' But leave in pixel space
-    m_windowMouseX = x
-    m_windowMouseY = y
+    Volatile.Write(m_windowMouseCache, Pack(x, y))
 
     ' Full Screen mode may have a weird viewport we must clamp to
     x -= m_viewX
@@ -2387,14 +2401,17 @@ next4:
     If m_windowWidth - (m_viewX * 2) <= 0 OrElse m_windowHeight - (m_viewY * 2) <= 0 Then Return
 
     ' In Single, as 2.x does, so the same pixel is picked at the edges
-    m_mousePosXcache = CInt(Fix(CSng(x) / CSng(m_windowWidth - (m_viewX * 2)) * CSng(m_screenWidth)))
-    m_mousePosYcache = CInt(Fix(CSng(y) / CSng(m_windowHeight - (m_viewY * 2)) * CSng(m_screenHeight)))
+    Dim px = CInt(Fix(CSng(x) / CSng(m_windowWidth - (m_viewX * 2)) * CSng(m_screenWidth)))
+    Dim py = CInt(Fix(CSng(y) / CSng(m_windowHeight - (m_viewY * 2)) * CSng(m_screenHeight)))
 
-    If m_mousePosXcache >= m_screenWidth Then m_mousePosXcache = m_screenWidth - 1
-    If m_mousePosYcache >= m_screenHeight Then m_mousePosYcache = m_screenHeight - 1
+    If px >= m_screenWidth Then px = m_screenWidth - 1
+    If py >= m_screenHeight Then py = m_screenHeight - 1
 
-    If m_mousePosXcache < 0 Then m_mousePosXcache = 0
-    If m_mousePosYcache < 0 Then m_mousePosYcache = 0
+    If px < 0 Then px = 0
+    If py < 0 Then py = 0
+
+    ' Written once, finished, so the frames never see it half way
+    Volatile.Write(m_mouseCache, Pack(px, py))
 
   End Sub
 
@@ -2523,8 +2540,9 @@ next4:
   For i = 0 To 255
     m_keyboardState(i).Pressed = False
     m_keyboardState(i).Released = False
-    If m_keyNewState(i) <> m_keyOldState(i) Then
-      If m_keyNewState(i) Then
+    Dim keyDown = m_keyNewState(i) ' once: the window's thread may change it at any moment
+    If keyDown <> m_keyOldState(i) Then
+      If keyDown Then
         m_keyboardState(i).Pressed = Not m_keyboardState(i).Held
         m_keyboardState(i).Held = True
       Else
@@ -2532,7 +2550,7 @@ next4:
         m_keyboardState(i).Held = False
       End If
     End If
-    m_keyOldState(i) = m_keyNewState(i)
+    m_keyOldState(i) = keyDown
     ' Handle Keyboard Repeat (Rate)
     ' Setting to approximately 2-3 10th's of a second
     ' delay (for the initial delay) with a little less
@@ -2561,8 +2579,9 @@ next4:
   For i = 0 To 4
     m_mouseState(i).Pressed = False
     m_mouseState(i).Released = False
-    If m_mouseNewState(i) <> m_mouseOldState(i) Then
-      If m_mouseNewState(i) Then
+    Dim buttonDown = m_mouseNewState(i)
+    If buttonDown <> m_mouseOldState(i) Then
+      If buttonDown Then
         m_mouseState(i).Pressed = Not m_mouseState(i).Held
         m_mouseState(i).Held = True
       Else
@@ -2570,17 +2589,15 @@ next4:
         m_mouseState(i).Held = False
       End If
     End If
-    m_mouseOldState(i) = m_mouseNewState(i)
+    m_mouseOldState(i) = buttonDown
   Next
 
   ' Cache mouse coordinates so they remain
   ' consistent during frame
-  'm_mousePosX = m_mousePosXcache
-  'm_mousePosY = m_mousePosYcache
-  m_mousePos = New Vi2d(m_mousePosXcache, m_mousePosYcache)
+  Dim mouseNow = Volatile.Read(m_mouseCache)
+  m_mousePos = New Vi2d(PackedX(mouseNow), PackedY(mouseNow))
 
-  m_mouseWheelDelta = m_mouseWheelDeltaCache
-  m_mouseWheelDeltaCache = 0
+  m_mouseWheelDelta = Interlocked.Exchange(m_mouseWheelDeltaCache, 0)
 
   ' Handle F11 key
   ' (only on the initial press: Pressed also fires for key repeat)

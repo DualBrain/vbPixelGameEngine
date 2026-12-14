@@ -50,6 +50,9 @@ Friend Module Program
     Console.WriteLine("== Tint")
     TintTests.Run()
 
+    Console.WriteLine("== Input from another thread")
+    InputThreadTests.Run()
+
     Console.WriteLine("== Engines running together")
     MultiEngineTests.Run()
 
