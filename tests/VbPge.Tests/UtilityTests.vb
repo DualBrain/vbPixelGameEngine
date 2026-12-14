@@ -164,6 +164,91 @@ Friend Module UtilityTests
     live = New Vf2d(40, 70)
     follower.Update(0.1F)
     Check("camera: a target that is a function is followed", Near(follower.GetTarget(), 40, 70) AndAlso Near(follower.GetPosition(), 40, 70))
+
+    CameraScaleChecks()
+  End Sub
+
+  Private Sub CameraScaleChecks()
+    ' A view scale of 2: a 200 by 100 screen shows 100 by 50 world units
+    Dim zoomed As New Camera2D(New Vf2d(200, 100), New Vf2d(0, 0), 2.0F)
+    zoomed.SetTarget(New Vf2d(300, 200))
+    zoomed.Update(0.1F)
+    Dim area = zoomed.GetVisibleArea()
+    Check("camera: a view scale shrinks the visible area", Near(zoomed.GetViewSize(), 100, 50) AndAlso Near(zoomed.GetScreenSize(), 200, 100) AndAlso Near(area.Pos, 250, 175) AndAlso Near(area.Size, 100, 50))
+    Check("camera: world to screen and back", Near(zoomed.WorldToScreen(New Vf2d(260, 180)), 20, 10) AndAlso Near(zoomed.ScreenToWorld(New Vf2d(20, 10)), 260, 180))
+
+    Dim transform = zoomed.GetWorldTransform()
+    Dim tx, ty As Single
+    transform.Forward(260, 180, tx, ty)
+    Dim bx, by As Single
+    transform.Backward(tx, ty, bx, by)
+    Check("camera: the world transform agrees with the camera", Math.Abs(tx - 20) < 0.001F AndAlso Math.Abs(ty - 10) < 0.001F AndAlso Math.Abs(bx - 260) < 0.001F AndAlso Math.Abs(by - 180) < 0.001F)
+
+    ' The old one-view-size constructor still means a scale of 1
+    Check("camera: the default view scale is 1", New Camera2D(New Vf2d(10, 10)).ViewScale = 1.0F)
+
+    ' The boundary and the screen modes use the scaled view size
+    Dim bounded As New Camera2D(New Vf2d(200, 100), New Vf2d(0, 0), 2.0F)
+    bounded.SetWorldBoundary(New Vf2d(0, 0), New Vf2d(400, 300))
+    bounded.EnableWorldBoundary(True)
+    bounded.SetTarget(New Vf2d(399, 299))
+    bounded.Update(0.1F)
+    Check("camera: the world boundary uses the scaled view size", Near(bounded.GetViewPosition(), 300, 250))
+
+    Dim screens As New Camera2D(New Vf2d(200, 100), New Vf2d(0, 0), 2.0F)
+    screens.SetMode(Camera2D.Mode.FixedScreens)
+    screens.ScreenSize = New Vi2d(100, 50)
+    screens.SetTarget(New Vf2d(130, 60))
+    Dim shown = screens.Update(0.1F)
+    Check("camera: fixed screens use the scaled view size", Near(screens.GetViewPosition(), 100, 50) AndAlso shown)
+
+    Dim sliding As New Camera2D(New Vf2d(200, 100), New Vf2d(0, 0), 2.0F)
+    sliding.SetMode(Camera2D.Mode.SlideScreens)
+    sliding.ScreenSize = New Vi2d(100, 50)
+    sliding.SetTarget(New Vf2d(130, 60))
+    For i = 1 To 200
+      sliding.Update(0.05F)
+    Next
+    Check("camera: slide screens use the scaled view size", Near(sliding.GetViewPosition(), 100, 50))
+
+    ' Free mode and panning: dragging moves the world with the cursor
+    Dim free As New Camera2D(New Vf2d(200, 100), New Vf2d(0, 0), 2.0F)
+    free.SetMode(Camera2D.Mode.Free)
+    free.SetPosition(New Vf2d(300, 200))
+    free.Update(0.1F)
+    Check("camera: free mode stays where it is put", Near(free.GetPosition(), 300, 200) AndAlso Near(free.GetViewPosition(), 250, 175))
+    free.HandlePanAndZoom(New Vf2d(100, 50), True, True, 0)
+    free.HandlePanAndZoom(New Vf2d(120, 60), False, True, 0)
+    ' 20 and 10 pixels at a scale of 2 are 10 and 5 world units, and the world follows the cursor
+    Check("camera: dragging pans the world with the cursor", Near(free.GetViewPosition(), 240, 170))
+    free.HandlePanAndZoom(New Vf2d(300, 300), False, False, 0)
+    free.HandlePanAndZoom(New Vf2d(0, 0), False, True, 0)
+    Check("camera: moving the mouse without the button does not pan", Near(free.GetViewPosition(), 240, 170))
+
+    ' Zooming keeps the world point under the cursor where it is on the screen
+    Dim z As New Camera2D(New Vf2d(200, 100))
+    z.SetMode(Camera2D.Mode.Free)
+    z.SetPosition(New Vf2d(100, 50))
+    Dim cursor As New Vf2d(150, 25)
+    Dim before = z.ScreenToWorld(cursor)
+    z.HandlePanAndZoom(cursor, False, False, 1, 0.5F)
+    Dim after = z.ScreenToWorld(cursor)
+    Check("camera: wheel up zooms in about the cursor", Math.Abs(z.ViewScale - 1.5F) < 0.0001F AndAlso Near(before, after.x, after.y))
+    z.HandlePanAndZoom(cursor, False, False, -1, 0.5F)
+    Check("camera: wheel down zooms out about the cursor", Math.Abs(z.ViewScale - 0.75F) < 0.0001F AndAlso Near(before, z.ScreenToWorld(cursor).x, z.ScreenToWorld(cursor).y))
+
+    z.SetScaleLimits(0.5F, 2.0F)
+    z.ViewScale = 10.0F
+    Dim high = z.ViewScale
+    z.ViewScale = 0.01F
+    Check("camera: scale limits hold", high = 2.0F AndAlso z.ViewScale = 0.5F)
+    Dim rejected = False
+    Try
+      z.ViewScale = 0.0F
+    Catch ex As ArgumentOutOfRangeException
+      rejected = True
+    End Try
+    Check("camera: a view scale of zero is refused", rejected)
   End Sub
 
   Private Function MakeSequence(style As Animate2D.Style, frames As Integer) As Animate2D.FrameSequence
