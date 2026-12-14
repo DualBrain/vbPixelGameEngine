@@ -66,6 +66,9 @@ Friend Module Program
     Console.WriteLine("== Font golden")
     FontGoldenTests.Run()
 
+    Console.WriteLine("== TrueType")
+    TrueTypeTests.Run()
+
     Console.WriteLine("== Hardware3D utility")
     Hardware3DUtilityTests.Run()
 

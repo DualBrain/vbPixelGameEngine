@@ -61,11 +61,13 @@ Friend Module FontGoldenTests
     Check("font: codes below 0 and above 255 never have a glyph and never throw", Not font.TryGetGlyph(-1, glyph) AndAlso Not font.TryGetGlyph(256, glyph) AndAlso Not font.TryGetGlyph(65535, glyph) AndAlso Not glyph.Defined)
     Dim threw = False
     Try
-      font.SetGlyph(256, a)
+      font.SetGlyph(65536, a)
     Catch ex As ArgumentOutOfRangeException
       threw = True
     End Try
-    Check("font: SetGlyph refuses a code above 255", threw)
+    Check("font: SetGlyph refuses a code above 65535", threw)
+    font.SetGlyph(300, a)
+    Check("font: a code above 255 is kept too", font.TryGetGlyph(300, glyph) AndAlso glyph.PropAdvance = 7 AndAlso Not font.TryGetGlyph(301, glyph))
     threw = False
     Try
       Dim bad As New Font("Bad", 0, 8, atlas)

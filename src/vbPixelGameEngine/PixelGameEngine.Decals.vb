@@ -575,7 +575,10 @@ Partial Public MustInherit Class PixelGameEngine
         If m_font.TryGetGlyph(m_font.CodeOf(ch), glyph) Then
           Dim at = pos + spos
           If glyph.OffsetX <> 0 OrElse glyph.OffsetY <> 0 Then at += New Vf2d(glyph.OffsetX * scale.x, glyph.OffsetY * scale.y)
-          If proportional Then
+          If glyph.SourceWidth = 0 OrElse glyph.SourceHeight = 0 Then
+            ' nothing to draw (the space of an outline font): only the pen moves
+            spos = New Vf2d(spos.x + If(proportional, glyph.PropAdvance, glyph.MonoAdvance) * scale.x, spos.y)
+          ElseIf proportional Then
             DrawPartialDecal(at, decal, New Vf2d(glyph.SourceX + glyph.Leading, glyph.SourceY), New Vf2d(glyph.PropWidth, glyph.SourceHeight), scale, col)
             spos = New Vf2d(spos.x + glyph.PropAdvance * scale.x, spos.y)
           Else
@@ -633,7 +636,9 @@ Partial Public MustInherit Class PixelGameEngine
         If m_font.TryGetGlyph(m_font.CodeOf(ch), glyph) Then
           Dim pivot = spos
           If glyph.OffsetX <> 0 OrElse glyph.OffsetY <> 0 Then pivot -= New Vf2d(glyph.OffsetX, glyph.OffsetY)
-          If proportional Then
+          If glyph.SourceWidth = 0 OrElse glyph.SourceHeight = 0 Then
+            spos = New Vf2d(spos.x - If(proportional, glyph.PropAdvance, glyph.MonoAdvance), spos.y)
+          ElseIf proportional Then
             DrawPartialRotatedDecal(pos, decal, angle, pivot, New Vf2d(glyph.SourceX + glyph.Leading, glyph.SourceY), New Vf2d(glyph.PropWidth, glyph.SourceHeight), scale, col)
             spos = New Vf2d(spos.x - glyph.PropAdvance, spos.y)
           Else

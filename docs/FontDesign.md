@@ -1,6 +1,6 @@
 # Fonts: design
 
-Status: steps 1 to 3 of the order of work are built (`Font`, `Glyph`, the built-in font as a `Font`, canvas and decal text reading from it, golden test; the CGA, EGA and VGA fonts, the code page 437 mapping, `pge.Font`, `TextColumns`, `TextRows`; `FromGrid`, `AutoSpace`, `SetGlyph`, `FontDemo`); the rest is a proposal. Ideas for the glyph table come from reading olcPixelGameEngine v3's font code (ideas only, no code copied); the rest is ours.
+Status: steps 1 to 4 of the order of work are built (`Font`, `Glyph`, the built-in font as a `Font`, canvas and decal text reading from it, golden test; the CGA, EGA and VGA fonts, the code page 437 mapping, `pge.Font`, `TextColumns`, `TextRows`; `FromGrid`, `AutoSpace`, `SetGlyph`, `FontDemo`; the TrueType extension with `IGlyphSource`, wide codes, atlas growth and anti-aliased text); the rest is a proposal. Ideas for the glyph table come from reading olcPixelGameEngine v3's font code (ideas only, no code copied); the rest is ours.
 
 ## Goals
 
@@ -67,11 +67,14 @@ The DOS fonts are code page 437. VB strings are Unicode, so a font with `Encodin
 
 ## The TrueType extension
 
-The `winimage` code (`TrueTypeFile`, `GlyphRasterizer`, `FontCatalog`) moves to `Extensions\TrueType` and gains one entry point that returns a `Font`:
+Built. The `winimage` code (`TrueTypeFile`, `GlyphRasterizer`, `FontCatalog`) is now in `Extensions\TrueType` (namespace `VbPixelGameEngine.TrueType`, experimental `PGEX002`), with one entry point that returns a `Font`:
 
-- `TrueTypeFont.ToFont(pixelSize)` makes a `Font` with `Encoding = Identity` and a dictionary behind the array, and registers itself as the font's *glyph source*.
-- On `TryGetGlyph` for a code it has not rendered, the source rasterizes it, packs it into the atlas (shelf packing; the atlas starts at 512x512 and doubles when full, which replaces the sprite and refreshes the decal), and stores a `Glyph` with `Source` = the tight bitmap, `Offset` = its bearing, `PropAdvance` = the font's advance, `MonoAdvance` = `CellWidth` (the widest digit), `Leading = 0`.
-- The extension's old `DrawString` and `MeasureWidth` stay as thin wrappers over the new path so current users keep working. Its own per-pixel `SetPixel` blending goes away, which also removes the canvas-only limit: TrueType text gets decals, scaling and rotation.
+- `TrueTypeFont.Load(path, pixelSize, gamma)` (or from the bytes of a .ttf) makes a `Font` with `AntiAliased = True`, `Encoding = Identity` and an `IGlyphSource` that draws glyphs on demand. `pge.Font = TrueTypeFont.Load(...)` and every text call works with it, on the canvas and as decals (also scaled and rotated).
+- The core gained what a producer like this needs: glyph codes up to 65535 (a dictionary behind the 256-slot array), `IGlyphSource` / `Font.GlyphSource` (asked once per missing code, and the answer "none" is remembered), `Font.TryAddBitmap` (shelf packing into the atlas, which starts at 512x512 and grows to 4096x4096 at most, replacing the sprite and the decal), and anti-aliased text: an atlas pixel's alpha is its coverage, the canvas blends the color by it and the decal shows the atlas as it is.
+- Each glyph has `Source` = the tight bitmap, `OffsetX` / `OffsetY` = its bearing and its place against the baseline, `PropAdvance` = the font's advance, `MonoAdvance` = `CellWidth` (a digit's width), `Leading = 0`. The space has no bitmap (`SourceWidth = 0`) and only moves the pen. A character the font's table lacks has no glyph (it is not drawn as the font's "missing" box).
+- `TrueTypeFont.IndexAtX(font, text, x)` replaces the old `IndexAtX` for carets; the old `DrawString` and `MeasureWidth` are not carried over, since `DrawStringProp` and `GetTextSizeProp` do the same on the same advances.
+- Fixed-width text (`DrawString`) with a proportional font puts each character in a digit-wide cell, so wide letters overlap their neighbors; use the proportional calls for such fonts.
+- `FontCatalog` lists the installed .ttf fonts (without CUA's embedded Selawik).
 - Not in scope: .otf/CFF, collections, hinting, kerning, right-to-left or combining marks. Characters above the BMP are not reachable from a `Char`-based loop.
 
 ## Tests

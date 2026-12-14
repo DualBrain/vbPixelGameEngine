@@ -1730,15 +1730,18 @@ next4:
     Dim atlas = m_font.Atlas
     For i = 0 To columns - 1
       For j = 0 To glyph.SourceHeight - 1
-        If Font.IsInk(atlas.GetPixel(glyph.SourceX + firstColumn + i, glyph.SourceY + j)) Then
+        Dim p = atlas.GetPixel(glyph.SourceX + firstColumn + i, glyph.SourceY + j)
+        If Font.IsInk(p) Then
+          ' the edge of an outline font is partly covered: the color is as clear as the pixel is
+          Dim c = If(p.A = 255, col, New Pixel(col.R, col.G, col.B, CByte(CInt(col.A) * p.A \ 255)))
           If scale > 1 Then
             For iIs = 0 To scale - 1
               For js = 0 To scale - 1
-                Draw(x + (glyph.OffsetX + i) * scale + iIs, y + (glyph.OffsetY + j) * scale + js, col)
+                Draw(x + (glyph.OffsetX + i) * scale + iIs, y + (glyph.OffsetY + j) * scale + js, c)
               Next
             Next
           Else
-            Draw(x + glyph.OffsetX + i, y + glyph.OffsetY + j, col)
+            Draw(x + glyph.OffsetX + i, y + glyph.OffsetY + j, c)
           End If
         End If
       Next
@@ -1799,7 +1802,7 @@ next4:
 
     ' (a custom pixel mode is left alone, as in 2.x, so text can go through a "shader")
     If m <> Pixel.Mode.Custom Then
-      If col.A <> 255 Then
+      If col.A <> 255 OrElse m_font.AntiAliased Then
         SetPixelMode(Pixel.Mode.Alpha)
       Else
         SetPixelMode(Pixel.Mode.Mask)
@@ -1863,7 +1866,7 @@ next4:
 
     ' (a custom pixel mode is left alone, as in 2.x, so text can go through a "shader")
     If m <> Pixel.Mode.Custom Then
-      If col.A <> 255 Then
+      If col.A <> 255 OrElse m_font.AntiAliased Then
         SetPixelMode(Pixel.Mode.Alpha)
       Else
         SetPixelMode(Pixel.Mode.Mask)

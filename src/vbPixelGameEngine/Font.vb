@@ -26,11 +26,28 @@ Public Enum FontEncoding
   Cp437
 End Enum
 
+''' <summary>Makes the glyphs of a font when text asks for them (an outline font that draws a character into the atlas the first time it is used).</summary>
+Public Interface IGlyphSource
+
+  ''' <summary>
+  ''' Called by <see cref="Font.TryGetGlyph"/> for a code the font has no glyph for. Put the character's pixels into the atlas with
+  ''' <see cref="Font.TryAddBitmap"/> and fill <paramref name="glyph"/>; return False when the character has no glyph (it is asked for only once).
+  ''' </summary>
+  Function TryCreateGlyph(font As Font, code As Integer, ByRef glyph As Glyph) As Boolean
+
+End Interface
+
 ''' <summary>A font: an atlas image and a table saying where each character is and how wide it is. The engine's own font is one.</summary>
 Public Class Font
 
   Private ReadOnly m_glyphs(255) As Glyph
+  Private m_wideGlyphs As Dictionary(Of Integer, Glyph)
+  Private m_missing As HashSet(Of Integer)
   Private m_decal As Decal
+  Private m_atlas As Sprite
+  Private m_atlasDirty As Boolean
+  Private m_shelfX As Integer, m_shelfY As Integer, m_shelfHeight As Integer
+  Private Const MaxAtlasSize As Integer = 4096
 
   ''' <summary>A font with no glyphs yet, drawn from <paramref name="atlas"/>: white (or any color with alpha) where there is ink.</summary>
   Public Sub New(name As String, cellWidth As Integer, cellHeight As Integer, atlas As Sprite)
@@ -41,7 +58,7 @@ Public Class Font
     Me.CellWidth = cellWidth
     Me.CellHeight = cellHeight
     LineHeight = cellHeight
-    Me.Atlas = atlas
+    m_atlas = atlas
   End Sub
 
   ''' <summary>How characters of a string find their slot; <see cref="FontEncoding.Identity"/> unless set.</summary>
@@ -62,8 +79,18 @@ Public Class Font
   ''' <summary>How many cells a tab moves on.</summary>
   Public Property TabWidth As Integer = 4
 
-  ''' <summary>The image all the glyphs are cut from. A pixel is ink where it is white (red above 0) and not clear (alpha above 0).</summary>
+  ''' <summary>The image all the glyphs are cut from. A pixel is ink where it is white (red above 0) and not clear (alpha above 0). A font that adds glyphs as they are used may replace it with a larger image.</summary>
   Public ReadOnly Property Atlas As Sprite
+    Get
+      Return m_atlas
+    End Get
+  End Property
+
+  ''' <summary>True when the atlas holds coverage in its alpha (white pixels with an alpha between 0 and 255, as an outline font's edges have): text is then blended by it.</summary>
+  Public Property AntiAliased As Boolean
+
+  ''' <summary>Makes glyphs the font does not have yet; Nothing for a font whose glyphs are all set.</summary>
+  Public Property GlyphSource As IGlyphSource
 
   ''' <summary>The slot a character is drawn from in this font, or -1 when it has none.</summary>
   Public Function CodeOf(c As Char) As Integer
@@ -128,10 +155,10 @@ Public Class Font
     Return map
   End Function
 
-  ''' <summary>Sets the glyph for a character code from 0 to 255.</summary>
-  ''' <exception cref="ArgumentOutOfRangeException">The code is outside 0 to 255, the rectangle is not inside the atlas, or a width or advance is negative.</exception>
+  ''' <summary>Sets the glyph for a character code from 0 to 65535 (the engine's own fonts use 0 to 255).</summary>
+  ''' <exception cref="ArgumentOutOfRangeException">The code is outside 0 to 65535, the rectangle is not inside the atlas, or a width or advance is negative.</exception>
   Public Sub SetGlyph(code As Integer, glyph As Glyph)
-    If code < 0 OrElse code > 255 Then Throw New ArgumentOutOfRangeException(NameOf(code))
+    If code < 0 OrElse code > 65535 Then Throw New ArgumentOutOfRangeException(NameOf(code))
     If glyph.SourceX < 0 OrElse glyph.SourceY < 0 OrElse glyph.SourceWidth < 0 OrElse glyph.SourceHeight < 0 OrElse
        glyph.SourceX + glyph.SourceWidth > Atlas.Width OrElse glyph.SourceY + glyph.SourceHeight > Atlas.Height Then
       Throw New ArgumentOutOfRangeException(NameOf(glyph), "The rectangle of the glyph is not inside the atlas.")
@@ -140,11 +167,16 @@ Public Class Font
     If glyph.Leading < 0 OrElse glyph.PropWidth < 0 Then Throw New ArgumentOutOfRangeException(NameOf(glyph), "Leading and PropWidth cannot be negative.")
     If glyph.PropAdvance < 0 OrElse glyph.MonoAdvance < 0 Then Throw New ArgumentOutOfRangeException(NameOf(glyph), "An advance cannot be negative.")
     glyph.Defined = True
-    m_glyphs(code) = glyph
+    If code <= 255 Then
+      m_glyphs(code) = glyph
+    Else
+      If m_wideGlyphs Is Nothing Then m_wideGlyphs = New Dictionary(Of Integer, Glyph)
+      m_wideGlyphs(code) = glyph
+    End If
   End Sub
 
   ''' <summary>Sets the glyph for a character code from a rectangle of the atlas.</summary>
-  ''' <param name="code">The character code, 0 to 255.</param>
+  ''' <param name="code">The character code, 0 to 65535.</param>
   ''' <param name="sourceX">Left of the rectangle in the atlas.</param>
   ''' <param name="sourceY">Top of the rectangle in the atlas.</param>
   ''' <param name="width">Width of the rectangle.</param>
@@ -228,14 +260,76 @@ Public Class Font
     Next
   End Sub
 
-  ''' <summary>Finds the glyph for a character code; False when the font has none (a code below 0 or above 255 never has one here).</summary>
+  ''' <summary>Finds the glyph for a character code, asking the <see cref="GlyphSource"/> if the font has none yet; False when there is none (a code below 0 or above 65535 never has one).</summary>
   Public Function TryGetGlyph(code As Integer, ByRef glyph As Glyph) As Boolean
     If code >= 0 AndAlso code <= 255 AndAlso m_glyphs(code).Defined Then
       glyph = m_glyphs(code)
       Return True
     End If
+    If code > 255 AndAlso code <= 65535 AndAlso m_wideGlyphs IsNot Nothing AndAlso m_wideGlyphs.TryGetValue(code, glyph) Then Return True
+    If GlyphSource IsNot Nothing AndAlso code >= 0 AndAlso code <= 65535 Then
+      If m_missing Is Nothing OrElse Not m_missing.Contains(code) Then
+        Dim made As Glyph
+        If GlyphSource.TryCreateGlyph(Me, code, made) Then
+          SetGlyph(code, made)
+          made.Defined = True
+          glyph = made
+          Return True
+        End If
+        If m_missing Is Nothing Then m_missing = New HashSet(Of Integer)
+        m_missing.Add(code)
+      End If
+    End If
     glyph = Nothing
     Return False
+  End Function
+
+  ''' <summary>
+  ''' Copies a bitmap of coverage (one byte per pixel, row by row) into free room in the atlas as white pixels with that alpha, for a glyph
+  ''' made on demand. The atlas is made larger (to 4096 by 4096 at most) when it is full. Returns where the bitmap went; False when there is no room left.
+  ''' </summary>
+  Public Function TryAddBitmap(width As Integer, height As Integer, coverage As Byte(), ByRef x As Integer, ByRef y As Integer) As Boolean
+    If width < 1 OrElse height < 1 Then Throw New ArgumentOutOfRangeException(NameOf(width), "A bitmap needs a width and a height.")
+    If coverage Is Nothing OrElse coverage.Length < width * height Then Throw New ArgumentException("The coverage has fewer bytes than the bitmap has pixels.", NameOf(coverage))
+    If width + 1 > m_atlas.Width AndAlso Not ResizeAtlas(width + 1, m_atlas.Height) Then Return False
+    If m_shelfX + width + 1 > m_atlas.Width Then
+      m_shelfY += m_shelfHeight + 1
+      m_shelfX = 0
+      m_shelfHeight = 0
+    End If
+    If m_shelfY + height + 1 > m_atlas.Height Then
+      Dim newHeight = m_atlas.Height
+      Do While m_shelfY + height + 1 > newHeight
+        newHeight *= 2
+      Loop
+      If Not ResizeAtlas(m_atlas.Width, newHeight) Then Return False
+    End If
+    x = m_shelfX
+    y = m_shelfY
+    For row = 0 To height - 1
+      For column = 0 To width - 1
+        m_atlas.SetPixel(x + column, y + row, New Pixel(255, 255, 255, coverage(row * width + column)))
+      Next
+    Next
+    m_shelfX += width + 1
+    m_shelfHeight = Math.Max(m_shelfHeight, height)
+    m_atlasDirty = True
+    Return True
+  End Function
+
+  ' A larger atlas with the same pixels in the same places; the decal is made again from it
+  Private Function ResizeAtlas(width As Integer, height As Integer) As Boolean
+    If width > MaxAtlasSize OrElse height > MaxAtlasSize Then Return False
+    Dim larger As New Sprite(width, height)
+    Dim clear As New Pixel(0, 0, 0, 0)
+    For y = 0 To height - 1
+      For x = 0 To width - 1
+        larger.SetPixel(x, y, If(x < m_atlas.Width AndAlso y < m_atlas.Height, m_atlas.GetPixel(x, y), clear))
+      Next
+    Next
+    m_atlas = larger
+    m_decal = Nothing
+    Return True
   End Function
 
   ' A pixel of the atlas that is part of a character: white (any red above 0, as the built in sheet and GetFontSprite have always said) and not clear
@@ -245,11 +339,23 @@ Public Class Font
 
   ' The atlas as a decal: white where there is ink, clear elsewhere; made when first drawn
   Friend Function GetDecal() As Decal
+    If AntiAliased Then
+      ' the atlas is already white with the coverage as its alpha, so the decal shows it as it is
+      If m_decal Is Nothing Then
+        m_decal = New Decal(m_atlas)
+        m_atlasDirty = False
+      ElseIf m_atlasDirty Then
+        m_decal.Update()
+        m_atlasDirty = False
+      End If
+      Return m_decal
+    End If
     If m_decal Is Nothing Then
       Dim sprite As New Sprite(Atlas.Width, Atlas.Height)
       For y = 0 To sprite.Height - 1
         For x = 0 To sprite.Width - 1
-          sprite.SetPixel(x, y, If(IsInk(Atlas.GetPixel(x, y)), New Pixel(255, 255, 255, 255), New Pixel(255, 255, 255, 0)))
+          Dim p = Atlas.GetPixel(x, y)
+          sprite.SetPixel(x, y, If(IsInk(p), New Pixel(255, 255, 255, p.A), New Pixel(255, 255, 255, 0)))
         Next
       Next
       m_decal = New Decal(sprite)
