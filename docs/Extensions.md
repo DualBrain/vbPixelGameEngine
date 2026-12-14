@@ -370,6 +370,25 @@ Dim screenPos = camera.WorldToScreen(worldPos)
 
 Differences from the original: the target is a value you set each frame (`SetTarget(position)`) or a function the camera asks (`SetTarget(Function() player.Position)`), where the original keeps a pointer to your variable. `ScreenSize` (16 by 15 by default) is settable, where the original fixes it. The two screen modes snap the view to a grid of that size, so set it to the size of the view (a view of 320 by 200 wants a `ScreenSize` of 320 by 200); with a view that is not the size of a screen the view jumps by a screen's size each time the target crosses a cell edge. `Update` is `Overridable`, as it is `virtual` there. `LazyFollow` and `SlideScreens` cover at most the whole distance in one frame, so a very long frame (a rate times the elapsed time above 1) puts the camera on the target instead of overshooting it and swinging back and forth.
 
+### GameMode
+A small base class for the parts of a game: a title screen, the game, a pause menu, game over (after the one in olcPixelGameEngine 3, where it is called `Mode`). `GameMode(Of TData, TState)` knows the data every mode shares (`Data`, usually a class holding the engine and what the parts pass to each other) and its own state (`State`, usually an enum). `OnUpdate(elapsedTime)` does a frame of the mode's work and returns the state the game should be in next: `Stay()` for its own, another to switch. `OnCreate` (once, when every mode has been made), `OnEnterMode(previous)` and `OnExitMode(next)` are there to override.
+
+There is no manager: you keep the modes, and the switching is a few lines of your own.
+
+```vb
+Dim modes As New Dictionary(Of Screen, GameMode(Of GameData, Screen)) From {{Screen.Title, New TitleMode(data)}, {Screen.Play, New PlayMode(data)}}
+For Each m In modes.Values : m.OnCreate() : Next
+Dim current = Screen.Title
+modes(current).OnEnterMode(current)
+' every frame:
+Dim [next] = modes(current).OnUpdate(elapsedTime)
+If [next] <> current Then
+  modes(current).OnExitMode([next])
+  modes([next]).OnEnterMode(current)
+  current = [next]
+End If
+```
+
 ### Animate2D
 Animated sprites (port of olcUTIL_Animate2D v1.01). The types are inside `Animate2D`, so the names `Frame` and `Style` stay out of your way.
 

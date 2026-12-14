@@ -29,6 +29,9 @@ Friend Module Program
     Console.WriteLine("== Utilities: Palette, Camera2D, Animate2D")
     UtilityTests.Run()
 
+    Console.WriteLine("== GameMode")
+    GameModeTests.Run()
+
     Console.WriteLine("== Geometry2D")
     GeometryTests.Run()
 
