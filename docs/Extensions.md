@@ -300,6 +300,12 @@ A software 3D pipeline (port of olcPGEX_Graphics3D).
 - `PipeLine` - `SetProjection`, `SetCamera`, `SetTransform`, `SetTexture`, `SetLightSource` and `Render` (also `RenderLine` and `RenderCircleXZ`); `RenderFlags` selects wireframe, textured or flat rendering
 - `Vec3d`, `Mat4x4`, `Triangle`, `Math` - Vector and matrix types (`Mat_*` and `Vec_*` functions)
 
+**Differences from the C++ original to know about:**
+- `Vec2d`, `Vec3d`, `Triangle` and `Mat4x4` are classes here, where the original's are structs. `b = a` makes both names refer to one object, so changing one changes the other; copy with `New Vec3d(a)` (or `New Triangle(a)`, `New Mat4x4(a)`) when you need your own. The `Gfx3D.Math` functions return new objects and do not change what they are given, and `PipeLine.SetTransform` keeps its own copy of the matrix.
+- The depth buffer is shared by everything in the process, as in the original: `ConfigureDisplay` sizes it from the engine's screen and `ClearDepth` clears it. Call both once the engine exists (`ConfigureDisplay` again if the screen size changes), and `ClearDepth` at the start of each frame that renders with `RenderDepth`. Two engines running at once would share and overwrite one buffer, so only one of them should render 3D with depth.
+- A triangle with all three points on the inside of a clipping plane is copied into the caller's output triangle, so clipping against a plane never changes the triangle it was given.
+- `RenderLine` and `RenderCircleXZ` clip at the near plane, where the original divides by a zero or negative `w`.
+
 See the `CarCrimeCity1` and `CarCrimeCity2` samples in the Examples repository.
 
 ### QuickGUI
