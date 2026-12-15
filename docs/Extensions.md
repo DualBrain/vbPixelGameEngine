@@ -323,6 +323,8 @@ m_gui.Update(Me)
 m_gui.Draw(Me)      ' with pixels; or m_gui.DrawDecal(Me) to draw the same controls with decals
 ```
 `Manager.DrawDecal` draws every control with decal calls (filled and outlined rectangles, proportional decal text), as the original does; a control of your own that does not override `DrawDecal` is drawn with `Draw`. `ImageButton.IconDecal` is the icon as a decal, made on first use. In the original, the decal version of `ImageCheckBox` draws its frame even when the box is not checked; here it is drawn only when checked, as in the pixel version.
+`ModalDialog` is a small file picker (two lists, folders and files) that takes over the screen: `Dim dialog As New ModalDialog()` once the engine exists, then `dialog.ShowFileOpen(folder)`. While it is shown your `OnUserUpdate` is not called; click a folder to open it, Backspace goes up, Escape closes it. It is a sketch, as in the original: it does not return the chosen file yet. It is experimental (`PGEX002`).
+
 See the `QuickGuiDemo` sample.
 
 ### Palette

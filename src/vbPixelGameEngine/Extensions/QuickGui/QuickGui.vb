@@ -902,15 +902,19 @@ Namespace QuickGui
   End Class
 
   ''' <summary>
-  ''' A simple file selection dialog. The original hooks into the engine's update through the PGEX
-  ''' <c>OnBeforeUserUpdate</c> hook, which 1.24 does not have: call <see cref="Update"/> at the start of
-  ''' <c>OnUserUpdate</c> instead, and skip the rest of your update while it returns True.
+  ''' A simple file selection dialog, as the original's sketch of one: two lists (folders and files) that take over the screen while it is shown.
+  ''' Click a folder to open it, press Backspace to go up and Escape to close. Like the original, clicking the item that is already selected does not open it,
+  ''' and nothing is returned yet for a chosen file.
+  ''' When the engine exists the dialog is made, it hooks the engine's frames as the original does (<c>OnBeforeUserUpdate</c>): while it is shown your
+  ''' <c>OnUserUpdate</c> is not called. <see cref="Update"/> is still there for a program that calls it at the start of its <c>OnUserUpdate</c>
+  ''' (the only way before 1.0): with the hook it only reports whether the dialog is shown, and without the hook (a dialog made before the engine) it does the work.
   ''' </summary>
   <System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
   Public Class ModalDialog
     Inherits PgeExtension
 
     Private m_showDialog As Boolean = False
+    Private ReadOnly m_hooked As Boolean
 
     Private ReadOnly m_fileSelectManager As New Manager()
     Private ReadOnly m_directoryListBox As ListBox
@@ -921,7 +925,8 @@ Namespace QuickGui
     Private m_path As String
 
     Public Sub New()
-      MyBase.New()
+      MyBase.New(Singleton.CurrentPge() IsNot Nothing)
+      m_hooked = Singleton.CurrentPge() IsNot Nothing
 
       ' Create File Open Dialog
       m_directoryListBox = New ListBox(m_fileSelectManager, m_directories, New Vf2d(20, 20), New Vf2d(300, 500))
@@ -931,14 +936,26 @@ Namespace QuickGui
       FillLists()
     End Sub
 
+    ''' <summary>Shows the dialog, in <paramref name="path"/> if that folder exists (the original ignores it and starts at the root).</summary>
     Public Sub ShowFileOpen(path As String)
+      If Not String.IsNullOrEmpty(path) AndAlso Directory.Exists(path) Then
+        m_path = IO.Path.GetFullPath(path).Replace("\"c, "/"c).TrimEnd("/"c) + "/"
+        FillLists()
+      End If
       m_showDialog = True
     End Sub
 
-    ''' <summary>The folder currently shown.</summary>
+    ''' <summary>The folder currently shown, with <c>/</c> between its parts and at the end.</summary>
     Public ReadOnly Property CurrentPath As String
       Get
         Return m_path
+      End Get
+    End Property
+
+    ''' <summary>True while the dialog is shown.</summary>
+    Public ReadOnly Property IsOpen As Boolean
+      Get
+        Return m_showDialog
       End Get
     End Property
 
@@ -948,9 +965,9 @@ Namespace QuickGui
       Try
         For Each entry In Directory.EnumerateFileSystemEntries(m_path)
           If Directory.Exists(entry) Then
-            m_directories.Add(Path.GetFileName(entry))
+            m_directories.Add(IO.Path.GetFileName(entry))
           Else
-            m_files.Add(Path.GetFileName(entry))
+            m_files.Add(IO.Path.GetFileName(entry))
           End If
         Next
       Catch ex As Exception When TypeOf ex Is IOException OrElse TypeOf ex Is UnauthorizedAccessException
@@ -958,19 +975,33 @@ Namespace QuickGui
       End Try
     End Sub
 
+    Protected Overrides Function OnBeforeUserUpdate(ByRef elapsedTime As Single) As Boolean
+      Return Work()
+    End Function
+
     ''' <summary>
-    ''' Updates and draws the dialog. Returns True while the dialog is shown, in which case the caller should skip its own update.
+    ''' True while the dialog is shown, in which case the caller should skip its own update. With the engine's hook the dialog has already done its work for
+    ''' the frame, so this only reports; call it at the start of <c>OnUserUpdate</c> as before, or not at all.
     ''' </summary>
     Public Function Update() As Boolean
+      If m_hooked Then Return m_showDialog
+      Return Work()
+    End Function
+
+    Private Function Work() As Boolean
 
       If Not m_showDialog Then Return False
+
+      ' The dialog takes over the screen, so what was drawn before does not show through
+      Pge.Clear(Presets.Black)
 
       m_fileSelectManager.Update(Pge)
 
       If Pge.GetKey(PixelGameEngine.Key.BACK).Pressed Then
-        Dim parent = Directory.GetParent(m_path.TrimEnd("/"c, "\"c))
+        ' A folder with no parent (the root) stays where it is
+        Dim parent = New DirectoryInfo(m_path).Parent
         If parent IsNot Nothing Then
-          m_path = parent.FullName.TrimEnd("/"c, "\"c) + "/"
+          m_path = parent.FullName.Replace("\"c, "/"c).TrimEnd("/"c) + "/"
           FillLists()
         End If
       End If
