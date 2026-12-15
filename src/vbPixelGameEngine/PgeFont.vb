@@ -459,7 +459,7 @@ Public Class PgeFont
       For row = 0 To rows - 1
         Dim bits = Convert.ToInt32(data(code).Substring(row * 2, 2), 16)
         For column = 0 To 7
-          atlas.SetPixel(cellX + column, cellY + row, If((bits And (&H80 >> column)) <> 0, ink, clear))
+          atlas.SetPixel(cellX + column, cellY + row, If((bits And (1 << column)) <> 0, ink, clear))
         Next
       Next
       Dim g As Glyph

@@ -1,5 +1,5 @@
 ''' <summary>The glyph rows of the three DOS fonts (code page 437), one string of hex bytes per character, top row first.</summary>
-''' <remarks>The tables are the ones QB.Compatibility has always used. Eight pixels wide: the high bit of a byte is the left pixel.</remarks>
+''' <remarks>The tables are the ones QB.Compatibility has always used. Eight pixels wide: the low bit (bit 0) of a byte is the left pixel, so the byte 0C is the row ..##...., as the top of an A.</remarks>
 Friend Module DosFontData
 
   ' Cga8x8: 8 rows per character, characters 0 to 255

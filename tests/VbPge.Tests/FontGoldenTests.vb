@@ -171,7 +171,7 @@ Friend Module FontGoldenTests
     For row = 0 To glyph.SourceHeight - 1
       Dim bits = 0
       For column = 0 To 7
-        If font.Atlas.GetPixel(glyph.SourceX + column, glyph.SourceY + row).A > 0 Then bits = bits Or (&H80 >> column)
+        If font.Atlas.GetPixel(glyph.SourceX + column, glyph.SourceY + row).A > 0 Then bits = bits Or (1 << column)
       Next
       sb.Append(bits.ToString("X2"))
     Next
@@ -256,7 +256,19 @@ Friend Module FontGoldenTests
                                         g.DrawStringDecal(New Vf2d(0, 40), ChrW(&H2588), Presets.White, New Vf2d(1, 1))
                                       End Sub)
     Check("engine font: the VGA full block fills 8 by 16 pixels, canvas and decal", Lit(shown.GetPixel(0, 0)) AndAlso Lit(shown.GetPixel(7, 15)) AndAlso Not Lit(shown.GetPixel(0, 16)) AndAlso Lit(shown.GetPixel(0, 35)) AndAlso Lit(shown.GetPixel(7, 51)) AndAlso Not Lit(shown.GetPixel(0, 56)) AndAlso Lit(shown.GetPixel(2, 41)))
-    Check("engine font: the characters after the block are drawn in the next cells", Lit(shown.GetPixel(10, 4)) AndAlso Lit(shown.GetPixel(9, 8)) AndAlso Not Lit(shown.GetPixel(8, 8)) AndAlso LitIn(shown, 16, 0, 24, 16) AndAlso Not LitIn(shown, 24, 0, 32, 16))
+    Check("engine font: the characters after the block are drawn in the next cells", Lit(shown.GetPixel(10, 4)) AndAlso Lit(shown.GetPixel(9, 8)) AndAlso Lit(shown.GetPixel(8, 8)) AndAlso Not Lit(shown.GetPixel(15, 8)) AndAlso LitIn(shown, 16, 0, 24, 16) AndAlso Not LitIn(shown, 24, 0, 32, 16))
+
+    ' The glyphs are the right way round, not mirrored: the tables hold the left pixel in bit 0 (checked by eye in a window, which the row-for-row golden checks above could not do)
+    Dim facing = RunHeadless(160, 120, Sub(g, n)
+                                         g.Clear(Presets.Black)
+                                         g.Font = PgeFont.Vga()
+                                         g.DrawString(0, 0, "AL", Presets.White)
+                                         g.Font = PgeFont.Cga()
+                                         g.DrawString(0, 40, "AL", Presets.White)
+                                       End Sub)
+    Check("engine font: the VGA A has its point in the middle column and its legs apart", Lit(facing.GetPixel(3, 2)) AndAlso Not Lit(facing.GetPixel(4, 2)) AndAlso Not Lit(facing.GetPixel(2, 2)) AndAlso Lit(facing.GetPixel(0, 8)) AndAlso Lit(facing.GetPixel(6, 8)))
+    Check("engine font: the VGA L has its stem on the left and its foot to the right", Lit(facing.GetPixel(9, 3)) AndAlso Not Lit(facing.GetPixel(14, 3)) AndAlso Lit(facing.GetPixel(12, 11)))
+    Check("engine font: the CGA A is centered too, and its L has the stem on the left", Lit(facing.GetPixel(3, 41)) AndAlso Not Lit(facing.GetPixel(5, 40)) AndAlso Lit(facing.GetPixel(9, 41)) AndAlso Not Lit(facing.GetPixel(14, 41)))
 
     Dim viewed = RunHeadless(160, 120, Sub(g, n)
                                          g.Clear(Presets.Black)
