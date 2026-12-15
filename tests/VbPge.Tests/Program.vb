@@ -72,6 +72,7 @@ Friend Module Program
 
     Console.WriteLine("== Gfx3D")
     Gfx3DTests.Run()
+    Gfx3DRenderTests.Run()
 
     Console.WriteLine("== QuickGui")
     QuickGuiTests.Run()
