@@ -70,6 +70,9 @@ Friend Module Program
     Console.WriteLine("== TrueType")
     TrueTypeTests.Run()
 
+    Console.WriteLine("== Gfx3D")
+    Gfx3DTests.Run()
+
     Console.WriteLine("== QuickGui")
     QuickGuiTests.Run()
 
