@@ -4,7 +4,7 @@ Imports VbPixelGameEngine
 Imports VbPge.Tests.Harness
 
 ' The built in font drawn through every text call, on a corpus (every character 0 to 255, tabs, line feeds, scales, alpha),
-' checked against hashes taken before the font became a Font object: text must not change by a pixel.
+' checked against hashes taken before the font became a PgeFont object: text must not change by a pixel.
 Friend Module FontGoldenTests
 
   Private Function HashOf(s As Sprite) As String
@@ -50,7 +50,7 @@ Friend Module FontGoldenTests
 
   Private Sub FontTypeChecks()
     Dim atlas As New Sprite(16, 16)
-    Dim font As New Font("Test", 8, 10, atlas)
+    Dim font As New PgeFont("Test", 8, 10, atlas)
     Check("font: a new font has the cell, a line the height of the cell and a tab of 4", font.CellWidth = 8 AndAlso font.CellHeight = 10 AndAlso font.LineHeight = 10 AndAlso font.TabWidth = 4 AndAlso font.Name = "Test")
     Dim glyph As Glyph
     Check("font: a new font has no glyphs", Not font.TryGetGlyph(65, glyph))
@@ -70,7 +70,7 @@ Friend Module FontGoldenTests
     Check("font: a code above 255 is kept too", font.TryGetGlyph(300, glyph) AndAlso glyph.PropAdvance = 7 AndAlso Not font.TryGetGlyph(301, glyph))
     threw = False
     Try
-      Dim bad As New Font("Bad", 0, 8, atlas)
+      Dim bad As New PgeFont("Bad", 0, 8, atlas)
     Catch ex As ArgumentOutOfRangeException
       threw = True
     End Try
@@ -98,13 +98,13 @@ Friend Module FontGoldenTests
     For y = 0 To 3
       atlas.SetPixel(4, y, ink)
     Next
-    Dim gf = Font.FromGrid(atlas, 4, 4, 65, "Test grid")
+    Dim gf = PgeFont.FromGrid(atlas, 4, 4, 65, "Test grid")
     Dim a As Glyph, b As Glyph, h As Glyph, i As Glyph
     Check("grid font: cells from the first code, left to right and top to bottom", gf.TryGetGlyph(65, a) AndAlso gf.TryGetGlyph(66, b) AndAlso gf.TryGetGlyph(69, h) AndAlso b.SourceX = 4 AndAlso b.SourceY = 0 AndAlso h.SourceX = 0 AndAlso h.SourceY = 4 AndAlso gf.TryGetGlyph(72, i) AndAlso i.SourceX = 12 AndAlso i.SourceY = 4)
     Check("grid font: no glyph before the first code or after the last cell", Not gf.TryGetGlyph(64, a) AndAlso Not gf.TryGetGlyph(73, a))
     Check("grid font: a cell is the width of the font in fixed and proportional text", gf.TryGetGlyph(65, a) AndAlso a.MonoAdvance = 4 AndAlso a.PropAdvance = 4 AndAlso a.PropWidth = 4 AndAlso a.Leading = 0 AndAlso gf.CellHeight = 4 AndAlso gf.Name = "Test grid")
-    Check("grid font: bad arguments are refused", Throws(Sub() Font.FromGrid(Nothing, 4, 4)) AndAlso Throws(Sub() Font.FromGrid(atlas, 0, 4)) AndAlso Throws(Sub() Font.FromGrid(atlas, 32, 4)) AndAlso Throws(Sub() Font.FromGrid(atlas, 4, 4, 256)) AndAlso Throws(Sub() Font.FromGrid(atlas, 4, 9)))
-    Dim many = Font.FromGrid(New Sprite(64, 64), 4, 4, 250)
+    Check("grid font: bad arguments are refused", Throws(Sub() PgeFont.FromGrid(Nothing, 4, 4)) AndAlso Throws(Sub() PgeFont.FromGrid(atlas, 0, 4)) AndAlso Throws(Sub() PgeFont.FromGrid(atlas, 32, 4)) AndAlso Throws(Sub() PgeFont.FromGrid(atlas, 4, 4, 256)) AndAlso Throws(Sub() PgeFont.FromGrid(atlas, 4, 9)))
+    Dim many = PgeFont.FromGrid(New Sprite(64, 64), 4, 4, 250)
     Check("grid font: codes stop at 255", many.TryGetGlyph(255, a) AndAlso Not many.TryGetGlyph(256, a))
 
     ' A rectangle that is not in the atlas, or widths below 0, are refused
@@ -152,7 +152,7 @@ Friend Module FontGoldenTests
     ' An offset moves the glyph, in canvas and decal text
     Dim lowered As New Sprite(8, 4)
     lowered.SetPixel(0, 0, ink)
-    Dim hung = Font.FromGrid(lowered, 4, 4, 65)
+    Dim hung = PgeFont.FromGrid(lowered, 4, 4, 65)
     hung.SetGlyph(65, 0, 0, 4, 4, offsetX:=3, offsetY:=5)
     Dim moved = RunHeadless(32, 32, Sub(g, n)
                                       g.Clear(Presets.Black)
@@ -164,7 +164,7 @@ Friend Module FontGoldenTests
     Check("custom font: an offset moves the glyph as a decal", Lit(moved.GetPixel(16 + 3, 2 + 5)) AndAlso Not Lit(moved.GetPixel(16, 2)))
   End Sub
 
-  Private Function InkRows(font As Font, code As Integer) As String
+  Private Function InkRows(font As PgeFont, code As Integer) As String
     Dim glyph As Glyph
     font.TryGetGlyph(code, glyph)
     Dim sb As New StringBuilder
@@ -179,9 +179,9 @@ Friend Module FontGoldenTests
   End Function
 
   Private Sub DosFontChecks()
-    Dim cga = Font.Cga()
-    Dim ega = Font.Ega()
-    Dim vga = Font.Vga()
+    Dim cga = PgeFont.Cga()
+    Dim ega = PgeFont.Ega()
+    Dim vga = PgeFont.Vga()
     Check("dos fonts: the cell sizes are 8x8, 8x14 and 8x16", cga.CellHeight = 8 AndAlso ega.CellHeight = 14 AndAlso vga.CellHeight = 16 AndAlso cga.CellWidth = 8 AndAlso vga.CellWidth = 8)
     Check("dos fonts: the atlases are 16 by 16 cells", cga.Atlas.Height = 128 AndAlso ega.Atlas.Height = 224 AndAlso vga.Atlas.Height = 256 AndAlso vga.Atlas.Width = 128)
     Dim all = True
@@ -192,13 +192,13 @@ Friend Module FontGoldenTests
       Next
     Next
     Check("dos fonts: every one of the 256 slots has a glyph", all)
-    Check("dos fonts: they use the code page 437 encoding", cga.Encoding = FontEncoding.Cp437 AndAlso Font.Builtin().Encoding = FontEncoding.Identity)
+    Check("dos fonts: they use the code page 437 encoding", cga.Encoding = FontEncoding.Cp437 AndAlso PgeFont.Builtin().Encoding = FontEncoding.Identity)
     Check("dos fonts: the 8x8 A is the IBM one", InkRows(cga, 65) = "0C1E33333F333300")
     Check("dos fonts: the 8x16 A is the IBM one", InkRows(vga, 65) = "0000081C3663637F6363636300000000")
     Check("dos fonts: the full block is solid and the space is empty", InkRows(vga, &HDB) = New String("F"c, 32) AndAlso InkRows(vga, 32) = New String("0"c, 32) AndAlso InkRows(ega, &HDB) = New String("F"c, 28))
     Check("dos fonts: the bullet and the circle are drawn", InkRows(cga, 7) = "0000183C3C180000" AndAlso InkRows(cga, 9) = "003C664242663C00")
     Check("dos fonts: no glyph other than null, space and nbsp is empty", NoBlanks(vga))
-    Check("dos fonts: each call makes a font of its own", Not Object.ReferenceEquals(Font.Vga(), Font.Vga()) AndAlso Not Object.ReferenceEquals(Font.Vga().Atlas, Font.Vga().Atlas))
+    Check("dos fonts: each call makes a font of its own", Not Object.ReferenceEquals(PgeFont.Vga(), PgeFont.Vga()) AndAlso Not Object.ReferenceEquals(PgeFont.Vga().Atlas, PgeFont.Vga().Atlas))
 
     ' code page 437
     Check("cp437: the space to ~ are themselves", vga.CodeOf("A"c) = 65 AndAlso vga.CodeOf(" "c) = 32 AndAlso vga.CodeOf("~"c) = 126)
@@ -208,19 +208,19 @@ Friend Module FontGoldenTests
     Dim seen As New HashSet(Of Char)
     Dim roundTrip = True
     For slot = 0 To 255
-      Dim c = Font.Cp437Character(slot)
+      Dim c = PgeFont.Cp437Character(slot)
       seen.Add(c)
       If slot <> 0 AndAlso vga.CodeOf(c) <> slot Then roundTrip = False
     Next
-    Check("cp437: the 256 slots have 256 different characters and each finds its way back", seen.Count = 256 AndAlso roundTrip AndAlso vga.CodeOf(Font.Cp437Character(0)) = 0)
+    Check("cp437: the 256 slots have 256 different characters and each finds its way back", seen.Count = 256 AndAlso roundTrip AndAlso vga.CodeOf(PgeFont.Cp437Character(0)) = 0)
     Dim threw = False
     Try
-      Font.Cp437Character(256)
+      PgeFont.Cp437Character(256)
     Catch ex As ArgumentOutOfRangeException
       threw = True
     End Try
     Check("cp437: a slot above 255 is refused", threw)
-    Dim plain = Font.Builtin()
+    Dim plain = PgeFont.Builtin()
     Check("encoding: the built in font maps a character to its own code", plain.CodeOf("A"c) = 65 AndAlso plain.CodeOf(ChrW(300)) = 300 AndAlso plain.CodeOf(ChrW(&HE9)) = &HE9)
 
     ' the engine's font
@@ -233,7 +233,7 @@ Friend Module FontGoldenTests
     RunHeadless(640, 400, Sub(g, n)
                             If n = 1 Then
                               defaultOk = g.Font.CellHeight = 8 AndAlso g.TextColumns = 80 AndAlso g.TextRows = 50
-                              g.Font = Font.Vga()
+                              g.Font = PgeFont.Vga()
                               sizes = g.GetTextSize("ab").x & "x" & g.GetTextSize("ab").y & " " & g.GetTextSizeProp("ab" & vbLf & "c").x & "x" & g.GetTextSizeProp("ab" & vbLf & "c").y
                               cols = g.TextColumns : rows = g.TextRows
                               Try
@@ -250,7 +250,7 @@ Friend Module FontGoldenTests
 
     Dim shown = RunHeadless(160, 120, Sub(g, n)
                                         g.Clear(Presets.Black)
-                                        g.Font = Font.Vga()
+                                        g.Font = PgeFont.Vga()
                                         g.DrawString(0, 0, ChrW(&H2588) & "A" & ChrW(&HE9), Presets.White)
                                         g.DrawStringProp(0, 20, ChrW(&H2588), Presets.White)
                                         g.DrawStringDecal(New Vf2d(0, 40), ChrW(&H2588), Presets.White, New Vf2d(1, 1))
@@ -260,7 +260,7 @@ Friend Module FontGoldenTests
 
     Dim viewed = RunHeadless(160, 120, Sub(g, n)
                                          g.Clear(Presets.Black)
-                                         g.Font = Font.Vga()
+                                         g.Font = PgeFont.Vga()
                                          Dim tv As New TransformedView
                                          tv.Initialise(New Vi2d(160, 120))
                                          tv.DrawString(New Vf2d(0, 0), ChrW(&H2588), Presets.White, New Vf2d(1, 1))
@@ -277,7 +277,7 @@ Friend Module FontGoldenTests
     Return False
   End Function
 
-  Private Function NoBlanks(font As Font) As Boolean
+  Private Function NoBlanks(font As PgeFont) As Boolean
     For code = 1 To 254
       If code <> 32 AndAlso InkRows(font, code).Trim("0"c).Length = 0 Then Return False
     Next

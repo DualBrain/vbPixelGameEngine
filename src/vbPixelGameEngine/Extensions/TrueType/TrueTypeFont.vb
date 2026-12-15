@@ -1,4 +1,4 @@
-' TrueType text for vbPixelGameEngine, as an extension: it turns a .ttf file into a Font at one pixel size.
+' TrueType text for vbPixelGameEngine, as an extension: it turns a .ttf file into a PgeFont at one pixel size.
 '
 '   Imports VbPixelGameEngine.TrueType
 '   ...
@@ -13,7 +13,7 @@ Imports System.IO
 
 Namespace Global.VbPixelGameEngine.TrueType
 
-  ''' <summary>Makes a <see cref="Font"/> from a TrueType file; assign it to <see cref="PixelGameEngine.Font"/> to draw with it.</summary>
+  ''' <summary>Makes a <see cref="PgeFont"/> from a TrueType file; assign it to <see cref="PixelGameEngine.Font"/> to draw with it.</summary>
   <System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
   Public NotInheritable Class TrueTypeFont
 
@@ -24,7 +24,7 @@ Namespace Global.VbPixelGameEngine.TrueType
     ''' <param name="path">The .ttf file (TrueType outlines).</param>
     ''' <param name="pixelSize">The em size in pixels, from 4 to 200 (12 is about 9 point on a 96 dpi screen).</param>
     ''' <param name="gamma">Below 1 makes strokes heavier, above 1 lighter; 1 draws the coverage as computed.</param>
-    Public Shared Function Load(path As String, pixelSize As Integer, Optional gamma As Double = 0.85) As Font
+    Public Shared Function Load(path As String, pixelSize As Integer, Optional gamma As Double = 0.85) As PgeFont
       Return Create(File.ReadAllBytes(path), pixelSize, gamma, System.IO.Path.GetFileNameWithoutExtension(path))
     End Function
 
@@ -32,7 +32,7 @@ Namespace Global.VbPixelGameEngine.TrueType
     ''' <param name="fontData">The bytes of a .ttf file with TrueType outlines.</param>
     ''' <param name="pixelSize">The em size in pixels, from 4 to 200.</param>
     ''' <param name="gamma">Below 1 makes strokes heavier, above 1 lighter; 1 draws the coverage as computed.</param>
-    Public Shared Function Load(fontData As Byte(), pixelSize As Integer, Optional gamma As Double = 0.85) As Font
+    Public Shared Function Load(fontData As Byte(), pixelSize As Integer, Optional gamma As Double = 0.85) As PgeFont
       Return Create(fontData, pixelSize, gamma, "TrueType")
     End Function
 
@@ -40,7 +40,7 @@ Namespace Global.VbPixelGameEngine.TrueType
     ''' The index of the character whose cell contains the horizontal pixel <paramref name="x"/> (measured from the start of the text) when
     ''' the text is drawn proportionally in <paramref name="font"/>; the text length when x is past the end. Rounds to the nearest edge, as a caret would.
     ''' </summary>
-    Public Shared Function IndexAtX(font As Font, text As String, x As Integer) As Integer
+    Public Shared Function IndexAtX(font As PgeFont, text As String, x As Integer) As Integer
       Dim pos = 0
       For i = 0 To text.Length - 1
         Dim glyph As Glyph
@@ -52,7 +52,7 @@ Namespace Global.VbPixelGameEngine.TrueType
     End Function
 
     ''' <summary>The width in pixels of <paramref name="length"/> characters of <paramref name="text"/> from <paramref name="start"/>, drawn proportionally in <paramref name="font"/> (no line breaks).</summary>
-    Public Shared Function MeasureWidth(font As Font, text As String, start As Integer, length As Integer) As Integer
+    Public Shared Function MeasureWidth(font As PgeFont, text As String, start As Integer, length As Integer) As Integer
       Dim width = 0
       For i = start To start + length - 1
         Dim glyph As Glyph
@@ -63,22 +63,22 @@ Namespace Global.VbPixelGameEngine.TrueType
     End Function
 
     ''' <summary>Pixels from the top of a line to the baseline in a font made by <see cref="Load(String, Integer, Double)"/>.</summary>
-    Public Shared Function Ascent(font As Font) As Integer
+    Public Shared Function Ascent(font As PgeFont) As Integer
       Return Maker(font).Ascent
     End Function
 
     ''' <summary>Pixels from the baseline to the bottom of a line (without the font's line gap) in a font made by <see cref="Load(String, Integer, Double)"/>.</summary>
-    Public Shared Function Descent(font As Font) As Integer
+    Public Shared Function Descent(font As PgeFont) As Integer
       Return Maker(font).Descent
     End Function
 
-    Private Shared Function Maker(font As Font) As GlyphMaker
+    Private Shared Function Maker(font As PgeFont) As GlyphMaker
       Dim made = TryCast(font.GlyphSource, GlyphMaker)
       If made Is Nothing Then Throw New ArgumentException("The font was not made by TrueTypeFont.Load.", NameOf(font))
       Return made
     End Function
 
-    Private Shared Function Create(fontData As Byte(), pixelSize As Integer, gamma As Double, name As String) As Font
+    Private Shared Function Create(fontData As Byte(), pixelSize As Integer, gamma As Double, name As String) As PgeFont
       If pixelSize < 4 OrElse pixelSize > 200 Then Throw New ArgumentOutOfRangeException(NameOf(pixelSize), "The pixel size must be from 4 to 200.")
       Dim source As New GlyphMaker(New TrueTypeFile(fontData), pixelSize, gamma)
 
@@ -96,7 +96,7 @@ Namespace Global.VbPixelGameEngine.TrueType
       Next
 
       ' A fixed cell is as wide as a digit and as high as a line
-      Dim result As New Font(name & " " & pixelSize, Math.Max(1, source.DigitWidth), Math.Max(1, source.LineHeight), atlas)
+      Dim result As New PgeFont(name & " " & pixelSize, Math.Max(1, source.DigitWidth), Math.Max(1, source.LineHeight), atlas)
       result.AntiAliased = True
       result.GlyphSource = source
       Return result
@@ -128,7 +128,7 @@ Namespace Global.VbPixelGameEngine.TrueType
         DigitWidth = If(zero = 0, pixelSize \ 2, CInt(Math.Round(file.Advance(zero) * m_scale)))
       End Sub
 
-      Public Function TryCreateGlyph(font As Font, code As Integer, ByRef glyph As Glyph) As Boolean Implements IGlyphSource.TryCreateGlyph
+      Public Function TryCreateGlyph(font As PgeFont, code As Integer, ByRef glyph As Glyph) As Boolean Implements IGlyphSource.TryCreateGlyph
         Dim index = m_file.GlyphIndex(code)
         If index = 0 Then Return False
         Dim made As Glyph

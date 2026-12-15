@@ -3,7 +3,7 @@ Imports VbPixelGameEngine
 Imports VbPixelGameEngine.TrueType
 Imports VbPge.Tests.Harness
 
-' The TrueType extension: a .ttf file turned into a Font that draws its glyphs into the atlas as they are used.
+' The TrueType extension: a .ttf file turned into a PgeFont that draws its glyphs into the atlas as they are used.
 ' Needs a TrueType font on the machine (any one will do); without one the checks are skipped.
 Friend Module TrueTypeTests
 
@@ -125,7 +125,7 @@ Friend Module TrueTypeTests
     Check("truetype: Ascent and Descent split the line", TrueTypeFont.Ascent(ttf) > 10 AndAlso TrueTypeFont.Descent(ttf) > 2 AndAlso TrueTypeFont.Ascent(ttf) + TrueTypeFont.Descent(ttf) <= ttf.LineHeight)
     Dim notMade = False
     Try
-      TrueTypeFont.Ascent(Font.Vga())
+      TrueTypeFont.Ascent(PgeFont.Vga())
     Catch ex As ArgumentException
       notMade = True
     End Try

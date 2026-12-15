@@ -233,7 +233,7 @@ Partial Public MustInherit Class PixelGameEngine
   Private m_defaultPixel As Integer = m_defaultAlpha << 24
   Private Const OLC_MAX_VERTS = 128
 
-  Private m_font As Font
+  Private m_font As PgeFont
   Private m_KeyboardMap As Dictionary(Of Key, String())
 
   ' Each engine has its own running flag, so that engines in one process (one per window) do not stop one another
@@ -848,12 +848,12 @@ Partial Public MustInherit Class PixelGameEngine
     Return New Vi2d(m_windowWidth, m_windowHeight)
   End Function
 
-  ''' <summary>The font text is drawn in by <see cref="DrawString(Vi2d, String)"/>, <see cref="DrawStringProp(Vi2d, String)"/> and the decal text calls. It starts as the engine's own 8x8 font; <c>Font.Cga()</c>, <c>Font.Ega()</c> and <c>Font.Vga()</c> make the DOS fonts.</summary>
-  Public Property Font As Font
+  ''' <summary>The font text is drawn in by <see cref="DrawString(Vi2d, String)"/>, <see cref="DrawStringProp(Vi2d, String)"/> and the decal text calls. It starts as the engine's own 8x8 font; <c>PgeFont.Cga()</c>, <c>PgeFont.Ega()</c> and <c>PgeFont.Vga()</c> make the DOS fonts.</summary>
+  Public Property Font As PgeFont
     Get
       Return m_font
     End Get
-    Set(value As Font)
+    Set(value As PgeFont)
       If value Is Nothing Then Throw New ArgumentNullException(NameOf(value))
       m_font = value
     End Set
@@ -1765,7 +1765,7 @@ next4:
     For i = 0 To columns - 1
       For j = 0 To glyph.SourceHeight - 1
         Dim p = atlas.GetPixel(glyph.SourceX + firstColumn + i, glyph.SourceY + j)
-        If Font.IsInk(p) Then
+        If PgeFont.IsInk(p) Then
           ' the edge of an outline font is partly covered: the color is as clear as the pixel is
           Dim c = If(p.A = 255, col, New Pixel(col.R, col.G, col.B, CByte(CInt(col.A) * p.A \ 255)))
           If scale > 1 Then
@@ -2756,7 +2756,7 @@ next4:
 
   Private Sub Pge_ConstructFontSheet()
 
-    m_font = Font.Builtin()
+    m_font = PgeFont.Builtin()
 
     ' What each key types: plain, with shift, with ctrl, with alt. The names starting with an underscore are text entry's editing keys (as in 2.x)
     m_KeyboardMap = New Dictionary(Of Key, String()) From {

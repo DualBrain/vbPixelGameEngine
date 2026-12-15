@@ -30,15 +30,15 @@ End Enum
 Public Interface IGlyphSource
 
   ''' <summary>
-  ''' Called by <see cref="Font.TryGetGlyph"/> for a code the font has no glyph for. Put the character's pixels into the atlas with
-  ''' <see cref="Font.TryAddBitmap"/> and fill <paramref name="glyph"/>; return False when the character has no glyph (it is asked for only once).
+  ''' Called by <see cref="PgeFont.TryGetGlyph"/> for a code the font has no glyph for. Put the character's pixels into the atlas with
+  ''' <see cref="PgeFont.TryAddBitmap"/> and fill <paramref name="glyph"/>; return False when the character has no glyph (it is asked for only once).
   ''' </summary>
-  Function TryCreateGlyph(font As Font, code As Integer, ByRef glyph As Glyph) As Boolean
+  Function TryCreateGlyph(font As PgeFont, code As Integer, ByRef glyph As Glyph) As Boolean
 
 End Interface
 
 ''' <summary>A font: an atlas image and a table saying where each character is and how wide it is. The engine's own font is one.</summary>
-Public Class Font
+Public Class PgeFont
 
   Private ReadOnly m_glyphs(255) As Glyph
   Private m_wideGlyphs As Dictionary(Of Integer, Glyph)
@@ -211,10 +211,10 @@ Public Class Font
   ''' <param name="firstCode">The character code of the first cell (32, the space, by default).</param>
   ''' <param name="name">A name for the font.</param>
   ''' <exception cref="ArgumentException">The image is smaller than one cell.</exception>
-  Public Shared Function FromGrid(atlas As Sprite, cellWidth As Integer, cellHeight As Integer, Optional firstCode As Integer = 32, Optional name As String = "Grid font") As Font
+  Public Shared Function FromGrid(atlas As Sprite, cellWidth As Integer, cellHeight As Integer, Optional firstCode As Integer = 32, Optional name As String = "Grid font") As PgeFont
     If atlas Is Nothing Then Throw New ArgumentNullException(NameOf(atlas))
     If firstCode < 0 OrElse firstCode > 255 Then Throw New ArgumentOutOfRangeException(NameOf(firstCode))
-    Dim font As New Font(name, cellWidth, cellHeight, atlas)
+    Dim font As New PgeFont(name, cellWidth, cellHeight, atlas)
     Dim columns = atlas.Width \ cellWidth
     Dim rows = atlas.Height \ cellHeight
     If columns < 1 OrElse rows < 1 Then Throw New ArgumentException("The image is smaller than one cell.", NameOf(atlas))
@@ -364,7 +364,7 @@ Public Class Font
   End Function
 
   ''' <summary>A new copy of the engine's own font (the 8x8 one of olcPixelGameEngine): the characters from the space to ~, in a 128x48 sheet.</summary>
-  Public Shared Function Builtin() As Font
+  Public Shared Function Builtin() As PgeFont
 
     Dim data As String = ""
     data &= "?Q`0001oOch0o01o@F40o0<AGD4090LAGD<090@A7ch0?00O7Q`0600>00000000"
@@ -415,7 +415,7 @@ Public Class Font
       &H24, &H18, &H17, &H17, &H17, &H17, &H17, &H17, &H17, &H33, &H17, &H17, &H33, &H18, &H17, &H17,
       &H17, &H17, &H17, &H17, &H7, &H17, &H17, &H18, &H18, &H17, &H17, &H7, &H33, &H7, &H8, &H0}
 
-    Dim font As New Font("Built in 8x8", 8, 8, sheet)
+    Dim font As New PgeFont("Built in 8x8", 8, 8, sheet)
     For index = 0 To 95
       Dim g As Glyph
       g.SourceX = (index Mod 16) * 8
@@ -433,26 +433,26 @@ Public Class Font
   End Function
 
   ''' <summary>A new 8x8 font with the IBM CGA characters (code page 437, all 256 slots).</summary>
-  Public Shared Function Cga() As Font
+  Public Shared Function Cga() As PgeFont
     Return CreateDos("CGA 8x8", 8, DosFontData.Cga8x8)
   End Function
 
   ''' <summary>A new 8x14 font with the IBM EGA characters (code page 437, all 256 slots).</summary>
-  Public Shared Function Ega() As Font
+  Public Shared Function Ega() As PgeFont
     Return CreateDos("EGA 8x14", 14, DosFontData.Ega8x14)
   End Function
 
   ''' <summary>A new 8x16 font with the IBM VGA characters (code page 437, all 256 slots).</summary>
-  Public Shared Function Vga() As Font
+  Public Shared Function Vga() As PgeFont
     Return CreateDos("VGA 8x16", 16, DosFontData.Vga8x16)
   End Function
 
   ' A DOS font: 256 cells in a 16 by 16 grid, eight pixels wide, one glyph per cell, all the same width
-  Private Shared Function CreateDos(name As String, rows As Integer, data As String()) As Font
+  Private Shared Function CreateDos(name As String, rows As Integer, data As String()) As PgeFont
     Dim atlas As New Sprite(128, 16 * rows)
     Dim ink As New Pixel(255, 255, 255, 255)
     Dim clear As New Pixel(0, 0, 0, 0)
-    Dim font As New Font(name, 8, rows, atlas) With {.Encoding = FontEncoding.Cp437}
+    Dim font As New PgeFont(name, 8, rows, atlas) With {.Encoding = FontEncoding.Cp437}
     For code = 0 To 255
       Dim cellX = (code Mod 16) * 8
       Dim cellY = (code \ 16) * rows

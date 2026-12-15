@@ -1,9 +1,9 @@
 # Fonts
 
-Text is drawn in the engine's **font**, a `Font` object. It starts as the built-in 8x8 font, so a program that never touches fonts draws exactly what it did before. Set `Font` to change what every text call uses: `DrawString`, `DrawStringProp`, the decal text calls (`DrawStringDecal`, `DrawRotatedStringPropDecal` and the others), `GetTextSize` and `GetTextSizeProp`.
+Text is drawn in the engine's **font**, a `PgeFont` object, kept in the engine's `Font` property. It starts as the built-in 8x8 font, so a program that never touches fonts draws exactly what it did before. Set `Font` to change what every text call uses: `DrawString`, `DrawStringProp`, the decal text calls (`DrawStringDecal`, `DrawRotatedStringPropDecal` and the others), `GetTextSize` and `GetTextSizeProp`.
 
 ```vb
-Font = Font.Vga()                     ' 8x16, as in DOS
+Font = PgeFont.Vga()                  ' 8x16, as in DOS
 DrawString(10, 10, "Hello", Presets.White)
 ```
 
@@ -18,7 +18,7 @@ A font also has a `LineHeight` (where the next line starts after a line feed) an
 `TextColumns` and `TextRows` say how many cells of the current font fit on the screen, which is what a text-mode program wants:
 
 ```vb
-Font = Font.Ega()                     ' 8x14: 80 columns by 25 rows on a 640x350 screen
+Font = PgeFont.Ega()                  ' 8x14: 80 columns by 25 rows on a 640x350 screen
 Dim columns = TextColumns, rows = TextRows
 ```
 
@@ -26,14 +26,14 @@ Dim columns = TextColumns, rows = TextRows
 
 | Call | Cell | What |
 | --- | --- | --- |
-| `Font.Builtin()` | 8x8 | The engine's own font: letters, digits and punctuation (codes 32 to 127) |
-| `Font.Cga()` | 8x8 | The DOS 8x8 font, 256 characters |
-| `Font.Ega()` | 8x14 | The DOS 8x14 font, 256 characters |
-| `Font.Vga()` | 8x16 | The DOS 8x16 font, 256 characters |
+| `PgeFont.Builtin()` | 8x8 | The engine's own font: letters, digits and punctuation (codes 32 to 127) |
+| `PgeFont.Cga()` | 8x8 | The DOS 8x8 font, 256 characters |
+| `PgeFont.Ega()` | 8x14 | The DOS 8x14 font, 256 characters |
+| `PgeFont.Vga()` | 8x16 | The DOS 8x16 font, 256 characters |
 
 Each call makes a new font object, so changing one (see below) does not change the next.
 
-The DOS fonts have 256 slots, with the box-drawing characters, blocks and symbols of code page 437. Their `Encoding` is `FontEncoding.Cp437`, so a Visual Basic string with `"é"`, `"░"` or `"♥"` in it draws the right glyph. `Font.Cp437Character(slot)` gives the character for a slot, for something like QBasic's `CHR$(n)`. Characters the font does not have are not drawn (a fixed-width call still moves along one cell). The line feed, carriage return and tab are never shown as symbols.
+The DOS fonts have 256 slots, with the box-drawing characters, blocks and symbols of code page 437. Their `Encoding` is `FontEncoding.Cp437`, so a Visual Basic string with `"é"`, `"░"` or `"♥"` in it draws the right glyph. `PgeFont.Cp437Character(slot)` gives the character for a slot, for something like QBasic's `CHR$(n)`. Characters the font does not have are not drawn (a fixed-width call still moves along one cell). The line feed, carriage return and tab are never shown as symbols.
 
 ## Your own font from a picture
 
@@ -41,7 +41,7 @@ Draw the characters in a grid in a `Sprite` (draw in white, or any color with so
 
 ```vb
 Dim sheet As New Sprite("myfont.spr")                    ' 16 x 8 cells of 8x12 pixels
-Dim myFont = Font.FromGrid(sheet, 8, 12, 32, "My font")   ' the first cell is character 32
+Dim myFont = PgeFont.FromGrid(sheet, 8, 12, 32, "My font")   ' the first cell is character 32
 myFont.AutoSpace(1)                                       ' proportional widths from the ink, 1 pixel apart
 Font = myFont
 ```
@@ -49,14 +49,14 @@ Font = myFont
 - `FromGrid(atlas, cellWidth, cellHeight, firstCode, name)` takes cells left to right, then down, with codes from `firstCode` up to 255.
 - `AutoSpace(gap, spaceWidth)` works out each character's proportional width from where its ink is. Without it `DrawStringProp` uses the whole cell.
 - `SetGlyph(code, x, y, width, height, ...)` places a single character anywhere in the picture, for a font whose characters are different sizes, or to add one (a heart, say) to a font that has none. A `Glyph` structure can be given instead, and `TryGetGlyph(code, glyph)` reads one. Offsets (`offsetX`, `offsetY`) move a character from where the pen is, `propAdvance` and `monoAdvance` say how far to move after it in each mode.
-- `Font.Atlas` is the picture; changing its pixels changes the text. For the built-in font, `GetFontSprite()` gives the same picture.
+- `Atlas` is the picture; changing its pixels changes the text. For the built-in font, `GetFontSprite()` gives the same picture.
 - `Encoding` is `Identity` (the character's code is its number) or `Cp437`.
 
 The first 256 characters are in a fast table. A font made with `SetGlyph` can have characters up to 65535, kept in a dictionary.
 
 ## TrueType fonts (extension)
 
-`TrueTypeFont.Load` turns a `.ttf` file into a `Font`. Characters are drawn into the font's picture the first time they are used, so any character the file has works (Greek, accented letters, the euro sign) and nothing is made until it is needed. The edges are anti-aliased.
+`TrueTypeFont.Load` turns a `.ttf` file into a `PgeFont`. Characters are drawn into the font's picture the first time they are used, so any character the file has works (Greek, accented letters, the euro sign) and nothing is made until it is needed. The edges are anti-aliased.
 
 ```vb
 Imports VbPixelGameEngine.TrueType
