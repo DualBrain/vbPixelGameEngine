@@ -26,7 +26,7 @@
 
   <!-- The version: change it here only (the window title and PixelGameEngine.EngineVersion read it) -->
   <PropertyGroup>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
   </PropertyGroup>
 
   <!-- The NuGet package -->
@@ -43,6 +43,7 @@
     <PackageReadmeFile>PACKAGE.md</PackageReadmeFile>
     <PackageIcon>icon.png</PackageIcon>
     <Copyright>Copyright (c) Cory Smith</Copyright>
+    <PackageReleaseNotes>See https://github.com/DualBrain/vbPixelGameEngine/blob/main/CHANGELOG.md</PackageReleaseNotes>
     <!-- Debug information travels inside the assembly, with SourceLink (built into the .NET SDK), so a separate symbol package is not needed -->
     <DebugType>embedded</DebugType>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>

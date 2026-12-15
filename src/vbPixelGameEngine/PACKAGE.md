@@ -32,7 +32,7 @@ End Module
 ```
 
 - Windows (Direct3D 11, OpenGL, GDI) and Linux (OpenGL, X11); the backend is chosen automatically, or by you.
-- Sprites, decals and layers, text, sound, input, a console, and extensions for cameras, geometry, GUI and more.
+- Sprites, decals and layers, text (the built-in font, the CGA, EGA and VGA DOS fonts, fonts made from an image, and TrueType), sound, input, a console, and extensions for cameras, geometry, GUI and more.
 - Trimmable and native AOT compatible.
 - Everything under the extensions, and a few 2.x features (patches, hardware 3D, manual rendering), are marked `Experimental` (`PGEX001` to `PGEX004`) and may change. Add the IDs you use to `NoWarn` to accept them.
 

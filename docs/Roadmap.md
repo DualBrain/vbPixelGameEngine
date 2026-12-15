@@ -104,7 +104,7 @@ Everything still open in section 5, parked in the order it would be picked up. N
 6. **Pen and touch.** Windows only and needs hardware to test.
 7. **World transform.** The largest gap; not now. Start with a short design note on what each draw call does under a transform (the decal path fits; the pixel calls are the question).
 
-Also waiting: the v1.0.0 NuGet publish, then switching the demos to `PackageReference`; the Linux items in section 4.
+Also waiting: the 1.1.0 NuGet publish (release notes in `CHANGELOG.md`), then moving `MultiWindowDemo` in the Examples repository to `PackageReference`; the Linux items in section 4.
 
 ## Skipped on purpose
 
