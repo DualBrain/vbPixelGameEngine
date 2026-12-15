@@ -274,4 +274,22 @@ Friend Module GeometryTests
     Check("geometry: bounding box is the same", Close(Geometry2D.BoundingBox(Disc(5, 5, 3)).Pos, 2, 2) AndAlso Close(Geometry2D.BoundingBox(Tri(0, 0, 10, 0, 0, 10)).Size, 10, 10) AndAlso Close(Geometry2D.BoundingBox(Segment(10, 5, 2, 1)).Size, 8, 4) AndAlso Close(Geometry2D.BoundingBox(V(1, 1)).Size, 0, 0) AndAlso Close(Geometry2D.BoundingBox(Box(1, 2, 3, 4)).Size, 3, 4))
   End Sub
 
+  ' Vector reflection: the direction after bouncing off a surface with a given normal (v_2d::reflect in the original)
+  Public Sub ReflectChecks()
+    Dim f = New Vf2d(3, -4).Reflect(New Vf2d(0, 1))
+    Check("vectors: Vf2d.Reflect bounces off a floor", Math.Abs(f.x - 3) < 0.0001F AndAlso Math.Abs(f.y - 4) < 0.0001F)
+    Dim w = New Vf2d(2, 1).Reflect(New Vf2d(-1, 0))
+    Check("vectors: Vf2d.Reflect bounces off a wall", Math.Abs(w.x + 2) < 0.0001F AndAlso Math.Abs(w.y - 1) < 0.0001F)
+    Dim s = 1.0F / MathF.Sqrt(2.0F)
+    Dim d = New Vf2d(1, 0).Reflect(New Vf2d(-s, s))
+    Check("vectors: Vf2d.Reflect off a slope turns a sideways ray upward", Math.Abs(d.x) < 0.0001F AndAlso Math.Abs(d.y - 1) < 0.0001F)
+    Dim dd = New Vd2d(3, -4).Reflect(New Vd2d(0, 1))
+    Check("vectors: Vd2d.Reflect", Math.Abs(dd.x - 3) < 0.000001 AndAlso Math.Abs(dd.y - 4) < 0.000001)
+    Dim i = New Vi2d(3, -4).Reflect(New Vi2d(0, 1))
+    Check("vectors: Vi2d.Reflect with a whole-number normal", i.x = 3 AndAlso i.y = 4)
+    ' a ray bouncing off a wall uses it
+    Dim bounce = Geometry2D.Reflect(New Geometry2D.Ray(New Vf2d(0, 5), New Vf2d(1, 1)), New Geometry2D.Line(New Vf2d(10, 0), New Vf2d(10, 20)))
+    Check("geometry: a ray bounces off a line with the reflected direction", bounce.HasValue AndAlso Math.Abs(bounce.Value.Direction.x + 1) < 0.0001F AndAlso Math.Abs(bounce.Value.Direction.y - 1) < 0.0001F)
+  End Sub
+
 End Module

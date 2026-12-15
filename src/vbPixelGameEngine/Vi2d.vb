@@ -87,6 +87,12 @@
     Return x * rhs.x + y * rhs.y
   End Function
 
+  ''' <summary>Taking this vector as one that hits a surface, the vector that bounces off it: this - 2 (this . normal) normal (whole numbers, so it is exact for a normal such as (0, 1) or (-1, 0)).</summary>
+  Public Function Reflect(normal As Vi2d) As Vi2d
+    Dim d = 2 * Dot(normal)
+    Return New Vi2d(x - normal.x * d, y - normal.y * d)
+  End Function
+
   Public Function Cross(rhs As Vi2d) As Integer
     Return x * rhs.y - y * rhs.x
   End Function

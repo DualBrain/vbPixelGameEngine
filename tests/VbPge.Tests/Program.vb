@@ -34,6 +34,7 @@ Friend Module Program
 
     Console.WriteLine("== Geometry2D")
     GeometryTests.Run()
+    GeometryTests.ReflectChecks()
 
     Console.WriteLine("== QuadTree")
     QuadTreeTests.Run()
@@ -68,6 +69,12 @@ Friend Module Program
 
     Console.WriteLine("== TrueType")
     TrueTypeTests.Run()
+
+    Console.WriteLine("== PopUpMenu")
+    PopUpMenuTests.Run()
+
+    Console.WriteLine("== Gfx2D")
+    Gfx2DTests.Run()
 
     Console.WriteLine("== Hardware3D utility")
     Hardware3DUtilityTests.Run()

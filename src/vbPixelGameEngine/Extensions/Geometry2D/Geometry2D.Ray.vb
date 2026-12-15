@@ -161,7 +161,7 @@ Partial Public NotInheritable Class Geometry2D
 
   ' The direction bounced off a surface with a normal: d - 2 (d . n) n
   Private Shared Function Bounce(direction As Vf2d, normal As Vf2d) As Vf2d
-    Return direction - normal * (2.0F * direction.Dot(normal))
+    Return direction.Reflect(normal)
   End Function
 
   ''' <summary>The ray that bounces off a line segment, starting at the point it hit; Nothing when it misses.</summary>

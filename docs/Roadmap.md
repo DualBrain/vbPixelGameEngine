@@ -78,6 +78,20 @@ We stay on the 1.24 / 2.x API: v3 is not backward compatible (its own README say
 - The v3 miniaudio extension (needs a native library; our own mixer covers it), v3 splash screen (empty upstream), `polyform.h` (empty stub), and the v3 hardware 3D utility (superseded in v3 by engine calls we already match with `HW3D`).
 - The v3 `Container`, `DataFile`, `Hardware3D` and `Palette` utilities were not carried into v3; ours stay as they are.
 
+## 6. Extension audit against the originals (2026-12-14)
+
+Each extension was compared with the original header (`olcPGEX_*.h`, `olcUTIL_Geometry2D.h`, `olcUTIL_QuadTree.h` from the olcPixelGameEngine repository), by public members and then by the logic of the parts most likely to differ. Not compared yet: `Hardware3D` and `Shaders` (both have their own tests and notes in `docs/Extensions.md`), `Network`, `RayCastWorld`, `Wireframe`, `TransformedView`, `SplashScreen`.
+
+- [x] **Gfx2D.** Matches the original line for line, including `Shear` and `Perspective`. Added: `Backward` now makes the inverse itself (the original reads an unmade inverse when `Invert` was not called after the last change), and 16 tests. Kept as it is in the original: `DrawSprite` adds 0.5 to a coordinate that is already a pixel's corner, so an enlarged sprite is half a pixel off.
+- [x] **Geometry2D.** Every function in the original's matrix is there (`Contains`, `Overlaps`, `Intersects`, `Closest`, `EnvelopeC` / `EnvelopeR`, `BoundingBox` / `BoundingCircle`, `Project`, `Collision`, `Reflect`). Left out on purpose: the original's `closest` overloads for line-line, rect-line, triangle-line and the triangle pairs are `TODO` stubs that return a zero point, and `reflect(ray, point)` and `reflect(ray, ray)` always fail. Added: `Reflect(normal)` on `Vf2d`, `Vd2d` and `Vi2d` (`v_2d::reflect`), which the ray bounce now uses, with tests. `Perp` was already there.
+- [x] **QuadTree.** A different design with the same operations (insert, search, remove, relocate, resize, clear, count, area), 25 tests. Nothing to add.
+- [x] **PopUpMenu.** Every member of `Menu` and `Manager` is there, with safe handling of empty menus and of a last row that is not full (the original puts the cursor at x = -1 when the item count is a multiple of the columns). Added 28 tests (navigation, scrolling, submenus, disabled items, drawing).
+- [ ] **QuickGui: `DrawDecal`.** Every control's `DrawDecal` only calls `Draw` (written when the engine had no decals). The original draws each control with decal calls (`FillRectDecal`, `DrawStringPropDecal`, `DrawLineDecal`, wireframe decal mode for borders); do the same for `Label`, `TextBox`, `Button`, `CheckBox`, `ImageButton`, `ImageCheckBox`, `Slider` and `ListBox`.
+- [ ] **QuickGui: `ModalDialog`.** Now that `PgeExtension` has `OnBeforeUserUpdate`, the dialog can hook in as the original does instead of the program calling `Update`. The original is a sketch (it lists `/`, and its two lists are 300 x 500 pixels), so decide first whether to port it as is or leave the current form.
+- [ ] **QuickGui: tests.** None yet. The controls read the mouse through the engine, so they need a way to drive the mouse in the windowless harness.
+- [ ] **Gfx3D.** The members match (`Math`, `PipeLine`, `Mesh`, lights, render flags). Differences to look at: `Triangle`, `Vec3d`, `Vec2d` and `Mat4x4` are classes here and structs in the original, so an assignment shares one object where the original copies it; and only a few checks exist (`UtilityTests`). Needs a pass over `Triangle_ClipAgainstPlane` and the rasterizers against known pixels.
+- [x] **Sound.** Every original member is there (`InitialiseAudio`, `LoadAudioSample`, `PlaySample`, `StopSample`, `StopAll`, `GetMixerOutput`, the user synth and filter hooks, `AudioSample.LoadFromFile`), plus the audio engine design, music and the mod player. `DestroyAudio` returns nothing where the original returns a Boolean.
+
 ## Skipped on purpose
 
 - `ConvertKeycode` and `GetKeyMap`: our platforms report `Key` directly.

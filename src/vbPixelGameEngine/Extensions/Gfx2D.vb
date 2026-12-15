@@ -97,6 +97,8 @@ Public Class Gfx2D
 
     ' Calculate the Inverse Transformation of the coordinate (in_x, in_y) -> (out_x, out_y)
     Public Sub Backward(in_x As Single, in_y As Single, ByRef out_x As Single, ByRef out_y As Single)
+      ' The original reads whatever is in the inverse when Invert has not been called since the last change; here the inverse is made first
+      Invert()
       out_x = in_x * m_matrix(3, 0, 0) + in_y * m_matrix(3, 1, 0) + m_matrix(3, 2, 0)
       out_y = in_x * m_matrix(3, 0, 1) + in_y * m_matrix(3, 1, 1) + m_matrix(3, 2, 1)
       Dim out_z = in_x * m_matrix(3, 0, 2) + in_y * m_matrix(3, 1, 2) + m_matrix(3, 2, 2)

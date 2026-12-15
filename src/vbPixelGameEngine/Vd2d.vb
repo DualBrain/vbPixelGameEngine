@@ -82,6 +82,11 @@
     Return x * rhs.x + y * rhs.y
   End Function
 
+  ''' <summary>Taking this vector as one that hits a surface, the vector that bounces off it: this - 2 (this . normal) normal. The normal should have length 1.</summary>
+  Public Function Reflect(normal As Vd2d) As Vd2d
+    Return Me - normal * (2.0 * Dot(normal))
+  End Function
+
   Public Function Cross(rhs As Vd2d) As Double
     Return x * rhs.y - y * rhs.x
   End Function
