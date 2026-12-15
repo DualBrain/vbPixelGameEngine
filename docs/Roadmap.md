@@ -69,7 +69,7 @@ We stay on the 1.24 / 2.x API: v3 is not backward compatible (its own README say
 - [ ] **Per-image options.** Filtered, clamp (and MSAA where a backend supports it, ignored by the software path).
 - [ ] **Pen and touch.** Multi-touch with pressure, tilt and orientation, from `WM_POINTER` on Windows; a fixed slot array (v3 allocates per frame); a press and release inside one frame still seen.
 - [-] **Not planned: one options struct.** (Decided 2026-12-15: named arguments cover it.) A `PGEConfig`-style object for window and renderer options (vsync, resizable, borderless, clear color, MSAA), with the existing `Construct` overloads kept as thin wrappers. VB's named arguments already make a long `Construct` call readable, so a new option is added as another optional parameter on `Construct` instead.
-- [ ] **Extension hooks with meaning.** Optional hooks around user update (before can skip the frame and adjust elapsed time; after flushes the extension's decals), keeping the current create / update / destroy hooks.
+- [x] **Extension hooks with meaning.** Already there (checked 2026-12-15): `PgeExtension` made with `hook = True` gets `OnBeforeUserCreate`, `OnAfterUserCreate`, `OnBeforeUserUpdate(ByRef elapsedTime)` (return True to take over the frame, and the time it is given can be changed) and `OnAfterUserUpdate` (runs even when the frame was taken over). `SplashScreen`, `ModalDialog` and `SpecBAS` use them, and `SplashScreenTests` checks the order, the elapsed-time change and the takeover. There is no destroy hook, as in the original. Not tested directly: two hooked extensions at once (they run in the order they were made).
 - [ ] **Text input from the OS.** `GetKeyPressCache` covers key order; layout-correct characters (shifted keys, AltGr, other layouts) should come from the platform (`WM_CHAR` / `ToUnicodeEx`), not from tables as in v3.
 - [x] **Input handoff between threads.** Checked with a stress test (a second thread plays the window, reporting key taps, mouse moves past the edge, buttons and wheel notches as fast as it can while 40,000 frames run). It found three real races, now fixed: wheel notches were lost (the engine read the total and reset it as two steps, while the window thread added to it; now `Interlocked`), the mouse position could be torn between x and y or read before it had been pulled back inside the screen (x and y are now worked out first and stored as one number), and the same for the window position of the mouse. Each key and mouse button is also read once per frame to decide its edge, so a change arriving mid-frame can no longer give a release that was never a press or swallow a press (the stress test could not make this one happen, as its window is a few nanoseconds wide, but it was the same kind of fault). Not changed: a key tapped down and up inside one frame is still not seen as a press by `GetKey` (as in 1.24 and 2.x; text entry sees it through the press list); the window size and viewport are still written by the window thread in several steps (the engine holds the window back while a resize is shown, which covers the visible case). Tests in `InputThreadTests`.
 
@@ -91,6 +91,20 @@ Each extension was compared with the original header (`olcPGEX_*.h`, `olcUTIL_Ge
 - [x] **QuickGui: input tests.** The controls' `Update` was read against the original's line by line (the only addition is `Button.Clicked`, raised when the mouse is released) and is now tested through the windowless harness, which sends the mouse and keys: button clicks (one `Clicked`, `Pressed`, `Held` and `Released`; hover, click that starts outside, release outside as in the original, disabled and hidden buttons, only the button under the mouse), check boxes and image check boxes, the slider (drag, clamping at both ends, a press away from the knob), the list box (selection by row, scrolling, a click outside, an empty list) and the text box (starting and ending text entry, typing). 26 checks, no differences found.
 - [x] **Gfx3D.** The members match. The matrix, vector and clipping code has 48 checks against hand-worked values, and `PipeLine` has 27 pixel checks on the windowless backend (flat, wire and textured triangles, culling both ways, depth in either draw order, ambient and directional lights, the near plane, camera, transform and viewport, lines and circles): all matched the original's behavior. The differences worth knowing (classes where the original has structs, the depth buffer shared by the process, the near plane clip for lines and circles) are in `docs/Extensions.md`.
 - [x] **Sound.** Every original member is there (`InitialiseAudio`, `LoadAudioSample`, `PlaySample`, `StopSample`, `StopAll`, `GetMixerOutput`, the user synth and filter hooks, `AudioSample.LoadFromFile`), plus the audio engine design, music and the mod player. `DestroyAudio` returns nothing where the original returns a Boolean.
+
+## Backlog (decided 2026-12-15)
+
+Everything still open in section 5, parked in the order it would be picked up. Nothing here is started.
+
+1. **Image regions.** Small to medium; self-contained, testable windowless.
+2. **Text input from the OS.** Medium; Windows first (`ToUnicodeEx`), Linux waits for a real desktop.
+3. **Pixel-exact GPU lines and points.** Medium; lets the GPU-versus-software tests tighten.
+4. **Per-image options.** Medium; touches every backend.
+5. **Performance:** reusable batches, dirty tracking between sprite and decal, backend state caching. Only worth doing once something is measured to be slow.
+6. **Pen and touch.** Windows only and needs hardware to test.
+7. **World transform.** The largest gap; not now. Start with a short design note on what each draw call does under a transform (the decal path fits; the pixel calls are the question).
+
+Also waiting: the v1.0.0 NuGet publish, then switching the demos to `PackageReference`; the Linux items in section 4.
 
 ## Skipped on purpose
 
