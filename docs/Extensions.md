@@ -320,8 +320,9 @@ AddHandler m_button.Clicked, Sub() m_clicks += 1
 
 ' In OnUserUpdate
 m_gui.Update(Me)
-m_gui.Draw(Me)
+m_gui.Draw(Me)      ' with pixels; or m_gui.DrawDecal(Me) to draw the same controls with decals
 ```
+`Manager.DrawDecal` draws every control with decal calls (filled and outlined rectangles, proportional decal text), as the original does; a control of your own that does not override `DrawDecal` is drawn with `Draw`. `ImageButton.IconDecal` is the icon as a decal, made on first use. In the original, the decal version of `ImageCheckBox` draws its frame even when the box is not checked; here it is drawn only when checked, as in the pixel version.
 See the `QuickGuiDemo` sample.
 
 ### Palette

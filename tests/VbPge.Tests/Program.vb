@@ -70,6 +70,9 @@ Friend Module Program
     Console.WriteLine("== TrueType")
     TrueTypeTests.Run()
 
+    Console.WriteLine("== QuickGui")
+    QuickGuiTests.Run()
+
     Console.WriteLine("== PopUpMenu")
     PopUpMenuTests.Run()
 

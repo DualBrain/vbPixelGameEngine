@@ -86,7 +86,7 @@ Namespace QuickGui
     ''' <param name="pge"></param>
     Public MustOverride Sub Draw(pge As PixelGameEngine)
     ''' <summary>
-    ''' Draws the control as a "decal". olcPixelGameEngine 1.24 has no decals, so this draws it with <see cref="Draw"/>
+    ''' Draws the control with decals. Every control here does; a control of your own that does not override this is drawn with <see cref="Draw"/>
     ''' </summary>
     Public Overridable Sub DrawDecal(pge As PixelGameEngine)
       Draw(pge)
@@ -275,6 +275,26 @@ Namespace QuickGui
       End Select
     End Sub
 
+
+    ''' <summary>Draws the label with decals: the background as a filled rectangle, the border as an outline, the text as proportional decal text.</summary>
+    Public Overrides Sub DrawDecal(pge As PixelGameEngine)
+      If Not Visible Then Return
+      If HasBackground Then
+        pge.FillRectDecal(Position + New Vf2d(1, 1), Size - New Vf2d(2, 2), m_manager.NormalColor)
+      End If
+      If HasBorder Then
+        pge.DrawRectDecal(Position + New Vf2d(1, 1), Size - New Vf2d(2, 2), m_manager.BorderColor)
+      End If
+      Dim vText = pge.GetTextSizeProp(Text)
+      Select Case Alignment
+        Case Alignment.Left
+          pge.DrawStringPropDecal(New Vf2d(Position.x + 2.0F, Position.y + (Size.y - vText.y) * 0.5F), Text, m_manager.TextColor)
+        Case Alignment.Center
+          pge.DrawStringPropDecal(Position + (Size - vText) * 0.5F, Text, m_manager.TextColor)
+        Case Alignment.Right
+          pge.DrawStringPropDecal(New Vf2d(Position.x + Size.x - vText.x - 2.0F, Position.y + (Size.y - vText.y) * 0.5F), Text, m_manager.TextColor)
+      End Select
+    End Sub
   End Class
 
   <System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
@@ -368,6 +388,33 @@ Namespace QuickGui
 
     End Sub
 
+
+    Public Overrides Sub DrawDecal(pge As PixelGameEngine)
+      If Not Visible Then Return
+      If HasBackground Then
+        pge.FillRectDecal(Position + New Vf2d(1, 1), Size - New Vf2d(2, 2), m_manager.NormalColor)
+      End If
+      If HasBorder Then
+        pge.DrawRectDecal(Position + New Vf2d(1, 1), Size - New Vf2d(2, 2), m_manager.BorderColor)
+      End If
+      Dim vText = pge.GetTextSizeProp(Text)
+      Dim vTextPos As Vf2d
+      Select Case Alignment
+        Case Alignment.Center
+          vTextPos = Position + (Size - vText) * 0.5F
+        Case Alignment.Right
+          vTextPos = New Vf2d(Position.x + Size.x - vText.x - 2.0F, Position.y + (Size.y - vText.y) * 0.5F)
+        Case Else
+          vTextPos = New Vf2d(Position.x + 2.0F, Position.y + (Size.y - vText.y) * 0.5F)
+      End Select
+      If m_textEdit AndAlso pge.IsTextEntryEnabled() Then
+        ' Draw the cursor
+        Dim i = Math.Min(pge.TextEntryGetCursor(), Text.Length)
+        Dim vCursorPos = pge.GetTextSizeProp(Text.Substring(0, i))
+        pge.FillRectDecal(New Vf2d(vTextPos.x + vCursorPos.x, Position.y + (Size.y - 10.0F) * 0.5F), New Vf2d(2, 10), m_manager.TextColor)
+      End If
+      pge.DrawStringPropDecal(vTextPos, Text, m_manager.TextColor)
+    End Sub
   End Class
 
   ''' <summary>
@@ -463,6 +510,21 @@ Namespace QuickGui
 
     End Sub
 
+
+    Public Overrides Sub DrawDecal(pge As PixelGameEngine)
+      If Not Visible Then Return
+      Select Case m_state
+        Case State.Disabled
+          pge.FillRectDecal(Position + New Vf2d(1, 1), Size - New Vf2d(2, 2), m_manager.DisableColor)
+        Case State.Normal, State.Hover
+          pge.FillRectDecal(Position + New Vf2d(1, 1), Size - New Vf2d(2, 2), Pixel.Lerp(m_manager.NormalColor, m_manager.HoverColor, m_transition))
+        Case State.Click
+          pge.FillRectDecal(Position + New Vf2d(1, 1), Size - New Vf2d(2, 2), m_manager.ClickColor)
+      End Select
+      pge.DrawRectDecal(Position + New Vf2d(1, 1), Size - New Vf2d(2, 2), m_manager.BorderColor)
+      Dim vText = pge.GetTextSizeProp(Text)
+      pge.DrawStringPropDecal(Position + (Size - vText) * 0.5F, Text, m_manager.TextColor)
+    End Sub
   End Class
 
   <System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
@@ -481,6 +543,26 @@ Namespace QuickGui
       pge.DrawSprite(Position + New Vi2d(4, 4), Icon) '.Sprite())
     End Sub
 
+
+    Private m_iconDecal As Decal
+    Private m_iconDecalSprite As Sprite
+
+    ''' <summary>The icon as a decal, made the first time it is drawn (and again if <see cref="Icon"/> is set to another sprite). After editing the sprite's pixels call <c>Update</c> on this decal to show the change.</summary>
+    Public ReadOnly Property IconDecal As Decal
+      Get
+        If Icon Is Nothing Then Return Nothing
+        If m_iconDecal Is Nothing OrElse Not ReferenceEquals(m_iconDecalSprite, Icon) Then
+          m_iconDecal = New Decal(Icon)
+          m_iconDecalSprite = Icon
+        End If
+        Return m_iconDecal
+      End Get
+    End Property
+
+    Public Overrides Sub DrawDecal(pge As PixelGameEngine)
+      MyBase.DrawDecal(pge)
+      If Visible AndAlso IconDecal IsNot Nothing Then pge.DrawDecal(Position + New Vf2d(4, 4), IconDecal)
+    End Sub
   End Class
 
   ''' <summary>
@@ -513,6 +595,14 @@ Namespace QuickGui
       End If
     End Sub
 
+
+    Public Overrides Sub DrawDecal(pge As PixelGameEngine)
+      If Not Visible Then Return
+      MyBase.DrawDecal(pge)
+      If Checked Then
+        pge.DrawRectDecal(Position + New Vf2d(2, 2), Size - New Vf2d(4, 4), m_manager.BorderColor)
+      End If
+    End Sub
   End Class
 
   <System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
@@ -539,6 +629,15 @@ Namespace QuickGui
       End If
     End Sub
 
+
+    ''' <summary>As the sprite version draws it: a frame inside the button when it is checked. (The original's decal version draws the frame whether or not the box is checked, and a filled square over the button when it is.)</summary>
+    Public Overrides Sub DrawDecal(pge As PixelGameEngine)
+      If Not Visible Then Return
+      MyBase.DrawDecal(pge)
+      If Checked Then
+        pge.DrawRectDecal(Position + New Vf2d(2, 2), Size - New Vf2d(4, 4), m_manager.BorderColor)
+      End If
+    End Sub
   End Class
 
   ''' <summary>
@@ -657,6 +756,22 @@ Namespace QuickGui
 
     End Sub
 
+
+    Public Overrides Sub DrawDecal(pge As PixelGameEngine)
+      If Not Visible Then Return
+      pge.DrawLineDecal(MinimumPosition, MaximumPosition, m_manager.BorderColor)
+      Dim vSliderPos = MinimumPosition + (MaximumPosition - MinimumPosition) * SliderFraction()
+      Dim grab As New Vf2d(m_manager.GrabRadius, m_manager.GrabRadius)
+      Select Case m_state
+        Case State.Disabled
+          pge.FillRectDecal(vSliderPos - grab, grab * 2.0F, m_manager.DisableColor)
+        Case State.Normal, State.Hover
+          pge.FillRectDecal(vSliderPos - grab, grab * 2.0F, Pixel.Lerp(m_manager.NormalColor, m_manager.HoverColor, m_transition))
+        Case State.Click
+          pge.FillRectDecal(vSliderPos - grab, grab * 2.0F, m_manager.ClickColor)
+      End Select
+      pge.DrawRectDecal(vSliderPos - grab, grab * 2.0F, m_manager.BorderColor)
+    End Sub
   End Class
 
   <System.Diagnostics.CodeAnalysis.Experimental("PGEX002")>
@@ -763,6 +878,27 @@ Namespace QuickGui
 
     End Sub
 
+
+    Public Overrides Sub DrawDecal(pge As PixelGameEngine)
+      If Not Visible Then Return
+      If HasBackground Then
+        pge.FillRectDecal(Position + New Vf2d(1, 1), Size - New Vf2d(2, 2), m_manager.NormalColor)
+      End If
+      Dim idx0 = CInt(Fix(Slider.Value))
+      Dim idx1 = Math.Min(idx0 + CInt(Fix((Size.y - 4) / 10)), List.Count)
+      Dim vTextPos = Position + New Vf2d(2, 2)
+      For idx = idx0 To idx1 - 1
+        If idx = SelectedItem Then
+          pge.FillRectDecal(vTextPos - New Vf2d(1, 1), New Vf2d(CInt(Fix(Size.x - Group.GrabRadius * 2)), 10), Group.HoverColor)
+        End If
+        pge.DrawStringPropDecal(vTextPos, List(idx))
+        vTextPos.y += 10
+      Next
+      If HasBorder Then
+        pge.DrawRectDecal(Position + New Vf2d(1, 1), Size - New Vf2d(2, 2), m_manager.BorderColor)
+      End If
+      Group.DrawDecal(pge)
+    End Sub
   End Class
 
   ''' <summary>
