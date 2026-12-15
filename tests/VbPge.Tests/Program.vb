@@ -74,6 +74,7 @@ Friend Module Program
     Gfx3DTests.Run()
     Gfx3DRenderTests.Run()
     ModalDialogTests.Run()
+    QuickGuiInputTests.Run()
 
     Console.WriteLine("== QuickGui")
     QuickGuiTests.Run()
